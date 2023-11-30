@@ -61,7 +61,7 @@ public:
 	/**
 	 * Default desctructor
 	 */
-	virtual ~KF_orientation_moving() {};
+	~KF_orientation_moving() {};
 
 	//Prediction step:
 	void predictState(float dt) override;
@@ -70,26 +70,26 @@ public:
 	// Backwards state prediciton
 	void syncState(float dt) override;
 
-	void setH(matrix::Vector<float, 2> h_meas) override;
+	void setH(const matrix::Vector<float, 2> &h_meas) override;
 
-	virtual float computeInnovCov(float measUnc) override;
-	virtual float computeInnov(float meas) override;
+	float computeInnovCov(float measUnc) override;
+	float computeInnov(float meas) override;
 
 	bool update() override;
 
 	void setNISthreshold(float nis_threshold) override { _nis_threshold = nis_threshold; };
 
 	// Init: x_0
-	void setPosition(float pos) override { _state(0, 0) = pos; };
-	void setVelocity(float vel) override { _state(1, 0) = vel; };
+	void setPosition(float pos) override { _state(0) = pos; };
+	void setVelocity(float vel) override { _state(1) = vel; };
 
 	// Init: P_0
 	void setStatePosVar(float pos_unc) override { _state_covariance(0, 0) = pos_unc; };
 	void setStateVelVar(float vel_unc) override { _state_covariance(1, 1) = vel_unc; };
 
 	// Retreive output of filter
-	float getPosition() override { return _state(0, 0); };
-	float getVelocity() override { return _state(1, 0); };
+	float getPosition() override { return _state(0); };
+	float getVelocity() override { return _state(1); };
 
 	float getPosVar() override { return _state_covariance(0, 0); };
 	float getVelVar() override { return _state_covariance(1, 1); };
@@ -97,11 +97,17 @@ public:
 	float getTestRatio() override {if (fabsf(_innov_cov) < 1e-6f) {return -1.f;} else {return _innov / _innov_cov * _innov;} };
 
 private:
-	matrix::Matrix<float, 2, 1> _state;
 
-	matrix::Matrix<float, 2, 1> _sync_state;
+	enum State {
+		yaw = 0,
+		yaw_rate = 1,
+	};
 
-	matrix::Matrix<float, 1, 2> _meas_matrix; // row of measurement matrix
+	matrix::Vector<float, 2> _state;
+
+	matrix::Vector<float, 2> _sync_state;
+
+	matrix::Vector<float, 2> _meas_matrix_row_vect; // row of measurement matrix
 
 	matrix::Matrix<float, 2, 2> _state_covariance;
 

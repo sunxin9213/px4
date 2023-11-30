@@ -46,7 +46,7 @@ def generate_px4_function(function_name, output_names):
             output_names=output_names,
             config=CppConfig())
     metadata = codegen.generate_function(
-            output_dir="src/modules/vision_target_estimator/python_derivation/generated/decoupled_moving_xyzb_v",
+            output_dir="src/modules/vision_target_estimator/Position/python_derivation/generated/decoupled_moving_xyzb_v",
             skip_directory_nesting=True)
 
     print("Files generated in {}:\n".format(metadata.output_dir))
@@ -76,7 +76,7 @@ class Input:
     ax = 0
     n_inputs = 1
 
-class Directions:
+class Direction:
     x = 0,
     nb_directions = 1
 
@@ -93,7 +93,7 @@ class VMeas(sf.Matrix):
     SHAPE = (1, State.n_states)
 
 class MDirections(sf.Matrix):
-    SHAPE = (Directions.nb_directions, Directions.nb_directions)
+    SHAPE = (Direction.nb_directions, Direction.nb_directions)
 
 
 def predictState(dt: sf.Scalar, state: VState, acc: VInput) -> (VState):
@@ -152,5 +152,7 @@ def predictCov(dt: sf.Scalar, input_var: sf.Scalar, bias_var: sf.Scalar, acc_var
 def computeInnovCov(meas_unc: sf.Scalar, covariance: MState, meas_matrix: VMeas) -> (sf.Scalar):
     return (meas_matrix*covariance*meas_matrix.T)[0,0] + meas_unc
 
+# generate_px4_function(predictState, output_names=["predict_state"])
+# generate_px4_function(syncState, output_names=["sync_state"])
 generate_px4_function(predictCov, output_names=["cov_updated"])
 generate_px4_function(computeInnovCov, output_names=["innov_cov_updated"])

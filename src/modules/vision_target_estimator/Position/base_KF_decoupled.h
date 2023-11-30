@@ -52,49 +52,38 @@ public:
 	// Backwards state prediciton
 	virtual void syncState(float dt, float acc) = 0;
 
-	virtual void setH(matrix::Vector<float, 15> h_meas, int direction) = 0;
+	virtual void setH(const matrix::Vector<float, 5> &h_meas) = 0;
+
+	virtual void setState(const matrix::Vector<float, 5> &state) = 0;
+	virtual void setStateVar(const matrix::Vector<float, 5> &stateVar) = 0;
+
+	virtual matrix::Vector<float, 5> getAugmentedState() = 0;
+	virtual matrix::Vector<float, 5> getAugmentedStateVar() = 0;
 
 	virtual float computeInnovCov(float measUnc) = 0;
 	virtual float computeInnov(float meas) = 0;
 
-	virtual bool update() { return true; }
+	virtual bool update() = 0;
 
 	// Normalized innovation squared (NIS) threshold. Used to reject measurements.
 	virtual void setNISthreshold(float nis_threshold) = 0;
 
-	// Init: x_0
-	virtual void setPosition(float pos) = 0;
-	virtual void setVelocity(float vel) = 0;
-	virtual void setTargetAcc(float acc) = 0;
-	virtual void setBias(float bias) = 0;
-	virtual void setTargetVel(float targetVel) = 0;
-
-	// Init: P_0
-	virtual void setStatePosVar(float var) = 0;
-	virtual void setStateVelVar(float var) = 0;
-	virtual void setStateAccVar(float var) = 0;
-	virtual void setStateBiasVar(float var) = 0;
-	virtual void setStateTargetVelVar(float var) = 0;
-
-	// Retreive output of filter
-	virtual float getPosition() { return 0.f; };
-	virtual float getVelocity() { return 0.f; };
-	virtual float getBias() { return 0.f; };
-	virtual float getAcceleration() { return 0.f; };
-	virtual float getTargetVel() { return 0.f; };
-
-	virtual float getPosVar() { return 0.f; };
-	virtual float getVelVar() { return 0.f; };
-	virtual float getBiasVar() { return 0.f; };
-	virtual float getAccVar() { return 0.f; };
-	virtual float getTargetVelVar() { return 0.f; };
-	virtual float getTestRatio() { return 0.f; };
+	virtual float getTestRatio() = 0;
 
 	virtual void setInputAccVar(float var) = 0;
 	virtual void setTargetAccVar(float var) = 0;
 	virtual void setBiasVar(float var) = 0;
 
-	enum Directions {
+	enum AugmentedState {
+		pos_rel = 0,
+		vel_uav = 1,
+		bias = 2,
+		acc_target = 3,
+		vel_target = 4,
+		nb_filter_state = 5,
+	};
+
+	enum Direction {
 		x = 0,
 		y = 1,
 		z = 2,

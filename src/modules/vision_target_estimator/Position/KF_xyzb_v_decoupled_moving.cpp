@@ -33,7 +33,7 @@
 
 /**
  * @file KF_xyzb_v_decoupled_moving.cpp
- * @brief Filter to estimate the pose of moving targets. State: [r, vd, b, at, vt]
+ * @brief Filter to estimate the pose of moving targets. State: [pos_rel, vel_uav, bias, acc_target, vel_target]
  *
  * @author Jonas Perolini <jonspero@me.com>
  *
@@ -46,16 +46,13 @@
 namespace vision_target_estimator
 {
 
-void KF_xyzb_v_decoupled_moving::predictState(float dt, float acc)
+void KF_xyzb_v_decoupled_moving::predictState(float dt, float acc_uav)
 {
-	// _state [r, vd, b, at, vt]
-	// idx    [0,   1,  2,   3,   4 ]
-
-	const float tmp0 = 0.5f * dt * dt;
-
-	_state(0, 0) = _state(0, 0) - tmp0 * acc + tmp0 * _state(3, 0) - dt * _state(1, 0) + dt * _state(4, 0);
-	_state(1, 0) = _state(1, 0) + acc * dt;
-	_state(4, 0) = _state(4, 0) + dt * _state(3, 0);
+	// Constant acceleration model. Prediction: x(t1) = Phi*x(t0) + G*u
+	_state(State::pos_rel) = _state(State::pos_rel) + dt * (_state(State::vel_target) - _state(
+					 State::vel_uav)) + 0.5f * dt * dt * (_state(State::acc_target) - acc_uav);
+	_state(State::vel_uav) = _state(State::vel_uav) + acc_uav * dt;
+	_state(State::vel_target) = _state(State::vel_target) + dt * _state(State::acc_target);
 }
 
 void KF_xyzb_v_decoupled_moving::predictCov(float dt)
@@ -80,60 +77,30 @@ bool KF_xyzb_v_decoupled_moving::update()
 		return false;
 	}
 
-	const matrix::Matrix<float, 5, 1> kalmanGain = _state_covariance * _meas_matrix.transpose() / _innov_cov;
+	const matrix::Matrix<float, 5, 1> kalmanGain = _state_covariance * _meas_matrix_row_vect / _innov_cov;
 
 	_state = _state + kalmanGain * _innov;
 
-	_state_covariance = _state_covariance - kalmanGain * _meas_matrix * _state_covariance;
+	_state_covariance = _state_covariance - kalmanGain * _meas_matrix_row_vect.transpose() * _state_covariance;
 
 	return true;
 }
 
-void KF_xyzb_v_decoupled_moving::setH(matrix::Vector<float, 15> h_meas, int direction)
+void KF_xyzb_v_decoupled_moving::syncState(float dt, float acc_uav)
 {
-	// _state [rx, ry, rz, vdx, vdy, vdz, bx, by, bz, atx, aty, atz, vtx, vty, vtz]
-	// idx    [0,   1,  2,   3,   4,   5,  6,  7,  8,   9,  10,  11,  12,  13,  14]
-
-	if (direction == Directions::x) {
-		_meas_matrix(0, 0) = h_meas(0);
-		_meas_matrix(0, 1) = h_meas(3);
-		_meas_matrix(0, 2) = h_meas(6);
-		_meas_matrix(0, 3) = h_meas(9);
-		_meas_matrix(0, 4) = h_meas(12);
-
-	} else if (direction == Directions::y) {
-		_meas_matrix(0, 0) = h_meas(1);
-		_meas_matrix(0, 1) = h_meas(4);
-		_meas_matrix(0, 2) = h_meas(7);
-		_meas_matrix(0, 3) = h_meas(10);
-		_meas_matrix(0, 4) = h_meas(13);
-
-	} else {
-		_meas_matrix(0, 0) = h_meas(2);
-		_meas_matrix(0, 1) = h_meas(5);
-		_meas_matrix(0, 2) = h_meas(8);
-		_meas_matrix(0, 3) = h_meas(11);
-		_meas_matrix(0, 4) = h_meas(14);
-	}
-
-}
-
-void KF_xyzb_v_decoupled_moving::syncState(float dt, float acc)
-{
-
-	const float _tmp0 = 0.5f * dt * dt;
-
-	_sync_state(0, 0) = _state(0, 0) - _tmp0 * acc + _tmp0 * _state(3, 0) + _state(1, 0) * dt - _state(4, 0) * dt;
-	_sync_state(1, 0) = _state(1, 0) - acc * dt;
-	_sync_state(2, 0) = _state(2, 0);
-	_sync_state(3, 0) = _state(3, 0);
-	_sync_state(4, 0) = _state(4, 0) - _state(3, 0) * dt;
+	// Prediction: x(t1) = Phi*x(t0) + G*u <--> Backwards prediction: x(t0) = Phi.inv()*[x(t1) - G*u]
+	_sync_state(State::pos_rel) = _state(State::pos_rel) - dt * (_state(State::vel_target) - _state(
+					      State::vel_uav)) + 0.5f * dt * dt * (_state(State::acc_target) - acc_uav);
+	_sync_state(State::vel_uav) = _state(State::vel_uav) - acc_uav * dt;
+	_sync_state(State::bias) = _state(State::bias);
+	_sync_state(State::acc_target) = _state(State::acc_target);
+	_sync_state(State::vel_target) = _state(State::vel_target) - _state(State::acc_target) * dt;
 }
 
 float KF_xyzb_v_decoupled_moving::computeInnovCov(float meas_unc)
 {
 	float innov_cov_updated;
-	sym::Computeinnovcov(meas_unc, _state_covariance, _meas_matrix, &innov_cov_updated);
+	sym::Computeinnovcov(meas_unc, _state_covariance, _meas_matrix_row_vect.transpose(), &innov_cov_updated);
 	_innov_cov = innov_cov_updated;
 
 	return _innov_cov;
@@ -142,7 +109,7 @@ float KF_xyzb_v_decoupled_moving::computeInnovCov(float meas_unc)
 float KF_xyzb_v_decoupled_moving::computeInnov(float meas)
 {
 	/* z - H*x */
-	_innov = meas - (_meas_matrix * _sync_state)(0, 0);
+	_innov = meas - (_meas_matrix_row_vect.transpose() * _sync_state)(0, 0);
 	return _innov;
 }
 

@@ -33,7 +33,7 @@
 
 /**
  * @file KF_xyzb_decoupled_static.cpp
- * @brief Filter to estimate the pose of static targets. State: [r, r_dot, bias]
+ * @brief Filter to estimate the pose of static targets. State: [pos_rel, vel_rel, bias]
  *
  * @author Jonas Perolini <jonspero@me.com>
  *
@@ -46,10 +46,10 @@
 namespace vision_target_estimator
 {
 
-void KF_xyzb_decoupled_static::predictState(float dt, float acc)
+void KF_xyzb_decoupled_static::predictState(float dt, float acc_uav)
 {
-	_state(0, 0) = _state(0, 0) + _state(1, 0) * dt - 0.5f * acc * dt * dt;
-	_state(1, 0) = _state(1, 0) - acc * dt;
+	_state(State::pos_rel) = _state(State::pos_rel) + _state(State::vel_rel) * dt - 0.5f * acc_uav * dt * dt;
+	_state(State::vel_rel) = _state(State::vel_rel) - acc_uav * dt;
 }
 
 void KF_xyzb_decoupled_static::predictCov(float dt)
@@ -74,47 +74,26 @@ bool KF_xyzb_decoupled_static::update()
 		return false;
 	}
 
-	const matrix::Matrix<float, 3, 1> kalmanGain = _state_covariance * _meas_matrix.transpose() / _innov_cov;
+	const matrix::Matrix<float, 3, 1> kalmanGain = _state_covariance * _meas_matrix_row_vect / _innov_cov;
 
 	_state = _state + kalmanGain * _innov;
-	_state_covariance = _state_covariance - kalmanGain * _meas_matrix * _state_covariance;
+	_state_covariance = _state_covariance - kalmanGain * _meas_matrix_row_vect.transpose() * _state_covariance;
 
 	return true;
 }
 
-void KF_xyzb_decoupled_static::setH(matrix::Vector<float, 15> h_meas, int direction)
+void KF_xyzb_decoupled_static::syncState(float dt, float acc_uav)
 {
-	// h_meas = [rx, ry, rz, r_dotx, r_doty, r_dotz, bx, by, bz, atx, aty, atz, vtx, vty, vtz]
-	// idx    = [0,   1,  2,      3,      4,      5,  6,  7,  8,   9,  10,  11,  12,  13,  14]
-
-	if (direction == Directions::x) {
-		_meas_matrix(0, 0) = h_meas(0);
-		_meas_matrix(0, 1) = h_meas(3);
-		_meas_matrix(0, 2) = h_meas(6);
-
-	} else if (direction == Directions::y) {
-		_meas_matrix(0, 0) = h_meas(1);
-		_meas_matrix(0, 1) = h_meas(4);
-		_meas_matrix(0, 2) = h_meas(7);
-
-	} else {
-		_meas_matrix(0, 0) = h_meas(2);
-		_meas_matrix(0, 1) = h_meas(5);
-		_meas_matrix(0, 2) = h_meas(8);
-	}
-}
-
-void KF_xyzb_decoupled_static::syncState(float dt, float acc)
-{
-	_sync_state(0, 0) = _state(0, 0) - _state(1, 0) * dt - 0.5f * acc * dt * dt;
-	_sync_state(1, 0) = _state(1, 0) + acc * dt;
-	_sync_state(2, 0) = _state(2, 0);
+	// Prediction: x(t1) = Phi*x(t0) + G*u <--> Backwards prediction: x(t0) = Phi.inv()*[x(t1) - G*u]
+	_sync_state(State::pos_rel) = _state(State::pos_rel) - _state(State::vel_rel) * dt - 0.5f * acc_uav * dt * dt;
+	_sync_state(State::vel_rel) = _state(State::vel_rel) + acc_uav * dt;
+	_sync_state(State::bias) = _state(State::bias);
 }
 
 float KF_xyzb_decoupled_static::computeInnovCov(float meas_unc)
 {
 	float innov_cov_updated;
-	sym::Computeinnovcov(meas_unc, _state_covariance, _meas_matrix, &innov_cov_updated);
+	sym::Computeinnovcov(meas_unc, _state_covariance, _meas_matrix_row_vect.transpose(), &innov_cov_updated);
 	_innov_cov = innov_cov_updated;
 
 	return _innov_cov;
@@ -123,7 +102,7 @@ float KF_xyzb_decoupled_static::computeInnovCov(float meas_unc)
 float KF_xyzb_decoupled_static::computeInnov(float meas)
 {
 	/* z - H*x */
-	_innov = meas - (_meas_matrix * _sync_state)(0, 0);
+	_innov = meas - (_meas_matrix_row_vect.transpose() * _sync_state)(0, 0);
 	return _innov;
 }
 
