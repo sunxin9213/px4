@@ -50,6 +50,7 @@ namespace vision_target_estimator
 
 using namespace matrix;
 
+
 VTEPosition::VTEPosition() :
 	ModuleParams(nullptr)
 {
@@ -57,12 +58,13 @@ VTEPosition::VTEPosition() :
 	_targetEstimatorStatePub.advertise();
 	_vte_aid_gps_pos_target_pub.advertise();
 	_vte_aid_gps_pos_mission_pub.advertise();
-	_vte_aid_gps_vel_rel_pub.advertise();
+	_vte_aid_gps_vel_uav_pub.advertise();
 	_vte_aid_gps_vel_target_pub.advertise();
 	_vte_aid_fiducial_marker_pub.advertise();
 
 	_check_params(true);
 }
+
 
 VTEPosition::~VTEPosition()
 {
@@ -73,6 +75,7 @@ VTEPosition::~VTEPosition()
 	perf_free(_vte_predict_perf);
 	perf_free(_vte_update_perf);
 }
+
 
 bool VTEPosition::init()
 {
@@ -128,14 +131,17 @@ bool VTEPosition::init()
 
 	if (_vte_aid_mask & SensorFusionMask::USE_TARGET_GPS_POS) { PX4_INFO("VTE target GPS position data fusion enabled");}
 
+	if (_vte_aid_mask & SensorFusionMask::USE_TARGET_GPS_VEL) { PX4_INFO("VTE target GPS velocity data fusion enabled");}
+
 	if (_vte_aid_mask & SensorFusionMask::USE_MISSION_POS) { PX4_INFO("VTE PX4 mission position fusion enabled");}
 
-	if (_vte_aid_mask & SensorFusionMask::USE_GPS_REL_VEL) { PX4_INFO("VTE relative GPS velocity data fusion enabled");}
+	if (_vte_aid_mask & SensorFusionMask::USE_UAV_GPS_VEL) { PX4_INFO("VTE UAV GPS velocity data fusion enabled");}
 
 	if (_vte_aid_mask & SensorFusionMask::USE_EXT_VIS_POS) { PX4_INFO("VTE target external vision-based relative position data fusion enabled");}
 
 	return true;
 }
+
 
 void VTEPosition::resetFilter()
 {
@@ -145,6 +151,7 @@ void VTEPosition::resetFilter()
 	_mission_position.valid = false;
 	_has_timed_out = false;
 }
+
 
 void VTEPosition::update(const Vector3f &acc_ned)
 {
@@ -173,6 +180,7 @@ void VTEPosition::update(const Vector3f &acc_ned)
 
 	if (_estimator_initialized) {publishTarget();}
 }
+
 
 bool VTEPosition::initEstimator(const Matrix<float, Direction::nb_directions, vtest::State::size>
 				&state_init)
@@ -265,287 +273,387 @@ void VTEPosition::predictionStep(const Vector3f &vehicle_acc_ned)
 	}
 }
 
-
-
 bool VTEPosition::update_step(const Vector3f &vehicle_acc_ned)
 {
 
-	sensor_gps_s vehicle_gps_position;
-	target_gnss_s target_GNSS_report;
-	fiducial_marker_pos_report_s fiducial_marker_pose;
+	// Update the observations and vte_fusion_aid_mask if any valid observation.
+	targetObsPos observations[ObservationType::nb_observation_types];
+	ObservationValidMask vte_fusion_aid_mask = ObservationValidMask::NO_VALID_DATA;
+	processObservations(vte_fusion_aid_mask, observations);
 
-	targetObsPos obs_gps_pos_target;
-	targetObsPos obs_gps_pos_mission;
-	targetObsPos obs_gps_vel_rel;
-	targetObsPos obs_gps_vel_target;
-	targetObsPos obs_fiducial_marker;
-
-	int vte_fusion_aid_mask = ObservationValidMask::NO_VALID_DATA;
-
-	// Process data from all topics
-
-	/* VISION */
-	if ((_vte_aid_mask & SensorFusionMask::USE_EXT_VIS_POS)
-	    && _fiducial_marker_report_sub.update(&fiducial_marker_pose)) {
-
-		obs_fiducial_marker.type = fiducial_marker;
-
-		if ((_is_meas_valid(fiducial_marker_pose.timestamp)) && processObsVision(fiducial_marker_pose, obs_fiducial_marker)) {
-			vte_fusion_aid_mask += ObservationValidMask::FUSE_EXT_VIS_POS;
-		}
-	}
-
-	/* GPS BASED OBSERVATIONS */
-	bool vehicle_gps_position_updated = _vehicle_gps_position_sub.update(&vehicle_gps_position);
-
-	if (_is_meas_updated(vehicle_gps_position.timestamp)) {
-
-		bool target_GPS_updated = _target_gnss_sub.update(&target_GNSS_report);
-
-		/* TARGET GPS */
-		if ((_vte_aid_mask & SensorFusionMask::USE_TARGET_GPS_POS) && target_GPS_updated
-		    && target_GNSS_report.abs_pos_updated) {
-
-			obs_gps_pos_target.type = target_gps_pos;
-
-			if ((_is_meas_valid(target_GNSS_report.timestamp))
-			    && processObsGNSSPosTarget(target_GNSS_report, vehicle_gps_position, obs_gps_pos_target)) {
-				vte_fusion_aid_mask += ObservationValidMask::FUSE_TARGET_GPS_POS;
-			}
-		}
-
-		/* MISSION GPS POSE */
-		if ((_vte_aid_mask & SensorFusionMask::USE_MISSION_POS) && vehicle_gps_position_updated && _mission_position.valid) {
-
-			obs_gps_pos_mission.type = mission_gps_pos;
-
-			if ((_is_meas_valid(vehicle_gps_position.timestamp))
-			    && processObsGNSSPosMission(vehicle_gps_position, obs_gps_pos_mission)) {
-				vte_fusion_aid_mask += ObservationValidMask::FUSE_MISSION_POS;
-			}
-		}
-
-		// Keep track of the drone GPS velocity
-		_uav_gps_vel.timestamp = vehicle_gps_position.timestamp;
-		_uav_gps_vel.valid = (vehicle_gps_position.vel_ned_valid && (PX4_ISFINITE(vehicle_gps_position.vel_n_m_s)
-				      && PX4_ISFINITE(vehicle_gps_position.vel_e_m_s) && PX4_ISFINITE(vehicle_gps_position.vel_d_m_s)));
-		_uav_gps_vel.xyz(Direction::x) = vehicle_gps_position.vel_n_m_s;
-		_uav_gps_vel.xyz(Direction::y) = vehicle_gps_position.vel_e_m_s;
-		_uav_gps_vel.xyz(Direction::z) = vehicle_gps_position.vel_d_m_s;
-
-		// Keep track of the target GPS velocity
-		_target_gps_vel.timestamp = target_GNSS_report.timestamp;
-		_target_gps_vel.valid = (target_GNSS_report.vel_ned_updated && PX4_ISFINITE(target_GNSS_report.vel_n_m_s)
-					 && PX4_ISFINITE(target_GNSS_report.vel_e_m_s)
-					 && PX4_ISFINITE(target_GNSS_report.vel_d_m_s));
-		_target_gps_vel.xyz(Direction::x) = target_GNSS_report.vel_n_m_s;
-		_target_gps_vel.xyz(Direction::y) = target_GNSS_report.vel_e_m_s;
-		_target_gps_vel.xyz(Direction::z) = target_GNSS_report.vel_d_m_s;
-
-		if ((_vte_aid_mask & SensorFusionMask::USE_GPS_REL_VEL)) {
-
-#if defined(CONFIG_VTEST_MOVING)
-
-			/* TARGET GPS VELOCITY */
-			if (target_GPS_updated && _target_gps_vel.valid) {
-
-				obs_gps_vel_target.type = vel_target_gps;
-
-				if ((_is_meas_valid(target_GNSS_report.timestamp)) && processObsGNSSVelTarget(target_GNSS_report, obs_gps_vel_target)) {
-					vte_fusion_aid_mask += ObservationValidMask::FUSE_TARGET_GPS_VEL;
-				}
-			}
-
-#endif // CONFIG_VTEST_MOVING
-
-			/* RELATIVE GPS velocity */
-			if (_uav_gps_vel.valid && vehicle_gps_position_updated) {
-
-				obs_gps_vel_rel.type = vel_rel_gps;
-
-				if ((_is_meas_valid(vehicle_gps_position.timestamp)) && processObsGNSSVelUav(vehicle_gps_position, obs_gps_vel_rel)) {
-					vte_fusion_aid_mask += ObservationValidMask::FUSE_GPS_REL_VEL;
-				}
-			}
-		}
-	}
-
-	const bool new_gnss_pos_sensor = (vte_fusion_aid_mask & ObservationValidMask::FUSE_MISSION_POS) ||
-					 (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_POS);
-	const bool new_non_gnss_pos_sensor = (vte_fusion_aid_mask & ObservationValidMask::FUSE_EXT_VIS_POS);
-	const bool new_pos_sensor = new_non_gnss_pos_sensor || new_gnss_pos_sensor;
-	const bool new_vel_sensor = (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_VEL) ||
-				    (vte_fusion_aid_mask & ObservationValidMask::FUSE_GPS_REL_VEL);
-
-	// Only estimate the GNSS bias if we have a GNSS estimation and a secondary source of position
-	const bool should_set_bias = new_non_gnss_pos_sensor && (_is_meas_valid(_pos_rel_gnss.timestamp));
-
-	if (!_estimator_initialized) {
-
-		if (!new_pos_sensor) {
-			return false;
-		}
-
-		const bool has_initial_velocity_estimate = (_local_velocity.valid && (_is_meas_valid(_local_velocity.timestamp))) ||
-				(_uav_gps_vel.valid && (_is_meas_valid(_uav_gps_vel.timestamp)));
-
-		if (!has_initial_velocity_estimate) {
-			PX4_WARN("No UAV velocity estimate. Estimator cannot be started.");
-			return false;
-		}
-
-		Vector3f pos_init;
-		Vector3f uav_vel_init;
-		Vector3f target_acc_init;	// Assume null target absolute acceleration
-		Vector3f bias_init;
-		Vector3f target_vel_init;
-
-		// Define the initial relative position of target w.r.t. the drone in NED frame using the available measurement
-		if (vte_fusion_aid_mask & ObservationValidMask::FUSE_EXT_VIS_POS) {
-			pos_init = obs_fiducial_marker.meas_xyz;
-
-		} else if (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_POS) {
-			pos_init = obs_gps_pos_target.meas_xyz;
-
-		} else if (vte_fusion_aid_mask & ObservationValidMask::FUSE_MISSION_POS) {
-			pos_init = obs_gps_pos_mission.meas_xyz;
-		}
-
-		// Compute the initial bias as the difference between the GPS and external position estimate.
-		if (should_set_bias) {
-			// We assume that gnss observations have a bias but other position obs don't. It follows: gnss_obs = state + bias <--> bias = gnss_obs - state
-			PX4_INFO("VTE Position setting GNSS bias.");
-			bias_init =  _pos_rel_gnss.xyz - pos_init;
-			_bias_set = true;
-		}
-
-		if (_target_gps_vel.valid && (_is_meas_valid(_target_gps_vel.timestamp))) {
-			target_vel_init = _target_gps_vel.xyz;
-		}
-
-		// Define initial relative velocity of the target w.r.t. to the drone in NED frame
-		if (_uav_gps_vel.valid && (_is_meas_valid(_uav_gps_vel.timestamp))) {
-
-			uav_vel_init = _uav_gps_vel.xyz;
-
-		} else if (_local_velocity.valid && (_is_meas_valid(_local_velocity.timestamp))) {
-
-			uav_vel_init = _local_velocity.xyz;
-		}
-
-		// Initial state
-		matrix::Matrix <float, Direction::nb_directions, vtest::State::size> state_init;
-		state_init.col(vtest::State::pos_rel.idx) = pos_init;
-		state_init.col(vtest::State::vel_uav.idx) = uav_vel_init;
-		state_init.col(vtest::State::bias.idx) = bias_init;
-
-#if defined(CONFIG_VTEST_MOVING)
-		state_init.col(vtest::State::acc_target.idx) = target_acc_init;
-		state_init.col(vtest::State::vel_target.idx) = target_vel_init;
-#endif // CONFIG_VTEST_MOVING
-
-
-		if (initEstimator(state_init)) {
-			PX4_INFO("VTE Position Estimator properly initialized.");
-			_estimator_initialized = true;
-			_uav_gps_vel.valid = false;
-			_target_gps_vel.valid = false;
-			_last_update = hrt_absolute_time();
-			_last_predict = _last_update;
-
-		} else {
-			resetFilter();
-		}
-	}
-
-	if (!_estimator_initialized) {
+	// No new observations --> no fusion.
+	if (vte_fusion_aid_mask == ObservationValidMask::NO_VALID_DATA) {
 		return false;
 	}
 
-	// Once a position measurement other than the target GPS is available, reset the position and bias but keep the velocity estimate.
-	if (!_bias_set && should_set_bias) {
+	// Check if we have new observations
+	const bool new_pos_sensor = _hasNewPositionSensorData(vte_fusion_aid_mask);
 
-		PX4_INFO("Second relative position measurement available, re-setting position and bias.");
-
-		const float state_pos_var = _param_vte_pos_unc_in.get();
-		const float state_bias_var = _param_vte_bias_unc_in.get();
-
-		const Vector3f state_pos_var_vect(state_pos_var, state_pos_var, state_pos_var);
-		const Vector3f state_bias_var_vect(state_bias_var, state_bias_var, state_bias_var);
-		const Vector3f pos_init = obs_fiducial_marker.meas_xyz;
-
-		// Compute the initial bias as the difference between the GPS and external position estimate.
-		// We assume that gnss observations have a bias but other position obs don't. It follows: gnss_obs = state + bias <--> bias = gnss_obs - state
-		const Vector3f bias_init =  _pos_rel_gnss.xyz - pos_init;
-
-		/* Reset filter's state and variance*/
-		for (int i = 0; i < Direction::nb_directions; i++) {
-
-			matrix::Vector<float, vtest::State::size> temp_state = _target_estimator[i]->getState();
-			temp_state(vtest::State::bias.idx) = bias_init(i);
-			temp_state(vtest::State::pos_rel.idx) = pos_init(i);
-			_target_estimator[i]->setState(temp_state);
-
-			matrix::Vector<float, vtest::State::size> temp_state_var =
-				_target_estimator[i]->getStateVar();
-			temp_state_var(vtest::State::bias.idx) = state_bias_var_vect(i);
-			temp_state_var(vtest::State::pos_rel.idx) = state_pos_var_vect(i);
-			_target_estimator[i]->setStateVar(temp_state_var);
-		}
-
-		_bias_set = true;
+	// Only init estimator once we have a valid position observation
+	if (!_estimator_initialized && !new_pos_sensor) {
+		return false;
 	}
 
-	// If we have a new sensor: fuse available measurements and publish innov.
-	if (new_pos_sensor || new_vel_sensor) {
+	// Initialize estimator if not already initialized
+	if (!_estimator_initialized &&
+	    !initializeEstimator(vte_fusion_aid_mask, observations)) {
+		return false;
+	}
 
-		if (vte_fusion_aid_mask == ObservationValidMask::NO_VALID_DATA) {
-			return false;
-		}
+	// Update bias if needed.
+	if (!_bias_set && _should_set_bias(vte_fusion_aid_mask)) {
+		// For now the only non-gnss measurement is vision.
+		updateBias(observations[ObservationType::fiducial_marker].meas_xyz);
+	}
 
-		bool pos_fused = false;
-
-		/*TARGET GPS*/
-		if (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_POS) {
-
-			if (fuse_meas(vehicle_acc_ned, obs_gps_pos_target)) {
-				pos_fused = true;
-			}
-		}
-
-		/*MISSION POS GPS*/
-		if (vte_fusion_aid_mask & ObservationValidMask::FUSE_MISSION_POS) {
-
-			if (fuse_meas(vehicle_acc_ned, obs_gps_pos_mission)) {
-				pos_fused = true;
-			}
-		}
-
-		/*VISION*/
-		if (vte_fusion_aid_mask & ObservationValidMask::FUSE_EXT_VIS_POS) {
-
-			if (fuse_meas(vehicle_acc_ned, obs_fiducial_marker)) {
-				_last_vision_obs_fused_time = hrt_absolute_time();
-				pos_fused = true;
-			}
-		}
-
-		/*GPS RELATIVE VELOCITY*/
-		if (vte_fusion_aid_mask & ObservationValidMask::FUSE_GPS_REL_VEL) {
-			fuse_meas(vehicle_acc_ned, obs_gps_vel_rel);
-		}
-
-		/*TARGET GPS VELOCITY*/
-		if (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_VEL) {
-			fuse_meas(vehicle_acc_ned, obs_gps_vel_target);
-		}
-
-		// If at least one pos measurement was fused, consider the filter updated
-		return pos_fused;
-
+	// Fuse new sensor data
+	if (new_pos_sensor || _hasNewVelocitySensorData(vte_fusion_aid_mask)) {
+		return fuseNewSensorData(vehicle_acc_ned, vte_fusion_aid_mask, observations);
 	}
 
 	return false;
+}
+
+
+void VTEPosition::processObservations(ObservationValidMask &vte_fusion_aid_mask,
+				      targetObsPos observations[ObservationType::nb_observation_types])
+{
+
+	/* Handle Vision Data */
+	handleVisionData(vte_fusion_aid_mask, observations[ObservationType::fiducial_marker]);
+
+	/* Handle UAV GPS position */
+	sensor_gps_s vehicle_gps_position;
+	const bool vehicle_gps_position_updated = _vehicle_gps_position_sub.update(&vehicle_gps_position);
+	const bool vehicle_gps_valid = isVehicleGpsDataValid(vehicle_gps_position);
+
+	if (vehicle_gps_position_updated && vehicle_gps_valid) {
+		handleUavGpsData(vehicle_gps_position, vte_fusion_aid_mask, observations[ObservationType::mission_gps_pos],
+				 observations[ObservationType::uav_gps_vel]);
+	}
+
+	/* Handle Target GPS position */
+	target_gnss_s target_GNSS_report;
+	const bool target_GPS_updated = _target_gnss_sub.update(&target_GNSS_report);
+	const bool target_gps_valid = isTargetGpsDataValid(target_GNSS_report);
+
+	if (target_GPS_updated && target_gps_valid) {
+		handleTargetGpsData(vehicle_gps_valid, vehicle_gps_position, target_GNSS_report, vte_fusion_aid_mask,
+				    observations[ObservationType::target_gps_pos], observations[ObservationType::target_gps_vel]);
+	}
+}
+
+
+void VTEPosition::handleVisionData(ObservationValidMask &vte_fusion_aid_mask, targetObsPos &obs_fiducial_marker)
+{
+
+	fiducial_marker_pos_report_s fiducial_marker_pose;
+
+	if (!((_vte_aid_mask & SensorFusionMask::USE_EXT_VIS_POS)
+	      && _fiducial_marker_report_sub.update(&fiducial_marker_pose))) {
+		return;
+	}
+
+	if (!isVisionDataValid(fiducial_marker_pose)) {
+		return;
+	}
+
+	if (processObsVision(fiducial_marker_pose, obs_fiducial_marker)) {
+		vte_fusion_aid_mask = static_cast<ObservationValidMask>(vte_fusion_aid_mask | ObservationValidMask::FUSE_EXT_VIS_POS);
+	}
+}
+
+
+bool VTEPosition::isVisionDataValid(const fiducial_marker_pos_report_s &fiducial_marker_pose)
+{
+	// TODO: extend checks
+	return _is_meas_valid(fiducial_marker_pose.timestamp);
+}
+
+
+void VTEPosition::handleUavGpsData(const sensor_gps_s &vehicle_gps_position,
+				   ObservationValidMask &vte_fusion_aid_mask,
+				   targetObsPos &obs_gps_pos_mission,
+				   targetObsPos &obs_gps_vel_uav)
+{
+
+	/* Handle GPS mission pos*/
+	if ((_vte_aid_mask & SensorFusionMask::USE_MISSION_POS) && _mission_position.valid) {
+
+		if (processObsGNSSPosMission(vehicle_gps_position, obs_gps_pos_mission)) {
+			vte_fusion_aid_mask = static_cast<ObservationValidMask>(vte_fusion_aid_mask | ObservationValidMask::FUSE_MISSION_POS);
+		}
+	}
+
+	// Update and process UAV GPS velocity
+	updateUavGpsVelocity(vehicle_gps_position);
+
+	/* Handle GPS velocity */
+	if ((_vte_aid_mask & SensorFusionMask::USE_UAV_GPS_VEL && _uav_gps_vel.valid)) {
+
+		if (processObsGNSSVelUav(vehicle_gps_position, obs_gps_vel_uav)) {
+			vte_fusion_aid_mask = static_cast<ObservationValidMask>(vte_fusion_aid_mask | ObservationValidMask::FUSE_UAV_GPS_VEL);
+		}
+	}
+}
+
+
+void VTEPosition::updateUavGpsVelocity(const sensor_gps_s &vehicle_gps_position)
+{
+	_uav_gps_vel.timestamp = vehicle_gps_position.timestamp;
+	_uav_gps_vel.valid = (vehicle_gps_position.vel_ned_valid &&
+			      PX4_ISFINITE(vehicle_gps_position.vel_n_m_s) &&
+			      PX4_ISFINITE(vehicle_gps_position.vel_e_m_s) &&
+			      PX4_ISFINITE(vehicle_gps_position.vel_d_m_s));
+
+	_uav_gps_vel.xyz(Direction::x) = vehicle_gps_position.vel_n_m_s;
+	_uav_gps_vel.xyz(Direction::y) = vehicle_gps_position.vel_e_m_s;
+	_uav_gps_vel.xyz(Direction::z) = vehicle_gps_position.vel_d_m_s;
+}
+
+bool VTEPosition::isVehicleGpsDataValid(const sensor_gps_s &vehicle_gps_position)
+{
+	// TODO: extend checks
+
+	if (!_is_meas_valid(vehicle_gps_position.timestamp)) {
+		return false;
+	}
+
+	if (((fabs(vehicle_gps_position.latitude_deg) < DBL_EPSILON)
+	     && (fabs(vehicle_gps_position.longitude_deg) < DBL_EPSILON))
+	    || !PX4_ISFINITE(vehicle_gps_position.altitude_msl_m)) {
+		PX4_WARN("vehicle GPS position is corrupt!");
+		return false;
+	}
+
+	return true;
+}
+
+
+void VTEPosition::handleTargetGpsData(const bool vehicle_gps_valid,
+				      const sensor_gps_s &vehicle_gps_position,
+				      const target_gnss_s &target_GNSS_report,
+				      ObservationValidMask &vte_fusion_aid_mask,
+				      targetObsPos &obs_gps_pos_target,
+				      targetObsPos &obs_gps_vel_target)
+{
+	if ((_vte_aid_mask & SensorFusionMask::USE_TARGET_GPS_POS) && vehicle_gps_valid && target_GNSS_report.abs_pos_updated) {
+
+		if (processObsGNSSPosTarget(target_GNSS_report, vehicle_gps_position, obs_gps_pos_target)) {
+			vte_fusion_aid_mask = static_cast<ObservationValidMask>(vte_fusion_aid_mask |
+					      ObservationValidMask::FUSE_TARGET_GPS_POS);
+		}
+	}
+
+	// Update and process target GPS velocity
+	updateTargetGpsVelocity(target_GNSS_report);
+
+#if defined(CONFIG_VTEST_MOVING)
+
+	if (_vte_aid_mask & SensorFusionMask::USE_TARGET_GPS_VEL && _target_gps_vel.valid) {
+
+		if (processObsGNSSVelTarget(target_GNSS_report, obs_gps_vel_target)) {
+			vte_fusion_aid_mask = static_cast<ObservationValidMask>(vte_fusion_aid_mask |
+					      ObservationValidMask::FUSE_TARGET_GPS_VEL);
+		}
+	}
+
+#endif // CONFIG_VTEST_MOVING
+
+}
+
+
+void VTEPosition::updateTargetGpsVelocity(const target_gnss_s &target_GNSS_report)
+{
+	_target_gps_vel.timestamp = target_GNSS_report.timestamp;
+	_target_gps_vel.valid = (target_GNSS_report.vel_ned_updated &&
+				 PX4_ISFINITE(target_GNSS_report.vel_n_m_s) &&
+				 PX4_ISFINITE(target_GNSS_report.vel_e_m_s) &&
+				 PX4_ISFINITE(target_GNSS_report.vel_d_m_s));
+
+	_target_gps_vel.xyz(Direction::x) = target_GNSS_report.vel_n_m_s;
+	_target_gps_vel.xyz(Direction::y) = target_GNSS_report.vel_e_m_s;
+	_target_gps_vel.xyz(Direction::z) = target_GNSS_report.vel_d_m_s;
+}
+
+bool VTEPosition::isTargetGpsDataValid(const target_gnss_s &target_GNSS_report)
+{
+	// TODO: extend checks
+
+	if (!_is_meas_valid(target_GNSS_report.timestamp)) {
+		return false;
+	}
+
+	if (((fabs(target_GNSS_report.latitude_deg) < DBL_EPSILON)
+	     && (fabs(target_GNSS_report.longitude_deg) < DBL_EPSILON))
+	    || !PX4_ISFINITE(target_GNSS_report.altitude_msl_m)) {
+		PX4_WARN("target GPS position is corrupt!");
+		return false;
+	}
+
+	return true;
+}
+
+
+bool VTEPosition::initializeEstimator(const ObservationValidMask &vte_fusion_aid_mask,
+				      const targetObsPos observations[ObservationType::nb_observation_types])
+{
+	if (!_hasNewPositionSensorData(vte_fusion_aid_mask)) {
+		return false;
+	}
+
+	// Check for initial velocity estimate
+	const bool has_initial_velocity_estimate = (_local_velocity.valid && _is_meas_valid(_local_velocity.timestamp)) ||
+			(_uav_gps_vel.valid && _is_meas_valid(_uav_gps_vel.timestamp));
+
+	if (!has_initial_velocity_estimate) {
+		PX4_WARN("No UAV velocity estimate. Estimator cannot be started.");
+		return false;
+	}
+
+	// Initialize state variables
+	Vector3f pos_init;
+	Vector3f uav_vel_init;
+	Vector3f bias_init;
+#if defined(CONFIG_VTEST_MOVING)
+	Vector3f target_acc_init;	// Assume null target absolute acceleration
+	Vector3f target_vel_init;
+#endif // CONFIG_VTEST_MOVING
+
+
+	// Define the initial relative position
+	if (vte_fusion_aid_mask & ObservationValidMask::FUSE_EXT_VIS_POS) {
+		pos_init = observations[ObservationType::fiducial_marker].meas_xyz;
+
+	} else if (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_POS) {
+		pos_init = observations[ObservationType::target_gps_pos].meas_xyz;
+
+	} else if (vte_fusion_aid_mask & ObservationValidMask::FUSE_MISSION_POS) {
+		pos_init = observations[ObservationType::mission_gps_pos].meas_xyz;
+	}
+
+	// Compute initial bias if needed
+	if (_should_set_bias(vte_fusion_aid_mask)) {
+		PX4_INFO("VTE Position setting GNSS bias.");
+		bias_init = _pos_rel_gnss.xyz - pos_init;
+		_bias_set = true;
+	}
+
+#if defined(CONFIG_VTEST_MOVING)
+
+	if (_target_gps_vel.valid && (_is_meas_valid(_target_gps_vel.timestamp))) {
+		target_vel_init = _target_gps_vel.xyz;
+	}
+
+#endif // CONFIG_VTEST_MOVING
+
+	// Define initial UAV velocity
+	if (_uav_gps_vel.valid && _is_meas_valid(_uav_gps_vel.timestamp)) {
+		uav_vel_init = _uav_gps_vel.xyz;
+
+	} else if (_local_velocity.valid && _is_meas_valid(_local_velocity.timestamp)) {
+		uav_vel_init = _local_velocity.xyz;
+	}
+
+	// Initialize estimator state
+	matrix::Matrix <float, Direction::nb_directions, vtest::State::size> state_init;
+	state_init.col(vtest::State::pos_rel.idx) = pos_init;
+	state_init.col(vtest::State::vel_uav.idx) = uav_vel_init;
+	state_init.col(vtest::State::bias.idx) = bias_init;
+
+#if defined(CONFIG_VTEST_MOVING)
+	state_init.col(vtest::State::acc_target.idx) = target_acc_init;
+	state_init.col(vtest::State::vel_target.idx) = target_vel_init;
+#endif // CONFIG_VTEST_MOVING
+
+	if (!initEstimator(state_init)) {
+		resetFilter();
+		return false;
+	}
+
+	PX4_INFO("VTE Position Estimator properly initialized.");
+	_estimator_initialized = true;
+	_uav_gps_vel.valid = false;
+	_target_gps_vel.valid = false;
+	_last_update = hrt_absolute_time();
+	_last_predict = _last_update;
+	return true;
+}
+
+void VTEPosition::updateBias(const Vector3f &pos_init)
+{
+
+	// TODO: decide if we print the bias and the pos_init
+	PX4_INFO("Second relative position measurement available, re-setting position and bias.");
+
+	const float state_pos_var = _param_vte_pos_unc_in.get();
+	const float state_bias_var = _param_vte_bias_unc_in.get();
+
+	const Vector3f state_pos_var_vect(state_pos_var, state_pos_var, state_pos_var);
+	const Vector3f state_bias_var_vect(state_bias_var, state_bias_var, state_bias_var);
+
+	// Compute the initial bias
+	const Vector3f bias_init = _pos_rel_gnss.xyz - pos_init;
+
+	// Reset filter's state and variance
+	for (int i = 0; i < Direction::nb_directions; i++) {
+		matrix::Vector<float, vtest::State::size> temp_state = _target_estimator[i]->getState();
+		temp_state(vtest::State::bias.idx) = bias_init(i);
+		temp_state(vtest::State::pos_rel.idx) = pos_init(i);
+		_target_estimator[i]->setState(temp_state);
+
+		matrix::Vector<float, vtest::State::size> temp_state_var = _target_estimator[i]->getStateVar();
+		temp_state_var(vtest::State::bias.idx) = state_bias_var_vect(i);
+		temp_state_var(vtest::State::pos_rel.idx) = state_pos_var_vect(i);
+		_target_estimator[i]->setStateVar(temp_state_var);
+	}
+
+	_bias_set = true;
+}
+
+
+bool VTEPosition::fuseNewSensorData(const matrix::Vector3f &vehicle_acc_ned, ObservationValidMask &vte_fusion_aid_mask,
+				    const targetObsPos observations[ObservationType::nb_observation_types])
+{
+	bool pos_fused = false;
+
+	// Fuse target GPS position
+	if (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_POS) {
+		if (fuse_meas(vehicle_acc_ned, observations[ObservationType::target_gps_pos])) {
+			pos_fused = true;
+		}
+	}
+
+	// Fuse mission GPS position
+	if (vte_fusion_aid_mask & ObservationValidMask::FUSE_MISSION_POS) {
+		if (fuse_meas(vehicle_acc_ned, observations[ObservationType::mission_gps_pos])) {
+			pos_fused = true;
+		}
+	}
+
+	// Fuse vision position
+	if (vte_fusion_aid_mask & ObservationValidMask::FUSE_EXT_VIS_POS) {
+		if (fuse_meas(vehicle_acc_ned, observations[ObservationType::fiducial_marker])) {
+			_last_vision_obs_fused_time = hrt_absolute_time();
+			pos_fused = true;
+		}
+	}
+
+	// Fuse GPS relative velocity
+	if (vte_fusion_aid_mask & ObservationValidMask::FUSE_UAV_GPS_VEL) {
+		fuse_meas(vehicle_acc_ned, observations[ObservationType::uav_gps_vel]);
+	}
+
+#if defined(CONFIG_VTEST_MOVING)
+
+	// Fuse target GPS velocity
+	if (vte_fusion_aid_mask & ObservationValidMask::FUSE_TARGET_GPS_VEL) {
+		fuse_meas(vehicle_acc_ned, observations[ObservationType::target_gps_vel]);
+	}
+
+#endif // CONFIG_VTEST_MOVING
+
+	return pos_fused;
 }
 
 /*Vision observation: [rx, ry, rz]*/
@@ -584,7 +692,8 @@ bool VTEPosition::processObsVision(const fiducial_marker_pos_report_s &fiducial_
 
 	obs.timestamp = fiducial_marker_pose.timestamp;
 
-	obs.updated_xyz.setAll(true);
+	obs.type = ObservationType::fiducial_marker;
+	obs.updated = true;
 
 	// Assume noise correlation negligible:
 	obs.meas_h_xyz(Direction::x, vtest::State::pos_rel.idx) = 1;
@@ -639,7 +748,8 @@ bool VTEPosition::processObsGNSSVelUav(const sensor_gps_s &vehicle_gps_position,
 
 	obs.timestamp = vehicle_gps_position.timestamp;
 
-	obs.updated_xyz.setAll(true);
+	obs.type = ObservationType::uav_gps_vel;
+	obs.updated = true;
 
 	return true;
 }
@@ -675,7 +785,8 @@ bool VTEPosition::processObsGNSSVelTarget(const target_gnss_s &target_GNSS_repor
 
 	obs.timestamp = target_GNSS_report.timestamp;
 
-	obs.updated_xyz.setAll(true);
+	obs.type = ObservationType::target_gps_vel;
+	obs.updated = true;
 
 	return true;
 }
@@ -739,7 +850,8 @@ bool VTEPosition::processObsGNSSPosMission(const sensor_gps_s &vehicle_gps_posit
 	obs.meas_unc_xyz(Direction::y) = gps_unc_horizontal;
 	obs.meas_unc_xyz(Direction::z) = gps_unc_vertical;
 
-	obs.updated_xyz.setAll(true);
+	obs.type = ObservationType::mission_gps_pos;
+	obs.updated = true;
 
 	// If the target GPS fusion is enabled give it priority over the GPS relative position measurement.
 	if (!(_vte_aid_mask & SensorFusionMask::USE_TARGET_GPS_POS) || !(_is_meas_valid(_pos_rel_gnss.timestamp))) {
@@ -824,7 +936,8 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_GNSS_repor
 	obs.meas_unc_xyz(Direction::y) = gps_unc_horizontal;
 	obs.meas_unc_xyz(Direction::z) = gps_unc_vertical;
 
-	obs.updated_xyz.setAll(true);
+	obs.type = ObservationType::target_gps_pos;
+	obs.updated = true;
 
 	// Keep track of the gps relative position
 	_pos_rel_gnss.timestamp = obs.timestamp;
@@ -861,15 +974,18 @@ bool VTEPosition::fuse_meas(const Vector3f &vehicle_acc_ned, const targetObsPos 
 		return false;
 	}
 
+	if (!target_pos_obs.updated) {
+		all_directions_fused = false;
+		PX4_DEBUG("Obs i = %d : non-valid", target_pos_obs.type);
+		target_innov.fused = false;
+		perf_end(_vte_update_perf);
+		publishInnov(target_innov, target_pos_obs.type);
+		return false;
+	}
+
 	const float dt_sync_s = dt_sync_us / 1_s;
 
 	for (int j = 0; j < Direction::nb_directions; j++) {
-
-		if (!target_pos_obs.updated_xyz(j)) {
-			all_directions_fused = false;
-			PX4_DEBUG("Obs i = %d : non-valid obs in direction: %d", target_pos_obs.type, j);
-			continue;
-		}
 
 		//Get the corresponding row of the H matrix.
 		meas_h_row = target_pos_obs.meas_h_xyz.row(j);
@@ -919,16 +1035,19 @@ void VTEPosition::publishInnov(const estimator_aid_source3d_s &target_innov, con
 		_vte_aid_gps_pos_mission_pub.publish(target_innov);
 		break;
 
-	case ObservationType::vel_rel_gps:
-		_vte_aid_gps_vel_rel_pub.publish(target_innov);
+	case ObservationType::uav_gps_vel:
+		_vte_aid_gps_vel_uav_pub.publish(target_innov);
 		break;
 
-	case ObservationType::vel_target_gps:
+	case ObservationType::target_gps_vel:
 		_vte_aid_gps_vel_target_pub.publish(target_innov);
 		break;
 
 	case ObservationType::fiducial_marker:
 		_vte_aid_fiducial_marker_pub.publish(target_innov);
+		break;
+
+	case ObservationType::nb_observation_types:
 		break;
 	}
 }
