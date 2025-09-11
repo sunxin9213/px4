@@ -72,7 +72,7 @@
 #include <lib/conversion/rotation.h>
 #include <lib/geo/geo.h>
 #include "KF_position.h"
-#include "vtest_derivation/generated/state.h"
+#include <vtest_derivation/generated/state.h>
 
 using namespace time_literals;
 
@@ -110,6 +110,9 @@ public:
 	void set_velocity_offset(const matrix::Vector3f &xyz);
 
 	bool has_timed_out() {return _has_timed_out;};
+
+	// TODO: decide if a relative position measurement is required.
+	bool has_fusion_enabled() {return _vte_aid_mask != SensorFusionMask::NO_SENSOR_FUSION;};
 
 private:
 	struct accInput {
@@ -217,7 +220,9 @@ private:
 		FUSE_UWB 				= (1 << 5) ///< set to true if UWB data is ready to be fused
 	};
 
-	bool initTargetEstimator();
+	int adjustAidMask(const int input_mask);
+	void printAidMask();
+	bool createEstimators();
 	bool initEstimator(const matrix::Matrix <float, Direction::nb_directions, vtest::State::size>
 			   &state_init);
 	bool updateStep(const matrix::Vector3f &vehicle_acc_ned);
@@ -364,7 +369,7 @@ private:
 	/* parameters from vision_target_estimator_params.c*/
 	void checkParams(const bool force);
 
-	uint32_t _vte_TIMEOUT_US = 3_s;
+	uint32_t _vte_TIMEOUT_US = 4_s;
 	int _vte_aid_mask{0};
 	float _target_acc_unc;
 	float _bias_unc;
@@ -390,7 +395,6 @@ private:
 		(ParamFloat<px4::params::VTE_GPS_P_NOISE>) _param_vte_gps_pos_noise,
 		(ParamInt<px4::params::VTE_EV_NOISE_MD>) _param_vte_ev_noise_md,
 		(ParamFloat<px4::params::VTE_EVP_NOISE>) _param_vte_ev_pos_noise,
-		(ParamInt<px4::params::VTE_MODE>) _param_vte_mode,
 		(ParamInt<px4::params::VTE_EKF_AID>) _param_vte_ekf_aid,
 		(ParamFloat<px4::params::VTE_MOVING_T_MAX>) _param_vte_moving_t_max,
 		(ParamFloat<px4::params::VTE_MOVING_T_MIN>) _param_vte_moving_t_min,
