@@ -1,6 +1,6 @@
 /****************************************************************************
  *
- *   Copyright (c) 2023 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2025 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -50,41 +50,59 @@ namespace vision_target_estimator
 {
 
 /* timeout after which the target is not valid if no measurements are seen*/
-static constexpr uint32_t target_valid_TIMEOUT_US = 2_s;
+static constexpr uint32_t kTargetValidTimeoutUs = 2_s; // TODO: use in position filter
 
 /* timeout after which the measurement is not valid*/
-static constexpr uint32_t meas_valid_TIMEOUT_US = 1_s;
+static constexpr uint32_t kMeasValidTimeoutUs = 1_s;
 
 /* timeout after which the measurement is not considered updated*/
-static constexpr uint32_t meas_updated_TIMEOUT_US = 100_ms;
+static constexpr uint32_t kMeasUpdatedTimeoutUs = 100_ms;
 
 /* Valid AoA measurement range between -60.00° and +60.00° for UWB*/
 static constexpr float max_uwb_aoa_angle_degree = 60.0f;
 
-static inline bool isMeasValid(hrt_abstime time_stamp)
+static inline bool HasTimedOut(const hrt_abstime ts, const uint32_t timeout_us)
 {
 	const hrt_abstime now = hrt_absolute_time();
-	return (time_stamp <= now) &&
-	       ((now - time_stamp) < static_cast<hrt_abstime>(meas_valid_TIMEOUT_US));
+
+	// Future timestamps are considered invalid -> timed out
+	if (ts > now) {
+		return true;
+	}
+
+	return (now - ts) >= static_cast<hrt_abstime>(timeout_us);
 }
 
-static inline bool isMeasUpdated(hrt_abstime time_stamp)
+static inline bool isMeasValid(hrt_abstime ts)
 {
-	const hrt_abstime now = hrt_absolute_time();
-	return (time_stamp <= now) &&
-	       ((now - time_stamp) < static_cast<hrt_abstime>(meas_updated_TIMEOUT_US));
+	return !HasTimedOut(ts, kMeasValidTimeoutUs);
 }
 
-enum SensorFusionMask : uint8_t {
-	// Bit locations for fusion_mode
-	NO_SENSOR_FUSION    = 0,
-	USE_TARGET_GPS_POS  = (1 << 0),    ///< set to true to use target GPS position data
-	USE_UAV_GPS_VEL     = (1 << 1),    ///< set to true to use drone GPS velocity data
-	USE_EXT_VIS_POS     = (1 << 2),    ///< set to true to use target external vision-based relative position data
-	USE_MISSION_POS     = (1 << 3),    ///< set to true to use the PX4 mission position
-	USE_TARGET_GPS_VEL  = (1 << 4),	   ///< set to true to use target GPS velocity data. Only for moving targets.
-	USE_UWB             = (1 << 5), ///< set to true to use UWB.
-	USE_IRLOCK          = (1 << 6) ///< set to true to use IRLOCK.
+static inline bool IsMeasUpdated(hrt_abstime ts)
+{
+	return !HasTimedOut(ts, kMeasUpdatedTimeoutUs);
+}
+
+union sensor_fusion_mask_u {
+	struct {
+		uint16_t use_target_gps_pos   : 1;  ///< bit 0
+		uint16_t use_uav_gps_vel      : 1;  ///< bit 1
+		uint16_t use_vision_pos       : 1;  ///< bit 2
+		uint16_t use_mission_pos      : 1;  ///< bit 3
+		uint16_t use_target_gps_vel   : 1;  ///< bit 4
+		uint16_t use_uwb              : 1;  ///< bit 5
+		uint16_t use_irlock           : 1;  ///< bit 6
+		uint16_t reserved             : 9;  ///< bits 7..15 (future use)
+	} flags;
+
+	uint16_t value;
+};
+static_assert(sizeof(sensor_fusion_mask_u) == 2, "Unexpected packing");
+
+struct RangeSensor {
+	hrt_abstime timestamp = 0;
+	bool valid = false;
+	float dist_bottom = 0.f;
 };
 
 } // namespace vision_target_estimator

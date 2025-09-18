@@ -1,6 +1,6 @@
 /****************************************************************************
  *
- *   Copyright (c) 2023 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2025 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -63,17 +63,15 @@ VTEOrientation::VTEOrientation() :
 	updateParams();
 }
 
-VTEOrientation::~VTEOrientation()
-{
-	delete _target_est_yaw;
-}
+VTEOrientation::~VTEOrientation() = default;
 
 bool VTEOrientation::init()
 {
-	return createEstimator();
+	_target_est_yaw = KF_orientation{};
+	return true;
 }
 
-void VTEOrientation::reset_filter()
+void VTEOrientation::resetFilter()
 {
 	_estimator_initialized = false;
 	_has_timed_out = false;
@@ -100,7 +98,7 @@ void VTEOrientation::update()
 		}
 	}
 
-	// Update and fuse the observations and pulishes innovations
+	// update and fuse the observations and pulishes innovations
 	if (updateStep()) {
 		_last_update = _last_predict;
 	}
@@ -109,16 +107,16 @@ void VTEOrientation::update()
 }
 
 bool VTEOrientation::initEstimator(const ObsValidMask &vte_fusion_aid_mask,
-				   const targetObs observations[ObsType::Type_count])
+				   const TargetObs observations[ObsType::Type_count])
 {
 	// Until a sensor measures the yaw rate, state_init(State::yaw_rate) is init at zero
 	matrix::Vector<float, State::size> state_init{};
 
 	// Yaw init
-	if (vte_fusion_aid_mask & ObsValidMask::FUSE_VISION) {
+	if (vte_fusion_aid_mask.flags.fuse_vision) {
 		state_init(State::yaw) = observations[ObsType::Fiducial_marker].meas;
 
-	} else if (vte_fusion_aid_mask & ObsValidMask::FUSE_UWB) {
+	} else if (vte_fusion_aid_mask.flags.fuse_uwb) {
 		state_init(State::yaw) = observations[ObsType::Uwb].meas;
 	}
 
@@ -128,8 +126,8 @@ bool VTEOrientation::initEstimator(const ObsValidMask &vte_fusion_aid_mask,
 		state_var_init(i) = _yaw_unc;
 	}
 
-	_target_est_yaw->setState(state_init);
-	_target_est_yaw->setStateVar(state_var_init);
+	_target_est_yaw.set_state(state_init);
+	_target_est_yaw.set_state_covariance(state_var_init);
 
 	PX4_INFO("Orientation filter init yaw: %.2f [rad] yaw_rate: %.2f [rad/s]", (double)state_init(State::yaw),
 		 (double)state_init(State::yaw_rate));
@@ -147,26 +145,26 @@ void VTEOrientation::predictionStep()
 	// Time from last prediciton
 	float dt = (hrt_absolute_time() - _last_predict) / SEC2USEC_F;
 
-	_target_est_yaw->predictState(dt);
-	_target_est_yaw->predictCov(dt);
+	_target_est_yaw.predictState(dt);
+	_target_est_yaw.predictCov(dt);
 }
 
 bool VTEOrientation::updateStep()
 {
-	targetObs obs_fiducial_marker_orientation;
+	TargetObs obs_fiducial_marker_orientation;
 
-	ObsValidMask vte_fusion_aid_mask = ObsValidMask::NO_VALID_DATA;
-	targetObs observations[ObsType::Type_count];
+	ObsValidMask vte_fusion_aid_mask{};
+	TargetObs observations[ObsType::Type_count];
 	processObservations(vte_fusion_aid_mask, observations);
 
 	// No new observations --> no fusion.
-	if (vte_fusion_aid_mask == ObsValidMask::NO_VALID_DATA) {
+	if (vte_fusion_aid_mask.value == 0) {
 		return false;
 	}
 
 	// Initialize estimator if not already initialized
 	if (!_estimator_initialized && !initEstimator(vte_fusion_aid_mask, observations)) {
-		reset_filter();
+		resetFilter();
 		return false;
 	}
 
@@ -174,17 +172,17 @@ bool VTEOrientation::updateStep()
 	return fuseNewSensorData(vte_fusion_aid_mask, observations);
 }
 
-void VTEOrientation::processObservations(ObsValidMask &vte_fusion_aid_mask, targetObs obs[ObsType::Type_count])
+void VTEOrientation::processObservations(ObsValidMask &vte_fusion_aid_mask, TargetObs obs[ObsType::Type_count])
 {
 	handleVisionData(vte_fusion_aid_mask, obs[ObsType::Fiducial_marker]);
 
 	handleUwbData(vte_fusion_aid_mask, obs[ObsType::Uwb]);
 }
 
-void VTEOrientation::handleVisionData(ObsValidMask &vte_fusion_aid_mask, targetObs &obs_fiducial_marker)
+void VTEOrientation::handleVisionData(ObsValidMask &vte_fusion_aid_mask, TargetObs &obs_fiducial_marker)
 {
 
-	if (!(_vte_aid_mask & SensorFusionMask::USE_EXT_VIS_POS)) {
+	if (!_vte_aid_mask.flags.use_vision_pos) {
 		return;
 	}
 
@@ -199,19 +197,19 @@ void VTEOrientation::handleVisionData(ObsValidMask &vte_fusion_aid_mask, targetO
 	}
 
 	if (processObsVision(fiducial_marker_yaw, obs_fiducial_marker)) {
-		vte_fusion_aid_mask = static_cast<ObsValidMask>(vte_fusion_aid_mask | ObsValidMask::FUSE_VISION);
+		vte_fusion_aid_mask.flags.fuse_vision = true;
 	}
 }
 
 bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw)
 {
 	if (!isMeasValid(fiducial_marker_yaw.timestamp)) {
-		PX4_WARN("Vision yaw is outdated!");
+		PX4_DEBUG("Vision yaw is outdated!");
 		return false;
 	}
 
 	if (!PX4_ISFINITE(fiducial_marker_yaw.yaw_ned)) {
-		PX4_WARN("Vision yaw is corrupt!");
+		PX4_DEBUG("Vision yaw is corrupt!");
 		return false;
 	}
 
@@ -219,7 +217,7 @@ bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiduc
 	return true;
 }
 
-bool VTEOrientation::processObsVision(const fiducial_marker_yaw_report_s &fiducial_marker_yaw, targetObs &obs)
+bool VTEOrientation::processObsVision(const fiducial_marker_yaw_report_s &fiducial_marker_yaw, TargetObs &obs)
 {
 	float yaw_unc;
 
@@ -244,12 +242,11 @@ bool VTEOrientation::processObsVision(const fiducial_marker_yaw_report_s &fiduci
 	return true;
 }
 
-
-void VTEOrientation::handleUwbData(ObsValidMask &vte_fusion_aid_mask, targetObs &obs_uwb)
+void VTEOrientation::handleUwbData(ObsValidMask &vte_fusion_aid_mask, TargetObs &obs_uwb)
 {
 	sensor_uwb_s uwb_report;
 
-	if (!(_vte_aid_mask & SensorFusionMask::USE_UWB)) {
+	if (!_vte_aid_mask.flags.use_uwb) {
 		return;
 	}
 
@@ -262,7 +259,7 @@ void VTEOrientation::handleUwbData(ObsValidMask &vte_fusion_aid_mask, targetObs 
 	}
 
 	if (processObsUwb(uwb_report, obs_uwb)) {
-		vte_fusion_aid_mask = static_cast<ObsValidMask>(vte_fusion_aid_mask | ObsValidMask::FUSE_UWB);
+		vte_fusion_aid_mask.flags.fuse_uwb = true;
 	}
 }
 
@@ -283,7 +280,7 @@ bool VTEOrientation::isUwbDataValid(const sensor_uwb_s &uwb_report)
 }
 
 // TODO: complete
-bool VTEOrientation::processObsUwb(const sensor_uwb_s &uwb_report, targetObs &obs)
+bool VTEOrientation::processObsUwb(const sensor_uwb_s &uwb_report, TargetObs &obs)
 {
 	obs.timestamp = uwb_report.timestamp;
 	// obs.updated = ;
@@ -301,27 +298,26 @@ bool VTEOrientation::processObsUwb(const sensor_uwb_s &uwb_report, targetObs &ob
 }
 
 bool VTEOrientation::fuseNewSensorData(ObsValidMask &vte_fusion_aid_mask,
-				       const targetObs observations[ObsType::Type_count])
+				       const TargetObs observations[ObsType::Type_count])
 {
 	bool meas_fused = false;
 
 	// Fuse vision position
-	if (vte_fusion_aid_mask & ObsValidMask::FUSE_VISION) {
+	if (vte_fusion_aid_mask.flags.fuse_vision) {
 		meas_fused |= fuseMeas(observations[ObsType::Fiducial_marker]);
 	}
 
 	// Fuse uwb
-	if (vte_fusion_aid_mask & ObsValidMask::FUSE_UWB) {
+	if (vte_fusion_aid_mask.flags.fuse_uwb) {
 		meas_fused |= fuseMeas(observations[ObsType::Uwb]);
 	}
 
 	return meas_fused;
 }
 
-
-bool VTEOrientation::fuseMeas(const targetObs &target_obs)
+bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 {
-	// Update step for orientation
+	// update step for orientation
 	bool meas_fused = false;
 
 	estimator_aid_source1d_s target_innov;
@@ -333,10 +329,10 @@ bool VTEOrientation::fuseMeas(const targetObs &target_obs)
 	// Compute the measurement's time delay (difference between state and measurement time on validity)
 	const float dt_sync_us = (_last_predict - target_obs.timestamp);
 
-	if (dt_sync_us > meas_valid_TIMEOUT_US || dt_sync_us < 0.f) {
+	if (dt_sync_us > kMeasValidTimeoutUs || dt_sync_us < 0.f) {
 
 		PX4_INFO("Obs type: %d too old or in the future. Time sync: %.2f [ms] > timeout: %.2f [ms]",
-			 target_obs.type, (double)(dt_sync_us / 1000), (double)(meas_valid_TIMEOUT_US / 1000));
+			 static_cast<int>(target_obs.type), (double)(dt_sync_us / 1000), (double)(kMeasValidTimeoutUs / 1000));
 
 		// No measurement update, set to false
 		target_innov.fused = false;
@@ -346,7 +342,7 @@ bool VTEOrientation::fuseMeas(const targetObs &target_obs)
 
 	if (!target_obs.updated) {
 
-		PX4_DEBUG("Obs i = %d: non-valid", target_obs.type);
+		PX4_DEBUG("Obs i = %d: non-valid", static_cast<int>(target_obs.type));
 		target_innov.fused = false;
 		_vte_aid_ev_yaw_pub.publish(target_innov);
 		return false;
@@ -355,14 +351,14 @@ bool VTEOrientation::fuseMeas(const targetObs &target_obs)
 	// Convert time sync to seconds
 	const float dt_sync_s = dt_sync_us / SEC2USEC_F;
 
-	_target_est_yaw->syncState(dt_sync_s);
-	_target_est_yaw->setH(target_obs.meas_h_theta);
-	target_innov.innovation_variance = _target_est_yaw->computeInnovCov(target_obs.meas_unc);
-	target_innov.innovation = _target_est_yaw->computeInnov(target_obs.meas);
+	_target_est_yaw.syncState(dt_sync_s);
+	_target_est_yaw.set_H(target_obs.meas_h_theta);
+	target_innov.innovation_variance = _target_est_yaw.computeInnovCov(target_obs.meas_unc);
+	target_innov.innovation = _target_est_yaw.computeInnov(target_obs.meas);
 
 	// Set the Normalized Innovation Squared (NIS) check threshold. Used to reject outlier measurements
-	_target_est_yaw->setNISthreshold(_nis_threshold);
-	meas_fused = _target_est_yaw->update();
+	_target_est_yaw.set_nis_threshold(_nis_threshold);
+	meas_fused = _target_est_yaw.update();
 
 	// Fill the target innovation field
 	target_innov.innovation_rejected = !meas_fused;
@@ -371,7 +367,7 @@ bool VTEOrientation::fuseMeas(const targetObs &target_obs)
 	target_innov.observation = target_obs.meas;
 	target_innov.observation_variance = target_obs.meas_unc;
 
-	target_innov.test_ratio = _target_est_yaw->getTestRatio();
+	target_innov.test_ratio = _target_est_yaw.get_test_ratio();
 
 	_vte_aid_ev_yaw_pub.publish(target_innov);
 
@@ -382,11 +378,11 @@ void VTEOrientation::publishTarget()
 {
 	vision_target_est_orientation_s vision_target_orientation{};
 
-	matrix::Vector<float, State::size> state = _target_est_yaw->getState();
-	matrix::Vector<float, State::size> state_var = _target_est_yaw->getStateVar();
+	matrix::Vector<float, State::size> state = _target_est_yaw.get_state();
+	matrix::Vector<float, State::size> state_var = _target_est_yaw.get_state_covariance();
 
 	vision_target_orientation.timestamp = _last_predict;
-	vision_target_orientation.orientation_valid = (hrt_absolute_time() - _last_update < target_valid_TIMEOUT_US);
+	vision_target_orientation.orientation_valid = (hrt_absolute_time() - _last_update < kTargetValidTimeoutUs);
 
 	vision_target_orientation.theta = state(State::yaw);
 	vision_target_orientation.cov_theta = state_var(State::yaw);
@@ -400,7 +396,7 @@ void VTEOrientation::publishTarget()
 void VTEOrientation::checkMeasurementInputs()
 {
 	if (_range_sensor.valid) {
-		_range_sensor.valid = isMeasUpdated(_range_sensor.last_update);
+		_range_sensor.valid = IsMeasUpdated(_range_sensor.timestamp);
 	}
 
 	// TODO: check other measurements?
@@ -420,28 +416,11 @@ void VTEOrientation::updateParams()
 }
 
 // TODO: forward the timestamp as for VTEPosition
-void VTEOrientation::set_range_sensor(const float dist, const bool valid)
+void VTEOrientation::set_range_sensor(const float dist, const bool valid, hrt_abstime timestamp)
 {
-	_range_sensor.valid = valid && (PX4_ISFINITE(dist) && dist > 0.f);
+	_range_sensor.valid = valid && IsMeasUpdated(timestamp) && (PX4_ISFINITE(dist) && dist > 0.f);
 	_range_sensor.dist_bottom = dist;
-	_range_sensor.last_update = hrt_absolute_time();
-}
-
-bool VTEOrientation::createEstimator()
-{
-	KF_orientation *tmp_theta = new KF_orientation;
-
-	if (tmp_theta == nullptr) {
-		PX4_ERR("VTE orientation creation failed");
-		return false;
-
-	} else {
-
-		delete _target_est_yaw;
-		_target_est_yaw = tmp_theta;
-
-		return true;
-	}
+	_range_sensor.timestamp = timestamp;
 }
 
 } // namespace vision_target_estimator

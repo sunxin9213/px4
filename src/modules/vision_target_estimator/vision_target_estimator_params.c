@@ -1,6 +1,6 @@
 /****************************************************************************
  *
- *   Copyright (c) 2023 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2025 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -81,16 +81,18 @@ PARAM_DEFINE_INT32(VTE_EKF_AID, 1);
  *
  * Set bits in the following positions to enable:
  * 0 : Set to true to use the target's GNSS position data if available. (+1)
- * 1 : Set to true to use the relative GNSS velocity data if available. (+2)
+ * 1 : Set to true to use the uav GNSS velocity data if available. (+2)
  * 2 : Set to true to use the target relative position from vision-based data if available. (+4)
  * 3 : Set to true to use the mission land point. Ignored if target GNSS position enabled. (+8)
  * 4 : Set to true to use the target GNSS velocity if available. (+16)
+ * 5 : Set to true to use the target relative position from uwb data if available (+32)
+ * 6 : Set to true to use the target relative position from irlock data if available (+64)
  *
  * @group Vision Target Estimator
  * @min 0
  * @max 127
  * @bit 0 target GNSS position
- * @bit 1 relative GNSS velocity
+ * @bit 1 uav GNSS velocity
  * @bit 2 vision relative position
  * @bit 3 mission position
  * @bit 4 target GNSS velocity
