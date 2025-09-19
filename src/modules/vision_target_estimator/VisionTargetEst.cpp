@@ -53,21 +53,26 @@
 
 #include "VisionTargetEst.h"
 
-
 namespace vision_target_estimator
 {
 
-static constexpr uint32_t vte_pos_UPDATE_RATE_HZ = 50;
-static constexpr uint32_t vte_yaw_UPDATE_RATE_HZ = 50;
-static constexpr uint32_t acc_downsample_TIMEOUT_US = 40_ms; // 40 ms -> 25Hz
-static constexpr uint32_t estimator_restart_time_US = 3_s; // Wait at least 3 second before re-starting the filter
-static constexpr float CONSTANTS_ONE_G = 9.80665f;  // m/s^2
+constexpr uint32_t kVtePosUpdateRateHz = 50;
+constexpr uint32_t kVteYawUpdateRateHz = 50;
+constexpr uint32_t kAccDownsampleTimeoutUs = 40_ms; // 40 ms -> 25Hz
+constexpr uint32_t kEstRestartTimeUs = 3_s; // Wait at least 3 second before re-starting the filter
+constexpr float kGravity = 9.80665f;  // m/s^2
+constexpr uint32_t kAccUpdatedTimeoutUs = 20_ms; // TODO: check if we can lower it
+constexpr float kMinGpsOffsetM = 0.01f; // Consider GNSS not offset below 1cm
 
 VisionTargetEst::VisionTargetEst() :
 	ModuleParams(nullptr),
 	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::vte)
 {
 	_vision_target_est_input_pub.advertise();
+
+	_param_ekf2_gps_pos_x = param_find("EKF2_GPS_POS_X");
+	_param_ekf2_gps_pos_y = param_find("EKF2_GPS_POS_Y");
+	_param_ekf2_gps_pos_z = param_find("EKF2_GPS_POS_Z");
 }
 
 VisionTargetEst::~VisionTargetEst()
@@ -98,6 +103,62 @@ int VisionTargetEst::task_spawn(int argc, char *argv[])
 	_task_id = -1;
 
 	return PX4_ERROR;
+}
+
+void VisionTargetEst::Run()
+{
+	if (should_exit()) {
+		handleExit();
+		return;
+	}
+
+	updateTaskTopics();
+
+	if (_parameter_update_sub.updated()) {
+		updateParams();
+	}
+
+	// If a new task is available, stop the estimators if they were already running
+	if (isNewTaskAvailable()) {
+		stopAllEstimators();
+	}
+
+	// No task running, early return
+	if (noActiveTask()) {
+		return;
+	}
+
+	// Task is running, check if an estimator must be started or re-started
+	startEstIfNeeded();
+
+	// Early return if no estimator is running or activated
+	if (noEstRunning()) {
+		if (IsCurrentTaskDone()) {
+			_vte_current_task.value = 0;
+		}
+
+		return;
+	}
+
+	// Stop estimators once task is completed
+	if (IsCurrentTaskDone()) {
+		stopAllEstimators();
+		_vte_current_task.value = 0;
+		return;
+	}
+
+	if (estStoppedDueToTimeout()) {
+		return;
+	}
+
+	// Early return checks passed, start filter computations.
+	updateEstimators();
+}
+
+void VisionTargetEst::handleExit()
+{
+	_vehicle_attitude_sub.unregisterCallback();
+	exit_and_cleanup();
 }
 
 bool VisionTargetEst::init()
@@ -172,16 +233,24 @@ void VisionTargetEst::updateParams()
 		}
 	}
 
-	float gps_pos_x;
-	param_get(param_find("EKF2_GPS_POS_X"), &gps_pos_x);
+	float gps_pos_x = 0.f;
+	float gps_pos_y = 0.f;
+	float gps_pos_z = 0.f;
 
-	float gps_pos_y;
-	param_get(param_find("EKF2_GPS_POS_Y"), &gps_pos_y);
+	if (_param_ekf2_gps_pos_x != PARAM_INVALID) {
+		param_get(_param_ekf2_gps_pos_x, &gps_pos_x);
+	}
 
-	float gps_pos_z;
-	param_get(param_find("EKF2_GPS_POS_Z"), &gps_pos_z);
+	if (_param_ekf2_gps_pos_y != PARAM_INVALID) {
+		param_get(_param_ekf2_gps_pos_y, &gps_pos_y);
+	}
 
-	_gps_pos_is_offset = ((gps_pos_x > 0.01f) || (gps_pos_y > 0.01f) || (gps_pos_z > 0.01f));
+	if (_param_ekf2_gps_pos_z != PARAM_INVALID) {
+		param_get(_param_ekf2_gps_pos_z, &gps_pos_z);
+	}
+
+	_gps_pos_is_offset = ((fabsf(gps_pos_x) > kMinGpsOffsetM) || (fabsf(gps_pos_y) > kMinGpsOffsetM)
+			      || (fabsf(gps_pos_z) > kMinGpsOffsetM));
 	_gps_pos_offset_xyz = matrix::Vector3f(gps_pos_x, gps_pos_y, gps_pos_z);
 
 	SensorFusionMaskU new_aid_mask{};
@@ -289,7 +358,7 @@ bool VisionTargetEst::startYawEst()
 		return false;
 	}
 
-	if ((hrt_absolute_time() - _vte_orientation_stop_time) < estimator_restart_time_US) {
+	if (!hasTimedOut(_vte_orientation_stop_time, kEstRestartTimeUs)) {
 		return false;
 	}
 
@@ -304,8 +373,7 @@ bool VisionTargetEst::startPosEst()
 		return false;
 	}
 
-	// Don't start estimator if it was stopped recently
-	if ((hrt_absolute_time() - _vte_position_stop_time) < estimator_restart_time_US) {
+	if (!hasTimedOut(_vte_position_stop_time, kEstRestartTimeUs)) {
 		return false;
 	}
 
@@ -319,22 +387,20 @@ bool VisionTargetEst::startPosEst()
 		bool next_sp_is_land = false;
 		bool current_sp_is_land = false;
 
-		position_setpoint_triplet_s pos_sp_triplet;
-
-		if (_pos_sp_triplet_sub.update(&pos_sp_triplet)) {
-			next_sp_is_land = (pos_sp_triplet.next.type == position_setpoint_s::SETPOINT_TYPE_LAND);
-			current_sp_is_land = (pos_sp_triplet.current.type == position_setpoint_s::SETPOINT_TYPE_LAND);
+		if (_pos_sp_triplet_sub.update(&_pos_sp_triplet_buffer)) {
+			next_sp_is_land = (_pos_sp_triplet_buffer.next.type == position_setpoint_s::SETPOINT_TYPE_LAND);
+			current_sp_is_land = (_pos_sp_triplet_buffer.current.type == position_setpoint_s::SETPOINT_TYPE_LAND);
 		}
 
 		if (next_sp_is_land) {
 			PX4_INFO("VTE for precision landing, next sp is land.");
-			_vte_position.set_mission_position(pos_sp_triplet.next.lat, pos_sp_triplet.next.lon,
-							   pos_sp_triplet.next.alt);
+			_vte_position.set_mission_position(_pos_sp_triplet_buffer.next.lat, _pos_sp_triplet_buffer.next.lon,
+							   _pos_sp_triplet_buffer.next.alt);
 
 		} else if (current_sp_is_land) {
 			PX4_INFO("VTE for precision landing, current sp is land.");
-			_vte_position.set_mission_position(pos_sp_triplet.current.lat, pos_sp_triplet.current.lon,
-							   pos_sp_triplet.current.alt);
+			_vte_position.set_mission_position(_pos_sp_triplet_buffer.current.lat, _pos_sp_triplet_buffer.current.lon,
+							   _pos_sp_triplet_buffer.current.alt);
 
 		} else {
 			PX4_WARN("VTE for precision landing, land position cannot be used.");
@@ -347,7 +413,6 @@ bool VisionTargetEst::startPosEst()
 
 bool VisionTargetEst::isNewTaskAvailable()
 {
-
 	if (_vte_task_mask.flags.for_prec_land && _is_in_prec_land) {
 
 		// Precision land task already running
@@ -381,7 +446,6 @@ bool VisionTargetEst::isNewTaskAvailable()
 
 bool VisionTargetEst::IsCurrentTaskDone()
 {
-
 	// Prec-land
 	if (_vte_current_task.flags.for_prec_land) {
 
@@ -420,7 +484,6 @@ bool VisionTargetEst::IsCurrentTaskDone()
 
 void VisionTargetEst::updateTaskTopics()
 {
-
 	// The structure allows to add additional tasks status here E.g. precision delivery, follow me, precision takeoff.
 
 #if !defined(CONSTRAINED_FLASH)
@@ -434,63 +497,6 @@ void VisionTargetEst::updateTaskTopics()
 	}
 
 #endif
-
-}
-
-void VisionTargetEst::Run()
-{
-	if (should_exit()) {
-		handleExit();
-		return;
-	}
-
-	updateTaskTopics();
-
-	if (_parameter_update_sub.updated()) {
-		updateParams();
-	}
-
-	// If a new task is available, stop the estimators if they were already running
-	if (isNewTaskAvailable()) {
-		stopAllEstimators();
-	}
-
-	// No task running, early return
-	if (noActiveTask()) {
-		return;
-	}
-
-	// Task is running, check if an estimator must be started or re-started
-	startEstIfNeeded();
-
-	// Early return if no estimator is running or activated
-	if (noEstRunning()) {
-		if (IsCurrentTaskDone()) {
-			_vte_current_task.value = 0;
-		}
-
-		return;
-	}
-
-	// Stop estimators once task is completed
-	if (IsCurrentTaskDone()) {
-		stopAllEstimators();
-		_vte_current_task.value = 0;
-		return;
-	}
-
-	if (estStoppedDueToTimeout()) {
-		return;
-	}
-
-	// Early return checks passed, start filter computations.
-	updateEstimators();
-}
-
-void VisionTargetEst::handleExit()
-{
-	_vehicle_attitude_sub.unregisterCallback();
-	exit_and_cleanup();
 }
 
 void VisionTargetEst::stopAllEstimators()
@@ -545,26 +551,25 @@ void VisionTargetEst::startEstIfNeeded()
 
 bool VisionTargetEst::estStoppedDueToTimeout()
 {
-	bool all_estimators_stopped = true;
+	bool timed_out = false;
 
 	if (_position_estimator_running && _vte_position.timedOut()) {
 		stopPosEst();
-		PX4_INFO("Estimator TIMEOUT, position VTE stopped.");
-
-	} else {
-		all_estimators_stopped = false;
+		PX4_WARN("Estimator TIMEOUT, position VTE stopped.");
+		timed_out = true;
 	}
 
 	if (_orientation_estimator_running && _vte_orientation.timedOut()) {
 		stopYawEst();
-		PX4_INFO("Estimator TIMEOUT, orientation VTE stopped.");
-
-	} else {
-		all_estimators_stopped = false;
+		PX4_WARN("Estimator TIMEOUT, orientation VTE stopped.");
+		timed_out = true;
 	}
 
-	// Early return if all estimators are stopped
-	return all_estimators_stopped;
+	if (!timed_out) {
+		return false;
+	}
+
+	return !_position_estimator_running && !_orientation_estimator_running;
 }
 
 void VisionTargetEst::updateEstimators()
@@ -581,16 +586,28 @@ void VisionTargetEst::updateEstimators()
 	matrix::Quaternionf q_att{};
 	matrix::Vector3f gps_pos_offset_ned{};
 	matrix::Vector3f vel_offset_ned = vel_offset_body;
+	bool acc_valid = false;
 
-	// Minimal requirements: acc (for input) and attitude (to rotate acc in vehicle-carried NED frame)
-	if (!get_input(vehicle_acc_ned, q_att, gps_pos_offset_ned, vel_offset_ned, vel_offset_updated)) {
+	// Minimal requirements: attitude (always) and acceleration for position estimator
+	if (!get_input(vehicle_acc_ned, q_att, gps_pos_offset_ned, vel_offset_ned, vel_offset_updated, acc_valid)) {
 		perf_end(_cycle_perf);
 		return;
 	}
 
 	if (_vte_position_enabled && _position_estimator_running) {
-		updatePosEst(local_pose, local_pose_updated, vehicle_acc_ned, q_att,
-			     gps_pos_offset_ned, vel_offset_ned, vel_offset_updated);
+		if (acc_valid) {
+			updatePosEst(local_pose, local_pose_updated, vehicle_acc_ned, q_att,
+				     gps_pos_offset_ned, vel_offset_ned, vel_offset_updated);
+
+		} else {
+			if ((_vehicle_acc_body.timestamp != 0) && (hrt_elapsed_time(&_acc_sample_warn_last) > 1_s)) {
+				PX4_WARN("VTE acc sample stale (%.1f ms)",
+					 static_cast<double>((hrt_absolute_time() - _vehicle_acc_body.timestamp) / 1e3));
+				_acc_sample_warn_last = hrt_absolute_time();
+			}
+
+			resetAccDownsample();
+		}
 	}
 
 	if (_vte_orientation_enabled && _orientation_estimator_running) {
@@ -608,7 +625,7 @@ void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local
 				   const bool vel_offset_updated)
 {
 	/* If the acceleration has been averaged for too long, early return */
-	if ((hrt_absolute_time() - _last_acc_reset) > acc_downsample_TIMEOUT_US) {
+	if (hasTimedOut(_last_acc_reset, kAccDownsampleTimeoutUs)) {
 		PX4_DEBUG("Forced acc downsample reset");
 		resetAccDownsample();
 		return;
@@ -617,7 +634,7 @@ void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local
 	_vehicle_acc_ned_sum += vehicle_acc_ned;
 	_loops_count ++;
 
-	if (check_and_update_elapsed(_last_update_pos, (1_s / vte_pos_UPDATE_RATE_HZ))) {
+	if (!checkAndUpdateElapsed(_last_update_pos, (1_s / kVtePosUpdateRateHz))) {
 		return;
 	}
 
@@ -649,7 +666,7 @@ void VisionTargetEst::updateYawEst(const LocalPose &local_pose, const bool local
 				   const matrix::Quaternionf &q_att)
 {
 
-	if (check_and_update_elapsed(_last_update_yaw, (1_s / vte_yaw_UPDATE_RATE_HZ))) {
+	if (!checkAndUpdateElapsed(_last_update_yaw, (1_s / kVteYawUpdateRateHz))) {
 		return;
 	}
 
@@ -667,8 +684,9 @@ void VisionTargetEst::updateYawEst(const LocalPose &local_pose, const bool local
 void VisionTargetEst::publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sampled,
 				      const matrix::Quaternionf &q_att_sampled)
 {
-	vision_target_est_input_s vte_input_report;
+	vision_target_est_input_s vte_input_report{};
 	vte_input_report.timestamp = hrt_absolute_time();
+	vte_input_report.timestamp_sample = _vehicle_acc_body.timestamp;
 
 	for (int i = 0; i < 3; i++) {
 		vte_input_report.acc_xyz[i] = vehicle_acc_ned_sampled(i);
@@ -691,7 +709,6 @@ bool VisionTargetEst::get_gps_velocity_offset(matrix::Vector3f &vel_offset_body)
 
 	if (!_vehicle_angular_velocity_sub.update(&vehicle_angular_velocity)) {
 		return false;
-
 	}
 
 	// If the GPS antenna is not at the center of mass, when the drone rotates around the center of mass, the GPS will record a velocity.
@@ -710,7 +727,7 @@ bool VisionTargetEst::get_local_pose(LocalPose &local_pose)
 		return false;
 	}
 
-	if ((hrt_absolute_time() - vehicle_local_position.timestamp) > 100_ms) {
+	if (!isMeasUpdated(vehicle_local_position.timestamp)) {
 		PX4_DEBUG("Local position too old.");
 		return false;
 	}
@@ -740,26 +757,40 @@ bool VisionTargetEst::get_input(matrix::Vector3f &vehicle_acc_ned,
 				matrix::Quaternionf &quat_att,
 				matrix::Vector3f &gps_pos_offset_ned,
 				matrix::Vector3f &vel_offset_rot_ned,
-				const bool vel_offset_updated)
+				const bool vel_offset_updated,
+				bool &acc_valid)
 {
-	vehicle_attitude_s	vehicle_attitude;
-	vehicle_acceleration_s	vehicle_acceleration;
+	vehicle_attitude_s vehicle_attitude{};
+	vehicle_acceleration_s vehicle_acceleration{};
 
 	const bool vehicle_attitude_updated = _vehicle_attitude_sub.update(&vehicle_attitude);
 	const bool vehicle_acceleration_updated = _vehicle_acceleration_sub.update(&vehicle_acceleration);
 
-	if (!vehicle_attitude_updated || !vehicle_acceleration_updated) {
+	if (!vehicle_attitude_updated) {
 		return false;
 	}
+
+	if (vehicle_acceleration_updated) {
+		_vehicle_acc_body.xyz = matrix::Vector3f(vehicle_acceleration.xyz);
+		_vehicle_acc_body.timestamp = vehicle_acceleration.timestamp;
+	}
+
+	_vehicle_acc_body.valid = (_vehicle_acc_body.timestamp != 0)
+				  && !hasTimedOut(_vehicle_acc_body.timestamp, kAccUpdatedTimeoutUs);
+	acc_valid = _vehicle_acc_body.valid;
 
 	/* Transform FRD body acc to NED */
 	const matrix::Quaternionf q_att(&vehicle_attitude.q[0]); // (w,x,y,z)
 	quat_att = q_att;
-	const matrix::Vector3f vehicle_acc{vehicle_acceleration.xyz};
 
-	/* Compensate for gravity. */
-	const matrix::Vector3f gravity_ned(0, 0, CONSTANTS_ONE_G);
-	vehicle_acc_ned = quat_att.rotateVector(vehicle_acc) + gravity_ned;
+	if (acc_valid) {
+		/* Compensate for gravity. */
+		const matrix::Vector3f gravity_ned(0, 0, kGravity);
+		vehicle_acc_ned = quat_att.rotateVector(_vehicle_acc_body.xyz) + gravity_ned;
+
+	} else {
+		vehicle_acc_ned.setAll(0.f);
+	}
 
 	/* Rotate position and velocity offset into ned frame */
 	if (_gps_pos_is_offset) {
@@ -767,6 +798,9 @@ bool VisionTargetEst::get_input(matrix::Vector3f &vehicle_acc_ned,
 
 		if (vel_offset_updated) {
 			vel_offset_rot_ned = quat_att.rotateVector(vel_offset_rot_ned);
+
+		} else {
+			vel_offset_rot_ned.setAll(0.f);
 		}
 
 	} else {
@@ -777,7 +811,7 @@ bool VisionTargetEst::get_input(matrix::Vector3f &vehicle_acc_ned,
 	return true;
 }
 
-bool VisionTargetEst::check_and_update_elapsed(hrt_abstime &last_time, const hrt_abstime interval)
+bool VisionTargetEst::checkAndUpdateElapsed(hrt_abstime &last_time, const hrt_abstime interval)
 {
 
 	if (hrt_elapsed_time(&last_time) > interval) {
@@ -802,7 +836,7 @@ int VisionTargetEst::print_usage(const char *reason)
 	PRINT_MODULE_DESCRIPTION(
 		R"DESCR_STR(
 ### Description
-Module to estimate the position and orientation of a target using a vision sensor and GNSS.
+Module to estimate the position and orientation of a target using a relative sensor e.g. vision, uwb, or irlock and GNSS. To configure, set the VTE* params.
 
 The module runs periodically on the HP work queue.
 )DESCR_STR");

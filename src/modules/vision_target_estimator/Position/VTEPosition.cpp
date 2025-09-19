@@ -52,6 +52,14 @@ namespace vision_target_estimator
 
 using namespace matrix;
 
+// Geographic limits
+constexpr double kLatAbsMaxDeg =  90.0;
+constexpr double kLonAbsMaxDeg = 180.0;
+constexpr float kAltMinM = -350.f;
+constexpr float kAltMaxM = 10000.f;
+constexpr float kMinAbsMpcZVAutoDn = 1e-3f;
+constexpr float kDefaultVisionUncDistance = 10.f;
+
 
 VTEPosition::VTEPosition() :
 	ModuleParams(nullptr)
@@ -108,6 +116,8 @@ bool VTEPosition::init()
 	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
 		_target_est_pos[axis] = KF_position{};
 	}
+
+	_param_mpc_z_v_auto_dn = param_find("MPC_Z_V_AUTO_DN");
 
 	return true;
 }
@@ -208,24 +218,17 @@ void VTEPosition::predictionStep(const Vector3f &vehicle_acc_ned)
 	// Time from last prediciton
 	const float dt = (hrt_absolute_time() - _last_predict) / SEC2USEC_F;
 
-	// The rotated input cov (from body to NED R*cov*R^T) is the same as the original input cov since input_cov = acc_unc * Identiy and R*R^T = Identity
-	const SquareMatrix<float, vtest::Axis::size> input_cov = diag(Vector3f(_uav_acc_unc, _uav_acc_unc, _uav_acc_unc));
-	const SquareMatrix<float, vtest::Axis::size> bias_cov = diag(Vector3f(_bias_unc, _bias_unc, _bias_unc));
-
-#if defined(CONFIG_VTEST_MOVING)
-	const SquareMatrix<float, vtest::Axis::size> target_acc_cov = diag(Vector3f(_target_acc_unc, _target_acc_unc,
-			_target_acc_unc));
-#endif // CONFIG_VTEST_MOVING
-
 	//Decoupled dynamics, we neglect the off diag elements.
 	for (int i = 0; i < vtest::Axis::size; i++) {
 
 #if defined(CONFIG_VTEST_MOVING)
-		_target_est_pos[i].set_target_acc_var(target_acc_cov(i, i));
+		_target_est_pos[i].set_target_acc_var(_target_acc_unc);
 #endif // CONFIG_VTEST_MOVING
 
-		_target_est_pos[i].set_bias_var(bias_cov(i, i));
-		_target_est_pos[i].set_input_var(input_cov(i, i));
+		// We assume an isotropic uncertainty (cov = sigma^2 * I)
+		// The rotated input covariance from body to NED R*(sigma^2 * I)*R^T = sigma^2*I because R*R^T = I.
+		_target_est_pos[i].set_bias_var(_bias_unc);
+		_target_est_pos[i].set_input_var(_uav_acc_unc);
 
 		_target_est_pos[i].predictState(dt, vehicle_acc_ned(i));
 		_target_est_pos[i].predictCov(dt);
@@ -234,11 +237,10 @@ void VTEPosition::predictionStep(const Vector3f &vehicle_acc_ned)
 
 bool VTEPosition::updateStep(const Vector3f &vehicle_acc_ned, const matrix::Quaternionf &q_att)
 {
-
 	// update the observations and vte_fusion_aid_mask if any valid observation.
-	TargetObs observations[ObsType::Type_count];
+	resetObservations();
 	ObsValidMaskU vte_fusion_aid_mask{};
-	processObservations(q_att, vte_fusion_aid_mask, observations);
+	processObservations(q_att, vte_fusion_aid_mask, _obs_buffer);
 
 	// No new observations --> no fusion.
 	if (vte_fusion_aid_mask.value == 0) {
@@ -255,17 +257,24 @@ bool VTEPosition::updateStep(const Vector3f &vehicle_acc_ned, const matrix::Quat
 
 	// Initialize estimator if not already initialized
 	if (!_estimator_initialized &&
-	    !initializeEstimator(vte_fusion_aid_mask, observations)) {
+	    !initializeEstimator(vte_fusion_aid_mask, _obs_buffer)) {
 		return false;
 	}
 
 	// update bias if needed.
 	if (!_bias_set && shouldSetBias(vte_fusion_aid_mask)) {
-		updateBias(vte_fusion_aid_mask, observations);
+		updateBias(vte_fusion_aid_mask, _obs_buffer);
 	}
 
 	// Fuse new sensor data
-	return fuseNewSensorData(vehicle_acc_ned, vte_fusion_aid_mask, observations);
+	return fuseNewSensorData(vehicle_acc_ned, vte_fusion_aid_mask, _obs_buffer);
+}
+
+void VTEPosition::resetObservations()
+{
+	for (auto &obs : _obs_buffer) {
+		obs = {};
+	}
 }
 
 void VTEPosition::processObservations(const matrix::Quaternionf &q_att, ObsValidMaskU &vte_fusion_aid_mask,
@@ -291,17 +300,17 @@ void VTEPosition::handleVisionData(ObsValidMaskU &vte_fusion_aid_mask, TargetObs
 		return;
 	}
 
-	fiducial_marker_pos_report_s fiducial_marker_pose;
+	fiducial_marker_pos_report_s report;
 
-	if (!_fiducial_marker_report_sub.update(&fiducial_marker_pose)) {
+	if (!_fiducial_marker_pos_report_sub.update(&report)) {
 		return;
 	}
 
-	if (!isVisionDataValid(fiducial_marker_pose)) {
+	if (!isVisionDataValid(report)) {
 		return;
 	}
 
-	if (processObsVision(fiducial_marker_pose, obs_fiducial_marker)) {
+	if (processObsVision(report, obs_fiducial_marker)) {
 		vte_fusion_aid_mask.flags.fuse_vision = true;
 	}
 }
@@ -347,7 +356,6 @@ bool VTEPosition::isUwbDataValid(const sensor_uwb_s &uwb_report)
 	}
 
 	return true;
-
 }
 
 bool VTEPosition::processObsUwb(const matrix::Quaternionf &q_att, const sensor_uwb_s &uwb_report, TargetObs &obs)
@@ -500,7 +508,7 @@ void VTEPosition::handleTargetGpsData(ObsValidMaskU &vte_fusion_aid_mask,
 
 #if defined(CONFIG_VTEST_MOVING)
 
-	if (!isTargetGpsVelValid(target_GNSS_report)) {
+	if (!isTargetGpsVelocityValid(target_GNSS_report)) {
 		return;
 	}
 
@@ -673,7 +681,11 @@ void VTEPosition::updateBias(const ObsValidMaskU &vte_fusion_aid_mask,
 	const Vector3f state_bias_var_vect(state_bias_var, state_bias_var, state_bias_var);
 
 	// Compute the initial bias
-	const Vector3f bias_init = _pos_rel_gnss.xyz - pos_init;
+	Vector3f bias_init{};
+
+	if (_pos_rel_gnss.valid) {
+		bias_init = _pos_rel_gnss.xyz - pos_init;
+	}
 
 	// Reset filter's state and variance
 	for (int i = 0; i < vtest::Axis::size; i++) {
@@ -754,29 +766,29 @@ bool VTEPosition::fuseNewSensorData(const matrix::Vector3f &vehicle_acc_ned, Obs
 }
 
 /*Vision observation: [rx, ry, rz]*/
-bool VTEPosition::processObsVision(const fiducial_marker_pos_report_s &fiducial_marker_pose, TargetObs &obs)
+bool VTEPosition::processObsVision(const fiducial_marker_pos_report_s &report, TargetObs &obs)
 {
 	/* Rotate vision observation from body FRD - to vc-NED */
-	const matrix::Quaternionf quat_att(fiducial_marker_pose.q);
-	const Vector3f vision_body(fiducial_marker_pose.x_rel_body, fiducial_marker_pose.y_rel_body,
-				   fiducial_marker_pose.z_rel_body);
+	const matrix::Quaternionf quat_att(report.q);
+	const Vector3f vision_body(report.x_rel_body, report.y_rel_body, report.z_rel_body);
 	const Vector3f vision_ned = quat_att.rotateVector(vision_body);
 
 	// Rotate covariance matrix to vc-NED
 	SquareMatrix<float, vtest::Axis::size> Cov_rotated;
+	const float minVar = _ev_pos_noise * _ev_pos_noise;
 
 	// Use uncertainty from parameters or from vision messages
 	if (_ev_noise_md) {
 		// Uncertainty proportional to the vertical distance
-		const float meas_uncertainty = _range_sensor.valid ? ((_ev_pos_noise * _ev_pos_noise) * fmaxf(_range_sensor.dist_bottom,
-					       1.f)) : ((_ev_pos_noise * _ev_pos_noise) * 10);
-		Cov_rotated = diag(Vector3f(meas_uncertainty, meas_uncertainty, meas_uncertainty));
+		const float meas_unc = _range_sensor.valid ? (minVar * fmaxf(_range_sensor.dist_bottom, 1.f)) :
+				       (minVar * kDefaultVisionUncDistance);
+		Cov_rotated = diag(Vector3f(meas_unc, meas_unc, meas_unc));
 
 	} else {
-		const SquareMatrix<float, vtest::Axis::size> covMat = diag(Vector3f(fmaxf(fiducial_marker_pose.var_x_rel_body,
-				_ev_pos_noise * _ev_pos_noise),
-				fmaxf(fiducial_marker_pose.var_y_rel_body, _ev_pos_noise * _ev_pos_noise),
-				fmaxf(fiducial_marker_pose.var_z_rel_body, _ev_pos_noise * _ev_pos_noise)));
+		const SquareMatrix<float, vtest::Axis::size> covMat = diag(Vector3f(
+					fmaxf(report.var_x_rel_body, minVar),
+					fmaxf(report.var_y_rel_body, minVar),
+					fmaxf(report.var_z_rel_body, minVar)));
 		const matrix::Dcmf R_att = matrix::Dcm<float>(quat_att);
 		Cov_rotated = R_att * covMat * R_att.transpose();
 	}
@@ -787,7 +799,7 @@ bool VTEPosition::processObsVision(const fiducial_marker_pos_report_s &fiducial_
 		return false;
 	}
 
-	obs.timestamp = fiducial_marker_pose.timestamp;
+	obs.timestamp = report.timestamp;
 
 	obs.type = ObsType::Fiducial_marker;
 	obs.updated(vtest::Axis::x) = true;
@@ -909,8 +921,8 @@ bool VTEPosition::processObsGNSSVelUav(TargetObs &obs)
 	Vector3f vel_uav_ned = _uav_gps_vel.xyz;
 
 	if (_gps_pos_is_offset) {
-		if (((_velocity_offset_ned.timestamp - _uav_gps_vel.timestamp) > kMeasUpdatedTimeoutUs)) {
-
+		if (!_velocity_offset_ned.valid
+		    || !isTimeDifferenceWithin(_velocity_offset_ned.timestamp, _uav_gps_vel.timestamp, kMeasUpdatedTimeoutUs)) {
 			return false;
 		}
 
@@ -990,7 +1002,8 @@ bool VTEPosition::processObsGNSSPosMission(TargetObs &obs)
 	// Offset gps relative position to the center of mass:
 	if (_gps_pos_is_offset) {
 
-		if ((_gps_pos_offset_ned.timestamp - _uav_gps_position.timestamp) > kMeasUpdatedTimeoutUs) {
+		if (!_gps_pos_offset_ned.valid
+		    || !isTimeDifferenceWithin(_gps_pos_offset_ned.timestamp, _uav_gps_position.timestamp, kMeasUpdatedTimeoutUs)) {
 			return false;
 		}
 
@@ -1062,7 +1075,8 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_GNSS_repor
 
 	// Offset gps relative position to the center of mass:
 	if (_gps_pos_is_offset) {
-		if ((_gps_pos_offset_ned.timestamp - _uav_gps_position.timestamp) > kMeasUpdatedTimeoutUs) {
+		if (!_gps_pos_offset_ned.valid
+		    || !isTimeDifferenceWithin(_gps_pos_offset_ned.timestamp, _uav_gps_position.timestamp, kMeasUpdatedTimeoutUs)) {
 
 			return false;
 		}
@@ -1117,39 +1131,39 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 {
 	perf_begin(_vte_update_perf);
 
-	estimator_aid_source3d_s target_innov;
+	_target_innov = {};
 	bool all_axis_fused = true;
 
-	target_innov.time_last_fuse = _last_predict;
-	target_innov.timestamp_sample = target_obs.timestamp;
-	target_innov.timestamp = hrt_absolute_time();
+	_target_innov.time_last_fuse = _last_predict;
+	_target_innov.timestamp_sample = target_obs.timestamp;
+	_target_innov.timestamp = hrt_absolute_time();
 
 	// measurement's time delay (difference between state and measurement time on validity)
-	const float dt_sync_us = (_last_predict - target_obs.timestamp);
+	const int64_t dt_sync_us = signedTimeDiffUs(_last_predict, target_obs.timestamp);
 
 	// Reject old measurements or measurements in the "future" due to bad time sync
-	if (dt_sync_us > kMeasValidTimeoutUs || dt_sync_us < 0.f) {
+	if (dt_sync_us > static_cast<int64_t>(kMeasValidTimeoutUs) || dt_sync_us < 0) {
 
 		PX4_DEBUG("Obs type: %d too old or in the future. Time sync: %.2f [ms] (timeout: %.2f [ms])",
 			  static_cast<int>(target_obs.type),
-			  (double)(dt_sync_us / 1000), (double)(kMeasValidTimeoutUs / 1000));
+			  static_cast<double>(dt_sync_us) / 1000., static_cast<double>(kMeasValidTimeoutUs) / 1000.);
 
-		target_innov.fused = false;
+		_target_innov.fused = false;
 		perf_end(_vte_update_perf);
-		publishInnov(target_innov, target_obs.type);
+		publishInnov(_target_innov, target_obs.type);
 		return false;
 	}
 
 	if (!target_obs.updated(vtest::Axis::x) && !target_obs.updated(vtest::Axis::y) && !target_obs.updated(vtest::Axis::z)) {
 		all_axis_fused = false;
 		PX4_DEBUG("Obs i = %d: non-valid", target_obs.type);
-		target_innov.fused = false;
+		_target_innov.fused = false;
 		perf_end(_vte_update_perf);
-		publishInnov(target_innov, target_obs.type);
+		publishInnov(_target_innov, target_obs.type);
 		return false;
 	}
 
-	const float dt_sync_s = dt_sync_us / SEC2USEC_F;
+	const float dt_sync_s = static_cast<float>(dt_sync_us) / SEC2USEC_F;
 
 	for (int j = 0; j < vtest::Axis::size; j++) {
 
@@ -1169,8 +1183,8 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 		const Vector<float, vtest::State::size> meas_h_row = target_obs.meas_h_xyz.row(j);
 		est.set_H(meas_h_row);
 
-		target_innov.innovation_variance[j] = est.computeInnovCov(meas_unc_j);
-		target_innov.innovation[j] = est.computeInnov(meas_j);
+		_target_innov.innovation_variance[j] = est.computeInnovCov(meas_unc_j);
+		_target_innov.innovation[j] = est.computeInnov(meas_j);
 
 		// Set the Normalized Innovation Squared (NIS) check threshold. Used to reject outlier measurements
 		est.set_nis_threshold(_nis_threshold);
@@ -1180,23 +1194,22 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 			PX4_DEBUG("Obs i = %d : not fused in direction: %d", static_cast<int>(target_obs.type), j);
 		}
 
-		target_innov.observation[j] = meas_j;
-		target_innov.observation_variance[j] = meas_unc_j;
-		target_innov.test_ratio[j] = est.get_test_ratio();
+		_target_innov.observation[j] = meas_j;
+		_target_innov.observation_variance[j] = meas_unc_j;
+		_target_innov.test_ratio[j] = est.get_test_ratio();
 	}
 
-	target_innov.fused = all_axis_fused;
-	target_innov.innovation_rejected = !all_axis_fused;
+	_target_innov.fused = all_axis_fused;
+	_target_innov.innovation_rejected = !all_axis_fused;
 
 	perf_end(_vte_update_perf);
-	publishInnov(target_innov, target_obs.type);
+	publishInnov(_target_innov, target_obs.type);
 
 	return all_axis_fused;
 }
 
 void VTEPosition::publishInnov(const estimator_aid_source3d_s &target_innov, const ObsType type)
 {
-
 	// Publish innovations
 	switch (type) {
 	case ObsType::Target_gps_pos:
@@ -1234,19 +1247,18 @@ void VTEPosition::publishInnov(const estimator_aid_source3d_s &target_innov, con
 
 void VTEPosition::publishTarget()
 {
+	_vte_state = {};
+	_target_pose = {};
 
-	vision_target_est_position_s vte_state{};
-	landing_target_pose_s target_pose{};
+	_target_pose.timestamp = _last_predict;
+	_vte_state.timestamp = _last_predict;
 
-	target_pose.timestamp = _last_predict;
-	vte_state.timestamp = _last_predict;
-
-	target_pose.rel_pos_valid = !hasTimedOut(_last_update, kTargetValidTimeoutUs);
+	_target_pose.rel_pos_valid = !hasTimedOut(_last_update, kTargetValidTimeoutUs);
 
 #if defined(CONFIG_VTEST_MOVING)
-	target_pose.is_static = false;
+	_target_pose.is_static = false;
 #else
-	target_pose.is_static = true;
+	_target_pose.is_static = true;
 #endif // CONFIG_VTEST_MOVING
 
 	// Get state
@@ -1259,124 +1271,128 @@ void VTEPosition::publishTarget()
 	matrix::Vector<float, vtest::State::size> state_var_z = _target_est_pos[vtest::Axis::z].get_state_covariance();
 
 	// Fill target relative pose
-	target_pose.x_rel = state_x(vtest::State::pos_rel);
-	target_pose.y_rel = state_y(vtest::State::pos_rel);
-	target_pose.z_rel = state_z(vtest::State::pos_rel);
+	_target_pose.x_rel = state_x(vtest::State::pos_rel);
+	_target_pose.y_rel = state_y(vtest::State::pos_rel);
+	_target_pose.z_rel = state_z(vtest::State::pos_rel);
 
-	target_pose.cov_x_rel = state_var_x(vtest::State::pos_rel);
-	target_pose.cov_y_rel = state_var_y(vtest::State::pos_rel);
-	target_pose.cov_z_rel = state_var_z(vtest::State::pos_rel);
+	_target_pose.cov_x_rel = state_var_x(vtest::State::pos_rel);
+	_target_pose.cov_y_rel = state_var_y(vtest::State::pos_rel);
+	_target_pose.cov_z_rel = state_var_z(vtest::State::pos_rel);
 
 	// Fill target relative velocity
-	target_pose.vx_rel = -state_x(vtest::State::vel_uav);
-	target_pose.vy_rel = -state_y(vtest::State::vel_uav);
-	target_pose.vz_rel = -state_z(vtest::State::vel_uav);
+	_target_pose.vx_rel = -state_x(vtest::State::vel_uav);
+	_target_pose.vy_rel = -state_y(vtest::State::vel_uav);
+	_target_pose.vz_rel = -state_z(vtest::State::vel_uav);
 
-	target_pose.cov_vx_rel = state_var_x(vtest::State::vel_uav);
-	target_pose.cov_vy_rel = state_var_y(vtest::State::vel_uav);
-	target_pose.cov_vz_rel = state_var_z(vtest::State::vel_uav);
+	_target_pose.cov_vx_rel = state_var_x(vtest::State::vel_uav);
+	_target_pose.cov_vy_rel = state_var_y(vtest::State::vel_uav);
+	_target_pose.cov_vz_rel = state_var_z(vtest::State::vel_uav);
 
 #if defined(CONFIG_VTEST_MOVING)
 	// If target is moving, relative velocity = vel_target - vel_uav
-	target_pose.vx_rel += state_x(vtest::State::vel_target);
-	target_pose.vy_rel += state_y(vtest::State::vel_target);
-	target_pose.vz_rel += state_z(vtest::State::vel_target);
+	_target_pose.vx_rel += state_x(vtest::State::vel_target);
+	_target_pose.vy_rel += state_y(vtest::State::vel_target);
+	_target_pose.vz_rel += state_z(vtest::State::vel_target);
 
 	// Var(aX + bY) = a^2 Var(x) + b^2 Var(y) + 2abCov(X,Y)
-	target_pose.cov_vx_rel += state_var_x(vtest::State::vel_target);
-	target_pose.cov_vy_rel += state_var_y(vtest::State::vel_target);
-	target_pose.cov_vz_rel += state_var_z(vtest::State::vel_target);
+	_target_pose.cov_vx_rel += state_var_x(vtest::State::vel_target);
+	_target_pose.cov_vy_rel += state_var_y(vtest::State::vel_target);
+	_target_pose.cov_vz_rel += state_var_z(vtest::State::vel_target);
 
 #endif // CONFIG_VTEST_MOVING
 
 	// Fill vision target estimator state
-	vte_state.x_rel = target_pose.x_rel;
-	vte_state.y_rel = target_pose.y_rel;
-	vte_state.z_rel = target_pose.z_rel;
+	_vte_state.x_rel = _target_pose.x_rel;
+	_vte_state.y_rel = _target_pose.y_rel;
+	_vte_state.z_rel = _target_pose.z_rel;
 
-	vte_state.cov_x_rel = target_pose.cov_x_rel;
-	vte_state.cov_y_rel = target_pose.cov_y_rel;
-	vte_state.cov_z_rel = target_pose.cov_z_rel;
+	_vte_state.cov_x_rel = _target_pose.cov_x_rel;
+	_vte_state.cov_y_rel = _target_pose.cov_y_rel;
+	_vte_state.cov_z_rel = _target_pose.cov_z_rel;
 
 	// Fill uav velocity
-	vte_state.vx_uav = state_x(vtest::State::vel_uav);
-	vte_state.vy_uav = state_y(vtest::State::vel_uav);
-	vte_state.vz_uav = state_z(vtest::State::vel_uav);
+	_vte_state.vx_uav = state_x(vtest::State::vel_uav);
+	_vte_state.vy_uav = state_y(vtest::State::vel_uav);
+	_vte_state.vz_uav = state_z(vtest::State::vel_uav);
 
-	vte_state.cov_vx_uav = state_var_x(vtest::State::vel_uav);
-	vte_state.cov_vy_uav = state_var_y(vtest::State::vel_uav);
-	vte_state.cov_vz_uav = state_var_z(vtest::State::vel_uav);
+	_vte_state.cov_vx_uav = state_var_x(vtest::State::vel_uav);
+	_vte_state.cov_vy_uav = state_var_y(vtest::State::vel_uav);
+	_vte_state.cov_vz_uav = state_var_z(vtest::State::vel_uav);
 
-	vte_state.x_bias = state_x(vtest::State::bias);
-	vte_state.y_bias = state_y(vtest::State::bias);
-	vte_state.z_bias = state_z(vtest::State::bias);
+	_vte_state.x_bias = state_x(vtest::State::bias);
+	_vte_state.y_bias = state_y(vtest::State::bias);
+	_vte_state.z_bias = state_z(vtest::State::bias);
 
-	vte_state.cov_x_bias = state_var_x(vtest::State::bias);
-	vte_state.cov_y_bias = state_var_y(vtest::State::bias);
-	vte_state.cov_z_bias = state_var_z(vtest::State::bias);
+	_vte_state.cov_x_bias = state_var_x(vtest::State::bias);
+	_vte_state.cov_y_bias = state_var_y(vtest::State::bias);
+	_vte_state.cov_z_bias = state_var_z(vtest::State::bias);
 
 #if defined(CONFIG_VTEST_MOVING)
 
-	vte_state.vx_target = state_x(vtest::State::vel_target);
-	vte_state.vy_target = state_y(vtest::State::vel_target);
-	vte_state.vz_target = state_z(vtest::State::vel_target);
+	_vte_state.vx_target = state_x(vtest::State::vel_target);
+	_vte_state.vy_target = state_y(vtest::State::vel_target);
+	_vte_state.vz_target = state_z(vtest::State::vel_target);
 
-	vte_state.cov_vx_target = state_var_x(vtest::State::vel_target);
-	vte_state.cov_vy_target = state_var_y(vtest::State::vel_target);
-	vte_state.cov_vz_target = state_var_z(vtest::State::vel_target);
+	_vte_state.cov_vx_target = state_var_x(vtest::State::vel_target);
+	_vte_state.cov_vy_target = state_var_y(vtest::State::vel_target);
+	_vte_state.cov_vz_target = state_var_z(vtest::State::vel_target);
 
-	vte_state.ax_target = state_x(vtest::State::acc_target);
-	vte_state.ay_target = state_y(vtest::State::acc_target);
-	vte_state.az_target = state_z(vtest::State::acc_target);
+	_vte_state.ax_target = state_x(vtest::State::acc_target);
+	_vte_state.ay_target = state_y(vtest::State::acc_target);
+	_vte_state.az_target = state_z(vtest::State::acc_target);
 
-	vte_state.cov_ax_target = state_var_x(vtest::State::acc_target);
-	vte_state.cov_ay_target = state_var_y(vtest::State::acc_target);
-	vte_state.cov_az_target = state_var_z(vtest::State::acc_target);
+	_vte_state.cov_ax_target = state_var_x(vtest::State::acc_target);
+	_vte_state.cov_ay_target = state_var_y(vtest::State::acc_target);
+	_vte_state.cov_az_target = state_var_z(vtest::State::acc_target);
 
 #endif // CONFIG_VTEST_MOVING
 
 	// If the target is static, valid and vision obs was fused recently, use the relative to aid the EKF2 state estimation.
 	// Check performed in EKF2 to use target vel: if (landing_target_pose.is_static && landing_target_pose.rel_vel_valid)
-	target_pose.rel_vel_valid = target_pose.is_static && _param_vte_ekf_aid.get() && target_pose.rel_pos_valid &&
-				    (hrt_absolute_time() - _last_relative_meas_fused_time) < kMeasValidTimeoutUs;
+	_target_pose.rel_vel_valid = _target_pose.is_static && _param_vte_ekf_aid.get() && _target_pose.rel_pos_valid &&
+				     (hrt_absolute_time() - _last_relative_meas_fused_time) < kMeasValidTimeoutUs;
 
-	// Prec land does not check target_pose.abs_pos_valid. Only send the target if abs pose valid.
-	if (_local_position.valid && target_pose.rel_pos_valid) {
-		target_pose.x_abs = target_pose.x_rel + _local_position.xyz(0);
-		target_pose.y_abs = target_pose.y_rel + _local_position.xyz(1);
-		target_pose.z_abs = target_pose.z_rel + _local_position.xyz(2);
-		target_pose.abs_pos_valid = true;
+	// Prec land does not check _target_pose.abs_pos_valid. Only send the target if abs pose valid.
+	if (_local_position.valid && _target_pose.rel_pos_valid) {
+		_target_pose.x_abs = _target_pose.x_rel + _local_position.xyz(0);
+		_target_pose.y_abs = _target_pose.y_rel + _local_position.xyz(1);
+		_target_pose.z_abs = _target_pose.z_rel + _local_position.xyz(2);
+		_target_pose.abs_pos_valid = true;
 
 #if defined(CONFIG_VTEST_MOVING)
 
 		// If the target is moving, move towards its expected location
-		float mpc_z_v_auto_dn = 0.f;
-		param_get(param_find("MPC_Z_V_AUTO_DN"), &mpc_z_v_auto_dn);
-		float intersection_time_s = fabsf(target_pose.z_rel / mpc_z_v_auto_dn);
+		float mpc_z_v_auto_dn = _mpc_z_v_auto_dn;
+
+		if (fabsf(mpc_z_v_auto_dn) < kMinAbsMpcZVAutoDn) {
+			mpc_z_v_auto_dn = (mpc_z_v_auto_dn >= 0.f) ? kMinAbsMpcZVAutoDn : -kMinAbsMpcZVAutoDn;
+		}
+
+		float intersection_time_s = fabsf(_target_pose.z_rel / mpc_z_v_auto_dn);
 		intersection_time_s = math::constrain(intersection_time_s, _param_vte_moving_t_min.get(),
 						      _param_vte_moving_t_max.get());
 
 		// Anticipate where the target will be
-		target_pose.x_abs += vte_state.vx_target * intersection_time_s;
-		target_pose.y_abs += vte_state.vy_target * intersection_time_s;
-		target_pose.z_abs += vte_state.vz_target * intersection_time_s;
+		_target_pose.x_abs += _vte_state.vx_target * intersection_time_s;
+		_target_pose.y_abs += _vte_state.vy_target * intersection_time_s;
+		_target_pose.z_abs += _vte_state.vz_target * intersection_time_s;
 
 #endif // CONFIG_VTEST_MOVING
 
-		_targetPosePub.publish(target_pose);
+		_targetPosePub.publish(_target_pose);
 
 	}
 
-	_targetEstimatorStatePub.publish(vte_state);
+	_targetEstimatorStatePub.publish(_vte_state);
 
 	// TODO: decide what to do with Bias lim
 	float bias_lim = _param_vte_bias_lim.get();
 
-	if (((float)fabs(vte_state.x_bias) > bias_lim
-	     || (float)fabs(vte_state.y_bias) > bias_lim || (float)fabs(vte_state.z_bias) > bias_lim)) {
+	if (((float)fabs(_vte_state.x_bias) > bias_lim
+	     || (float)fabs(_vte_state.y_bias) > bias_lim || (float)fabs(_vte_state.z_bias) > bias_lim)) {
 
 		PX4_DEBUG("Bias exceeds limit: %.2f bias x: %.2f bias y: %.2f bias z: %.2f", (double)bias_lim,
-			  (double)vte_state.x_bias, (double)vte_state.y_bias, (double)vte_state.z_bias);
+			  (double)_vte_state.x_bias, (double)_vte_state.y_bias, (double)_vte_state.z_bias);
 
 		// resetFilter();
 	}
@@ -1522,6 +1538,18 @@ void VTEPosition::updateParams()
 		PX4_WARN("VTE: VTE_POS_NIS_THRE %.1f <= %.1f, keeping previous value",
 			 (double)new_nis_threshold, (double)kMinNisThreshold);
 	}
+
+#if defined(CONFIG_VTEST_MOVING)
+
+	if (_param_mpc_z_v_auto_dn != PARAM_INVALID) {
+		float new_mpc_z_v_auto_dn = _mpc_z_v_auto_dn;
+
+		if (param_get(_param_mpc_z_v_auto_dn, &new_mpc_z_v_auto_dn) == PX4_OK) {
+			_mpc_z_v_auto_dn = new_mpc_z_v_auto_dn;
+		}
+	}
+
+#endif // CONFIG_VTEST_MOVING
 }
 
 bool VTEPosition::isLatLonAltValid(double lat_deg, double lon_deg, float alt_m, const char *who) const

@@ -141,11 +141,9 @@ void VTEOrientation::predictionStep()
 
 bool VTEOrientation::updateStep(const matrix::Quaternionf &q_att)
 {
-	TargetObs obs_fiducial_marker_orientation;
-
 	ObsValidMaskU vte_fusion_aid_mask{};
-	TargetObs observations[ObsType::Type_count];
-	processObservations(q_att, vte_fusion_aid_mask, observations);
+	resetObservations();
+	processObservations(q_att, vte_fusion_aid_mask, _obs_buffer);
 
 	// No new observations --> no fusion.
 	if (vte_fusion_aid_mask.value == 0) {
@@ -153,13 +151,20 @@ bool VTEOrientation::updateStep(const matrix::Quaternionf &q_att)
 	}
 
 	// Initialize estimator if not already initialized
-	if (!_estimator_initialized && !initEstimator(vte_fusion_aid_mask, observations)) {
+	if (!_estimator_initialized && !initEstimator(vte_fusion_aid_mask, _obs_buffer)) {
 		resetFilter();
 		return false;
 	}
 
 	// Fuse new sensor data
-	return fuseNewSensorData(vte_fusion_aid_mask, observations);
+	return fuseNewSensorData(vte_fusion_aid_mask, _obs_buffer);
+}
+
+void VTEOrientation::resetObservations()
+{
+	for (auto &obs : _obs_buffer) {
+		obs = {};
+	}
 }
 
 void VTEOrientation::processObservations(const matrix::Quaternionf &q_att, ObsValidMaskU &vte_fusion_aid_mask,
@@ -328,19 +333,21 @@ bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 	// update step for orientation
 	bool meas_fused = false;
 
-	estimator_aid_source1d_s target_innov;
+	estimator_aid_source1d_s &target_innov = _aid_src1d_buffer;
+	target_innov = {};
 
 	target_innov.time_last_fuse = _last_predict;
 	target_innov.timestamp_sample = target_obs.timestamp;
 	target_innov.timestamp = hrt_absolute_time();
 
 	// Compute the measurement's time delay (difference between state and measurement time on validity)
-	const float dt_sync_us = (_last_predict - target_obs.timestamp);
+	const int64_t dt_sync_us = signedTimeDiffUs(_last_predict, target_obs.timestamp);
 
-	if (dt_sync_us > kMeasValidTimeoutUs || dt_sync_us < 0.f) {
+	if (dt_sync_us > static_cast<int64_t>(kMeasValidTimeoutUs) || dt_sync_us < 0) {
 
 		PX4_INFO("Obs type: %d too old or in the future. Time sync: %.2f [ms] > timeout: %.2f [ms]",
-			 static_cast<int>(target_obs.type), (double)(dt_sync_us / 1000), (double)(kMeasValidTimeoutUs / 1000));
+			 static_cast<int>(target_obs.type), static_cast<double>(dt_sync_us) / 1000.,
+			 static_cast<double>(kMeasValidTimeoutUs) / 1000.);
 
 		// No measurement update, set to false
 		target_innov.fused = false;
@@ -357,7 +364,7 @@ bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 	}
 
 	// Convert time sync to seconds
-	const float dt_sync_s = dt_sync_us / SEC2USEC_F;
+	const float dt_sync_s = static_cast<float>(dt_sync_us) / SEC2USEC_F;
 
 	_target_est_yaw.syncState(dt_sync_s);
 	_target_est_yaw.set_H(target_obs.meas_h_theta);
@@ -384,7 +391,8 @@ bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 
 void VTEOrientation::publishTarget()
 {
-	vision_target_est_orientation_s vision_target_orientation{};
+	vision_target_est_orientation_s &vision_target_orientation = _orientation_msg;
+	vision_target_orientation = {};
 
 	matrix::Vector<float, State::size> state = _target_est_yaw.get_state();
 	matrix::Vector<float, State::size> state_var = _target_est_yaw.get_state_covariance();

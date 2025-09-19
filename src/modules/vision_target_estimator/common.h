@@ -50,10 +50,10 @@
 #include <matrix/math.hpp>
 #include <uORB/topics/sensor_uwb.h>
 
-using namespace time_literals;
-
 namespace vision_target_estimator
 {
+
+using namespace time_literals;
 
 /* timeout after which the target is not valid if no measurements are seen*/
 static constexpr uint32_t kTargetValidTimeoutUs = 2_s;
@@ -92,6 +92,11 @@ static inline bool isMeasUpdated(hrt_abstime ts)
 	return !hasTimedOut(ts, kMeasUpdatedTimeoutUs);
 }
 
+inline int64_t signedTimeDiffUs(const hrt_abstime newer, const hrt_abstime older)
+{
+	return static_cast<int64_t>(newer) - static_cast<int64_t>(older);
+}
+
 union SensorFusionMaskU {
 	struct {
 		uint16_t use_target_gps_pos   : 1;  ///< bit 0
@@ -108,10 +113,16 @@ union SensorFusionMaskU {
 };
 static_assert(sizeof(SensorFusionMaskU) == 2, "Unexpected packing");
 
-struct RangeSensor {
+struct FloatStamped {
 	hrt_abstime timestamp = 0;
 	bool valid = false;
 	float dist_bottom = 0.f;
+};
+
+struct Vector3fStamped {
+	hrt_abstime timestamp = 0;
+	bool valid = false;
+	matrix::Vector3f xyz{};
 };
 
 inline bool uwbMeasurementToNed(const sensor_uwb_s &uwb_report,

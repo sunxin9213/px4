@@ -102,10 +102,10 @@ public:
 	void set_local_position(const matrix::Vector3f &xyz, const bool valid, const hrt_abstime timestamp);
 	void set_gps_pos_offset(const matrix::Vector3f &xyz, const bool gps_is_offset);
 	void set_vel_offset(const matrix::Vector3f &xyz);
-	void set_vte_timeout(const float tout) {_vte_TIMEOUT_US = static_cast<uint32_t>(tout * 1_s);};
+	void set_vte_timeout(const uint32_t tout) {_vte_TIMEOUT_US = tout;};
 	void set_vte_aid_mask(const uint16_t mask_value) {_vte_aid_mask.value = mask_value;};
 
-	bool timedOut() {return hasTimedOut(_last_update, _vte_TIMEOUT_US);};
+	bool timedOut() {return _estimator_initialized && hasTimedOut(_last_update, _vte_TIMEOUT_US);};
 	// TODO: Could be more strict and require a relative position meas (vision, GPS, irlock, uwb)
 	bool fusionEnabled() {return _vte_aid_mask.value != 0;};
 
@@ -115,12 +115,6 @@ protected:
 	 * update parameters.
 	 */
 	void updateParams() override;
-
-	// Geographic limits
-	static constexpr double kLatAbsMaxDeg =  90.0;
-	static constexpr double kLonAbsMaxDeg = 180.0;
-	static constexpr float kAltMinM = -350.f;
-	static constexpr float kAltMaxM = 10000.f;
 
 	uORB::Publication<landing_target_pose_s> _targetPosePub{ORB_ID(landing_target_pose)};
 	uORB::Publication<vision_target_est_position_s> _targetEstimatorStatePub{ORB_ID(vision_target_est_position)};
@@ -201,6 +195,16 @@ private:
 		       || vte_fusion_aid_mask.flags.fuse_irlock;
 	}
 
+	inline bool isTimeDifferenceWithin(const hrt_abstime a, const hrt_abstime b, const uint32_t timeout_us) const
+	{
+		if ((a == 0) || (b == 0)) {
+			return false;
+		}
+
+		const hrt_abstime diff = (a > b) ? (a - b) : (b - a);
+		return diff <= timeout_us;
+	}
+
 	// Only estimate the GNSS bias if we have a GNSS estimation and a secondary source of position
 	inline bool shouldSetBias(const ObsValidMaskU &vte_fusion_aid_mask)
 	{
@@ -259,9 +263,10 @@ private:
 	bool fuseMeas(const matrix::Vector3f &vehicle_acc_ned, const TargetObs &target_pos_obs);
 	void publishTarget();
 	void publishInnov(const estimator_aid_source3d_s &target_innov, const ObsType type);
+	void resetObservations();
 
 	uORB::Subscription _vehicle_gps_position_sub{ORB_ID(vehicle_gps_position)};
-	uORB::Subscription _fiducial_marker_report_sub{ORB_ID(fiducial_marker_pos_report)};
+	uORB::Subscription _fiducial_marker_pos_report_sub{ORB_ID(fiducial_marker_pos_report)};
 	uORB::Subscription _irlock_report_sub{ORB_ID(irlock_report)};
 	uORB::Subscription _target_gnss_sub{ORB_ID(target_gnss)};
 	uORB::Subscription _sensor_uwb_sub{ORB_ID(sensor_uwb)};
@@ -269,8 +274,12 @@ private:
 	perf_counter_t _vte_predict_perf{perf_alloc(PC_ELAPSED, MODULE_NAME": VTE prediction")};
 	perf_counter_t _vte_update_perf{perf_alloc(PC_ELAPSED, MODULE_NAME": VTE update")};
 
+	TargetObs _obs_buffer[ObsType::Type_count] {};
+	estimator_aid_source3d_s _target_innov{};
+	landing_target_pose_s _target_pose{};
+	vision_target_est_position_s _vte_state{};
 
-	RangeSensor _range_sensor{};
+	FloatStamped _range_sensor{};
 
 	struct IrlockConfig {
 		float scale_x{1.0f};
@@ -307,18 +316,15 @@ private:
 
 	VelStamped _uav_gps_vel{};
 
-	struct VecStamped {
-		hrt_abstime timestamp = 0;
-		bool valid = false;
-		matrix::Vector3f xyz{};
-	};
+	Vector3fStamped _local_position{};
+	Vector3fStamped _local_velocity{};
+	Vector3fStamped _target_gps_vel{};
+	Vector3fStamped _pos_rel_gnss{};
+	Vector3fStamped _velocity_offset_ned{};
+	Vector3fStamped _gps_pos_offset_ned{};
+	param_t _param_mpc_z_v_auto_dn{PARAM_INVALID};
+	float _mpc_z_v_auto_dn{0.f};
 
-	VecStamped _local_position{};
-	VecStamped _local_velocity{};
-	VecStamped _target_gps_vel{};
-	VecStamped _pos_rel_gnss{};
-	VecStamped _velocity_offset_ned{};
-	VecStamped _gps_pos_offset_ned{};
 	bool _gps_pos_is_offset{false};
 	bool _bias_set{false};
 

@@ -58,6 +58,7 @@
 #include <uORB/SubscriptionCallback.hpp>
 #include <uORB/topics/vision_target_est_input.h>
 #include <uORB/topics/vehicle_angular_velocity.h>
+#include <uORB/topics/position_setpoint_triplet.h>
 #if !defined(CONSTRAINED_FLASH)
 #include <uORB/topics/prec_land_status.h>
 #endif
@@ -144,11 +145,15 @@ private:
 	void stopYawEst();
 	bool get_input(matrix::Vector3f &acc_ned, matrix::Quaternionf &q_att, matrix::Vector3f &gps_pos_offset,
 		       matrix::Vector3f &gps_vel_offset,
-		       bool gps_vel_offset_updated = false);
+		       bool vel_offset_updated,
+		       bool &acc_valid);
 
 	perf_counter_t _cycle_perf_pos{perf_alloc(PC_ELAPSED, MODULE_NAME": VTE cycle pos")};
 	perf_counter_t _cycle_perf_yaw{perf_alloc(PC_ELAPSED, MODULE_NAME": VTE cycle yaw")};
 	perf_counter_t _cycle_perf{perf_alloc(PC_ELAPSED, MODULE_NAME": VTE cycle ")};
+
+	Vector3fStamped _vehicle_acc_body{};
+	hrt_abstime _acc_sample_warn_last{0};
 
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 
@@ -165,6 +170,10 @@ private:
 #endif
 
 	uORB::Publication<vision_target_est_input_s> _vision_target_est_input_pub{ORB_ID(vision_target_est_input)};
+
+	param_t _param_ekf2_gps_pos_x{PARAM_INVALID};
+	param_t _param_ekf2_gps_pos_y{PARAM_INVALID};
+	param_t _param_ekf2_gps_pos_z{PARAM_INVALID};
 
 	union VisionTargetEstTaskMaskU {
 		struct {
@@ -203,16 +212,17 @@ private:
 	matrix::Vector3f _gps_pos_offset_xyz{};
 	bool _gps_pos_is_offset{false};
 
-	bool get_gps_velocity_offset(matrix::Vector3f &vel_offset);
+	bool get_gps_velocity_offset(matrix::Vector3f &vel_offset_body);
 	bool get_local_pose(LocalPose &local_pose);
 
-	bool check_and_update_elapsed(hrt_abstime &last_time, const hrt_abstime interval);
+	bool checkAndUpdateElapsed(hrt_abstime &last_time, const hrt_abstime interval);
 
 	/* Down sample acceleration data */
 	matrix::Vector3f _vehicle_acc_ned_sum{};
 	uint32_t _loops_count{0};
 	hrt_abstime _last_acc_reset{0};
 	void resetAccDownsample();
+	position_setpoint_triplet_s _pos_sp_triplet_buffer{};
 
 	DEFINE_PARAMETERS(
 		(ParamInt<px4::params::VTE_YAW_EN>) _param_vte_yaw_en,
