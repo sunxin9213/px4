@@ -963,7 +963,6 @@ PCA9685 Output Channel 1 Output Function.
 Select what should be output on PCA9685 Output Channel 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1037,7 +1036,6 @@ PCA9685 Output Channel 10 Output Function.
 Select what should be output on PCA9685 Output Channel 10.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1111,7 +1109,6 @@ PCA9685 Output Channel 11 Output Function.
 Select what should be output on PCA9685 Output Channel 11.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1185,7 +1182,6 @@ PCA9685 Output Channel 12 Output Function.
 Select what should be output on PCA9685 Output Channel 12.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1259,7 +1255,6 @@ PCA9685 Output Channel 13 Output Function.
 Select what should be output on PCA9685 Output Channel 13.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1333,7 +1328,6 @@ PCA9685 Output Channel 14 Output Function.
 Select what should be output on PCA9685 Output Channel 14.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1407,7 +1401,6 @@ PCA9685 Output Channel 15 Output Function.
 Select what should be output on PCA9685 Output Channel 15.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1481,7 +1474,6 @@ PCA9685 Output Channel 16 Output Function.
 Select what should be output on PCA9685 Output Channel 16.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1555,7 +1547,6 @@ PCA9685 Output Channel 2 Output Function.
 Select what should be output on PCA9685 Output Channel 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1629,7 +1620,6 @@ PCA9685 Output Channel 3 Output Function.
 Select what should be output on PCA9685 Output Channel 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1703,7 +1693,6 @@ PCA9685 Output Channel 4 Output Function.
 Select what should be output on PCA9685 Output Channel 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1777,7 +1766,6 @@ PCA9685 Output Channel 5 Output Function.
 Select what should be output on PCA9685 Output Channel 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1851,7 +1839,6 @@ PCA9685 Output Channel 6 Output Function.
 Select what should be output on PCA9685 Output Channel 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1925,7 +1912,6 @@ PCA9685 Output Channel 7 Output Function.
 Select what should be output on PCA9685 Output Channel 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1999,7 +1985,77 @@ PCA9685 Output Channel 8 Output Function.
 Select what should be output on PCA9685 Output Channel 8.
 
 The default failsafe value is set according to the selected function:
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
 
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0 |
+
+### PCA9685_FUNC9 (`INT32`) {#PCA9685_FUNC9}
+
+PCA9685 Output Channel 9 Output Function.
+
+Select what should be output on PCA9685 Output Channel 9.
+The default failsafe value is set according to the selected function:
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3048,7 +3104,81 @@ PWM Aux 1 Output Function.
 Select what should be output on PWM Aux 1.
 
 The default failsafe value is set according to the selected function:
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
 
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+- `2000`: Camera Trigger
+- `2032`: Camera Capture
+- `2064`: PPS Input
+- `2070`: RPM Input
+
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0 |
+
+### PWM_AUX_FUNC10 (`INT32`) {#PWM_AUX_FUNC10}
+
+PWM Capture 2 Output Function.
+
+Select what should be output on PWM Capture 2.
+The default failsafe value is set according to the selected function:
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3204,7 +3334,6 @@ PWM Capture 3 Output Function.
 Select what should be output on PWM Capture 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3282,7 +3411,6 @@ PWM Aux 2 Output Function.
 Select what should be output on PWM Aux 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3360,7 +3488,6 @@ PWM Aux 3 Output Function.
 Select what should be output on PWM Aux 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3438,7 +3565,6 @@ PWM Aux 4 Output Function.
 Select what should be output on PWM Aux 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3516,7 +3642,6 @@ PWM Aux 5 Output Function.
 Select what should be output on PWM Aux 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3594,7 +3719,6 @@ PWM Aux 6 Output Function.
 Select what should be output on PWM Aux 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3672,7 +3796,6 @@ PWM Aux 7 Output Function.
 Select what should be output on PWM Aux 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3750,7 +3873,6 @@ PWM Aux 8 Output Function.
 Select what should be output on PWM Aux 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3828,7 +3950,6 @@ PWM Capture 1 Output Function.
 Select what should be output on PWM Capture 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -4619,7 +4740,6 @@ MAIN 1 Output Function.
 Select what should be output on MAIN 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -4693,7 +4813,6 @@ MAIN 2 Output Function.
 Select what should be output on MAIN 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -4767,7 +4886,6 @@ MAIN 3 Output Function.
 Select what should be output on MAIN 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -4841,7 +4959,6 @@ MAIN 4 Output Function.
 Select what should be output on MAIN 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -4915,7 +5032,6 @@ MAIN 5 Output Function.
 Select what should be output on MAIN 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -4989,7 +5105,6 @@ MAIN 6 Output Function.
 Select what should be output on MAIN 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -5063,7 +5178,6 @@ MAIN 7 Output Function.
 Select what should be output on MAIN 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -5137,7 +5251,6 @@ MAIN 8 Output Function.
 Select what should be output on MAIN 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -5555,7 +5668,6 @@ Roboclaw Driver Channel 1 Output Function.
 Select what should be output on Roboclaw Driver Channel 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -5629,7 +5741,6 @@ Roboclaw Driver Channel 2 Output Function.
 Select what should be output on Roboclaw Driver Channel 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -6217,7 +6328,6 @@ SIM_GZ ESC 1 Output Function.
 Select what should be output on SIM_GZ ESC 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -6513,7 +6623,6 @@ SIM_GZ ESC 13 Output Function.
 Select what should be output on SIM_GZ ESC 13.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -6883,7 +6992,6 @@ SIM_GZ ESC 3 Output Function.
 Select what should be output on SIM_GZ ESC 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -6957,7 +7065,6 @@ SIM_GZ ESC 4 Output Function.
 Select what should be output on SIM_GZ ESC 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -7031,7 +7138,6 @@ SIM_GZ ESC 5 Output Function.
 Select what should be output on SIM_GZ ESC 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -7105,7 +7211,6 @@ SIM_GZ ESC 6 Output Function.
 Select what should be output on SIM_GZ ESC 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -7179,7 +7284,6 @@ SIM_GZ ESC 7 Output Function.
 Select what should be output on SIM_GZ ESC 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -7253,7 +7357,6 @@ SIM_GZ ESC 8 Output Function.
 Select what should be output on SIM_GZ ESC 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8041,7 +8144,6 @@ SIM_GZ Servo 1 Output Function.
 Select what should be output on SIM_GZ Servo 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8115,7 +8217,6 @@ SIM_GZ Servo 2 Output Function.
 Select what should be output on SIM_GZ Servo 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8189,7 +8290,6 @@ SIM_GZ Servo 3 Output Function.
 Select what should be output on SIM_GZ Servo 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8263,7 +8363,6 @@ SIM_GZ Servo 4 Output Function.
 Select what should be output on SIM_GZ Servo 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8337,7 +8436,6 @@ SIM_GZ Servo 5 Output Function.
 Select what should be output on SIM_GZ Servo 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8411,7 +8509,6 @@ SIM_GZ Servo 6 Output Function.
 Select what should be output on SIM_GZ Servo 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8485,7 +8582,6 @@ SIM_GZ Servo 7 Output Function.
 Select what should be output on SIM_GZ Servo 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8559,7 +8655,6 @@ SIM_GZ Servo 8 Output Function.
 Select what should be output on SIM_GZ Servo 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8959,9 +9054,7 @@ When set to -1 (default), the value depends on the function (see SIM_GZ_WH_FUNC4
 SIM_GZ Wheels 1 Output Function.
 
 Select what should be output on SIM_GZ Wheels 1.
-
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9109,7 +9202,6 @@ SIM_GZ Wheels 3 Output Function.
 Select what should be output on SIM_GZ Wheels 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9183,7 +9275,6 @@ SIM_GZ Wheels 4 Output Function.
 Select what should be output on SIM_GZ Wheels 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9373,7 +9464,6 @@ TAP ESC Output ESC 1 Output Function.
 Select what should be output on TAP ESC Output ESC 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9447,7 +9537,6 @@ TAP ESC Output ESC 2 Output Function.
 Select what should be output on TAP ESC Output ESC 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9521,7 +9610,6 @@ TAP ESC Output ESC 3 Output Function.
 Select what should be output on TAP ESC Output ESC 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9595,7 +9683,6 @@ TAP ESC Output ESC 4 Output Function.
 Select what should be output on TAP ESC Output ESC 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9669,7 +9756,6 @@ TAP ESC Output ESC 5 Output Function.
 Select what should be output on TAP ESC Output ESC 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9743,7 +9829,6 @@ TAP ESC Output ESC 6 Output Function.
 Select what should be output on TAP ESC Output ESC 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9817,7 +9902,6 @@ TAP ESC Output ESC 7 Output Function.
 Select what should be output on TAP ESC Output ESC 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9889,9 +9973,78 @@ The default failsafe value is set according to the selected function:
 TAP ESC Output ESC 8 Output Function.
 
 Select what should be output on TAP ESC Output ESC 8.
-
 The default failsafe value is set according to the selected function:
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
 
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0 |
+
+### UAVCAN_EC_FUNC2 (`INT32`) {#UAVCAN_EC_FUNC2}
+
+UAVCAN ESC 2 Output Function.
+
+Select what should be output on UAVCAN ESC 2.
+The default failsafe value is set according to the selected function:
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10527,7 +10680,6 @@ UAVCAN ESC 3 Output Function.
 Select what should be output on UAVCAN ESC 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10601,7 +10753,6 @@ UAVCAN ESC 4 Output Function.
 Select what should be output on UAVCAN ESC 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10675,7 +10826,6 @@ UAVCAN ESC 5 Output Function.
 Select what should be output on UAVCAN ESC 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10749,7 +10899,6 @@ UAVCAN ESC 6 Output Function.
 Select what should be output on UAVCAN ESC 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10823,7 +10972,6 @@ UAVCAN ESC 7 Output Function.
 Select what should be output on UAVCAN ESC 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10971,7 +11119,6 @@ UAVCAN ESC 9 Output Function.
 Select what should be output on UAVCAN ESC 9.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -11585,7 +11732,6 @@ UAVCAN Servo 1 Output Function.
 Select what should be output on UAVCAN Servo 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -11659,7 +11805,6 @@ UAVCAN Servo 2 Output Function.
 Select what should be output on UAVCAN Servo 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -11733,7 +11878,6 @@ UAVCAN Servo 3 Output Function.
 Select what should be output on UAVCAN Servo 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -11807,7 +11951,77 @@ UAVCAN Servo 4 Output Function.
 Select what should be output on UAVCAN Servo 4.
 
 The default failsafe value is set according to the selected function:
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
 
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0 |
+
+### UAVCAN_SV_FUNC5 (`INT32`) {#UAVCAN_SV_FUNC5}
+
+UAVCAN Servo 5 Output Function.
+
+Select what should be output on UAVCAN Servo 5.
+The default failsafe value is set according to the selected function:
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -11955,7 +12169,6 @@ UAVCAN Servo 6 Output Function.
 Select what should be output on UAVCAN Servo 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12029,7 +12242,6 @@ UAVCAN Servo 7 Output Function.
 Select what should be output on UAVCAN Servo 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12103,7 +12315,6 @@ UAVCAN Servo 8 Output Function.
 Select what should be output on UAVCAN Servo 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12617,7 +12828,6 @@ UAVCANv1 ESC 1 Output Function.
 Select what should be output on UAVCANv1 ESC 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12691,7 +12901,6 @@ UAVCANv1 ESC 10 Output Function.
 Select what should be output on UAVCANv1 ESC 10.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12765,7 +12974,6 @@ UAVCANv1 ESC 11 Output Function.
 Select what should be output on UAVCANv1 ESC 11.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12839,7 +13047,6 @@ UAVCANv1 ESC 12 Output Function.
 Select what should be output on UAVCANv1 ESC 12.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12913,7 +13120,77 @@ UAVCANv1 ESC 13 Output Function.
 Select what should be output on UAVCANv1 ESC 13.
 
 The default failsafe value is set according to the selected function:
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
 
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0 |
+
+### UCAN1_ESC_FUNC14 (`INT32`) {#UCAN1_ESC_FUNC14}
+
+UAVCANv1 ESC 14 Output Function.
+
+Select what should be output on UAVCANv1 ESC 14.
+The default failsafe value is set according to the selected function:
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13061,7 +13338,6 @@ UAVCANv1 ESC 15 Output Function.
 Select what should be output on UAVCANv1 ESC 15.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13135,7 +13411,6 @@ UAVCANv1 ESC 16 Output Function.
 Select what should be output on UAVCANv1 ESC 16.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13209,7 +13484,6 @@ UAVCANv1 ESC 2 Output Function.
 Select what should be output on UAVCANv1 ESC 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13283,7 +13557,6 @@ UAVCANv1 ESC 3 Output Function.
 Select what should be output on UAVCANv1 ESC 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13357,7 +13630,6 @@ UAVCANv1 ESC 4 Output Function.
 Select what should be output on UAVCANv1 ESC 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13431,7 +13703,6 @@ UAVCANv1 ESC 5 Output Function.
 Select what should be output on UAVCANv1 ESC 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13505,7 +13776,6 @@ UAVCANv1 ESC 6 Output Function.
 Select what should be output on UAVCANv1 ESC 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13579,7 +13849,6 @@ UAVCANv1 ESC 7 Output Function.
 Select what should be output on UAVCANv1 ESC 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13653,7 +13922,6 @@ UAVCANv1 ESC 8 Output Function.
 Select what should be output on UAVCANv1 ESC 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13727,7 +13995,6 @@ UAVCANv1 ESC 9 Output Function.
 Select what should be output on UAVCANv1 ESC 9.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14217,7 +14484,77 @@ VOXL2 IO Output PWM Channel 1 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 1.
 
 The default failsafe value is set according to the selected function:
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
 
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0 |
+
+### VOXL2_IO_FUNC2 (`INT32`) {#VOXL2_IO_FUNC2}
+
+VOXL2 IO Output PWM Channel 2 Output Function.
+
+Select what should be output on VOXL2 IO Output PWM Channel 2.
+The default failsafe value is set according to the selected function:
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14365,7 +14702,6 @@ VOXL2 IO Output PWM Channel 3 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14439,7 +14775,6 @@ VOXL2 IO Output PWM Channel 4 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14513,7 +14848,6 @@ VOXL2 IO Output PWM Channel 5 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14587,7 +14921,6 @@ VOXL2 IO Output PWM Channel 6 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14661,7 +14994,6 @@ VOXL2 IO Output PWM Channel 7 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14735,7 +15067,6 @@ VOXL2 IO Output PWM Channel 8 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14833,7 +15164,6 @@ VOXL ESC Output ESC 1 Output Function.
 Select what should be output on VOXL ESC Output ESC 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14907,7 +15237,6 @@ VOXL ESC Output ESC 2 Output Function.
 Select what should be output on VOXL ESC Output ESC 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14981,7 +15310,6 @@ VOXL ESC Output ESC 3 Output Function.
 Select what should be output on VOXL ESC Output ESC 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -15055,7 +15383,6 @@ VOXL ESC Output ESC 4 Output Function.
 Select what should be output on VOXL ESC Output ESC 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -15597,7 +15924,6 @@ Vertiq IO CVI 0 Output Function.
 Select what should be output on Vertiq IO CVI 0.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -15671,7 +15997,6 @@ Vertiq IO CVI 1 Output Function.
 Select what should be output on Vertiq IO CVI 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -15745,7 +16070,6 @@ Vertiq IO CVI 10 Output Function.
 Select what should be output on Vertiq IO CVI 10.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -15819,7 +16143,6 @@ Vertiq IO CVI 11 Output Function.
 Select what should be output on Vertiq IO CVI 11.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -15893,7 +16216,6 @@ Vertiq IO CVI 12 Output Function.
 Select what should be output on Vertiq IO CVI 12.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -15967,7 +16289,6 @@ Vertiq IO CVI 13 Output Function.
 Select what should be output on Vertiq IO CVI 13.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16041,7 +16362,6 @@ Vertiq IO CVI 14 Output Function.
 Select what should be output on Vertiq IO CVI 14.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16115,7 +16435,6 @@ Vertiq IO CVI 15 Output Function.
 Select what should be output on Vertiq IO CVI 15.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16189,7 +16508,6 @@ Vertiq IO CVI 2 Output Function.
 Select what should be output on Vertiq IO CVI 2.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16263,7 +16581,6 @@ Vertiq IO CVI 3 Output Function.
 Select what should be output on Vertiq IO CVI 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16337,7 +16654,6 @@ Vertiq IO CVI 4 Output Function.
 Select what should be output on Vertiq IO CVI 4.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16411,7 +16727,6 @@ Vertiq IO CVI 5 Output Function.
 Select what should be output on Vertiq IO CVI 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16485,7 +16800,6 @@ Vertiq IO CVI 6 Output Function.
 Select what should be output on Vertiq IO CVI 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16559,7 +16873,6 @@ Vertiq IO CVI 7 Output Function.
 Select what should be output on Vertiq IO CVI 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16633,7 +16946,6 @@ Vertiq IO CVI 8 Output Function.
 Select what should be output on Vertiq IO CVI 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -16707,7 +17019,6 @@ Vertiq IO CVI 9 Output Function.
 Select what should be output on Vertiq IO CVI 9.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -17196,9 +17507,9 @@ Gate size for sideslip angle fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 5        |           | 1       | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 5 |  | 1 | SD
 
 ### ASPD_BETA_NOISE (`FLOAT`) {#ASPD_BETA_NOISE}
 
@@ -17206,9 +17517,9 @@ Wind estimator sideslip measurement noise.
 
 Sideslip measurement noise of the internal wind estimator(s) of the airspeed selector.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1        |           | 0.15    | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 |  | 0.15 | rad
 
 ### ASPD_DO_CHECKS (`INT32`) {#ASPD_DO_CHECKS}
 
@@ -17252,11 +17563,11 @@ Window for comparing airspeed change to throttle and pitch change.
 Triggers when the airspeed change within this window is negative while throttle increases
 and the vehicle pitches down.
 Is meant to catch degrading airspeed blockages as can happen when flying through icing conditions.
-Relies on FW_THR_TRIM being set accurately.
+Relies on  FW_THR_TRIM being set accurately.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          |           | 2.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  |  | 2.0 | s
 
 ### ASPD_FS_INNOV (`FLOAT`) {#ASPD_FS_INNOV}
 
@@ -17339,11 +17650,6 @@ This is the scale IAS --> CAS of the second airspeed sensor instance
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 0.5      | 2.0      |           | 1.0     |      |
 
-### ASPD_SCALE_3 (`FLOAT`) {#ASPD_SCALE_3}
-
-Scale of airspeed sensor 3.
-
-This is the scale IAS --> CAS of the third airspeed sensor instance
 
 | Reboot | minValue | maxValue | increment | default | unit |
 | ------ | -------- | -------- | --------- | ------- | ---- |
@@ -17351,7 +17657,6 @@ This is the scale IAS --> CAS of the third airspeed sensor instance
 
 ### ASPD_SCALE_APPLY (`INT32`) {#ASPD_SCALE_APPLY}
 
-Controls when to apply the new estimated airspeed scale(s).
 
 **Values:**
 
@@ -17380,9 +17685,9 @@ Gate size for true airspeed fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 5        |           | 4       | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 5 |  | 4 | SD
 
 ### ASPD_TAS_NOISE (`FLOAT`) {#ASPD_TAS_NOISE}
 
@@ -17390,9 +17695,9 @@ Wind estimator true airspeed measurement noise.
 
 True airspeed measurement noise of the internal wind estimator(s) of the airspeed selector.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 4        |           | 1.4     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 4 |  | 1.4 | m/s
 
 ### ASPD_WERR_THR (`FLOAT`) {#ASPD_WERR_THR}
 
@@ -17430,9 +17735,9 @@ Acceleration compensation based on GPS velocity.
 
 Gyro bias limit.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0        | 2        |           | 0.05    | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2 |  | 0.05 | rad/s
 
 ### ATT_EN (`INT32`) {#ATT_EN}
 
@@ -17469,9 +17774,9 @@ This parameter is not used in normal operation,
 as the declination is looked up based on the
 GPS coordinates of the vehicle.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | deg
 
 ### ATT_MAG_DECL_A (`INT32`) {#ATT_MAG_DECL_A}
 
@@ -17656,9 +17961,9 @@ Multicopter autotune module enable.
 
 Desired angular rate closed-loop rise time.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 0.5      |           | 0.14    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 0.5 |  | 0.14 | s
 
 ### MC_AT_SYSID_AMP (`FLOAT`) {#MC_AT_SYSID_AMP}
 
@@ -17688,9 +17993,9 @@ Battery 1 capacity.
 
 Defines the capacity of battery 1 in mAh.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -1.0     | 100000   | 50        | -1.0    | mAh  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -1.0 | 100000 | 50 | -1.0 | mAh
 
 ### BAT1_I_FILT (`FLOAT`) {#BAT1_I_FILT}
 
@@ -17756,9 +18061,9 @@ Explicitly defines the per cell internal resistance for battery 1.
 
 If non-negative, then this will be used instead of the online estimated internal resistance.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -1.0     | 0.2      | 0.0005    | -1.0    | Ohm  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -1.0 | 0.2 | 0.0005 | -1.0 | Ohm
 
 ### BAT1_SOURCE (`INT32`) {#BAT1_SOURCE}
 
@@ -17806,9 +18111,9 @@ Full cell voltage.
 Defines the voltage where a single cell of the battery is considered full.
 For a more accurate estimate set this below the nominal voltage of e.g. 4.2V
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          | 0.01      | 4.05    | V    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  | 0.01 | 4.05 | V
 
 ### BAT1_V_DIV (`FLOAT`) {#BAT1_V_DIV}
 
@@ -17832,9 +18137,9 @@ The voltage should be chosen above the steep dropoff at 3.5V. A typical
 lithium battery can only be discharged under high load down to 10% before
 it drops off to a voltage level damaging the cells.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          | 0.01      | 3.6     | V    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  | 0.01 | 3.6 | V
 
 ### BAT1_V_FILT (`FLOAT`) {#BAT1_V_FILT}
 
@@ -17866,9 +18171,9 @@ Battery 2 capacity.
 
 Defines the capacity of battery 2 in mAh.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -1.0     | 100000   | 50        | -1.0    | mAh  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -1.0 | 100000 | 50 | -1.0 | mAh
 
 ### BAT2_I_FILT (`FLOAT`) {#BAT2_I_FILT}
 
@@ -17934,9 +18239,9 @@ Explicitly defines the per cell internal resistance for battery 2.
 
 If non-negative, then this will be used instead of the online estimated internal resistance.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -1.0     | 0.2      | 0.0005    | -1.0    | Ohm  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -1.0 | 0.2 | 0.0005 | -1.0 | Ohm
 
 ### BAT2_SOURCE (`INT32`) {#BAT2_SOURCE}
 
@@ -17984,9 +18289,9 @@ Full cell voltage.
 Defines the voltage where a single cell of the battery is considered full.
 For a more accurate estimate set this below the nominal voltage of e.g. 4.2V
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          | 0.01      | 4.05    | V    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  | 0.01 | 4.05 | V
 
 ### BAT2_V_DIV (`FLOAT`) {#BAT2_V_DIV}
 
@@ -18010,9 +18315,9 @@ The voltage should be chosen above the steep dropoff at 3.5V. A typical
 lithium battery can only be discharged under high load down to 10% before
 it drops off to a voltage level damaging the cells.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          | 0.01      | 3.6     | V    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  | 0.01 | 3.6 | V
 
 ### BAT2_V_FILT (`FLOAT`) {#BAT2_V_FILT}
 
@@ -18032,9 +18337,9 @@ Battery 3 capacity.
 
 Defines the capacity of battery 3 in mAh.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -1.0     | 100000   | 50        | -1.0    | mAh  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -1.0 | 100000 | 50 | -1.0 | mAh
 
 ### BAT3_I_OVERWRITE (`FLOAT`) {#BAT3_I_OVERWRITE}
 
@@ -18088,9 +18393,9 @@ Explicitly defines the per cell internal resistance for battery 3.
 
 If non-negative, then this will be used instead of the online estimated internal resistance.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -1.0     | 0.2      | 0.0005    | -1.0    | Ohm  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -1.0 | 0.2 | 0.0005 | -1.0 | Ohm
 
 ### BAT3_SOURCE (`INT32`) {#BAT3_SOURCE}
 
@@ -18125,9 +18430,9 @@ Full cell voltage.
 Defines the voltage where a single cell of the battery is considered full.
 For a more accurate estimate set this below the nominal voltage of e.g. 4.2V
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          | 0.01      | 4.05    | V    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  | 0.01 | 4.05 | V
 
 ### BAT3_V_EMPTY (`FLOAT`) {#BAT3_V_EMPTY}
 
@@ -18138,9 +18443,9 @@ The voltage should be chosen above the steep dropoff at 3.5V. A typical
 lithium battery can only be discharged under high load down to 10% before
 it drops off to a voltage level damaging the cells.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          | 0.01      | 3.6     | V    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  | 0.01 | 3.6 | V
 
 ### BAT_AVRG_CURRENT (`FLOAT`) {#BAT_AVRG_CURRENT}
 
@@ -18149,9 +18454,9 @@ Expected battery current in flight.
 This value is used to initialize the in-flight average current estimation,
 which in turn is used for estimating remaining flight time and RTL triggering.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 500      | 0.1       | 15      | A    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 500 | 0.1 | 15 | A
 
 ### BAT_CRIT_THR (`FLOAT`) {#BAT_CRIT_THR}
 
@@ -18161,9 +18466,9 @@ Sets the threshold when the battery will be reported as critically low.
 This has to be lower than the low threshold. This threshold commonly
 will trigger RTL.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.05     | 0.5      | 0.01      | 0.07    | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 | 0.5 | 0.01 | 0.07 | norm
 
 ### BAT_EMERGEN_THR (`FLOAT`) {#BAT_EMERGEN_THR}
 
@@ -18173,9 +18478,9 @@ Sets the threshold when the battery will be reported as dangerously low.
 This has to be lower than the critical threshold. This threshold commonly
 will trigger landing.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.03     | 0.5      | 0.01      | 0.05    | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.03 | 0.5 | 0.01 | 0.05 | norm
 
 ### BAT_LOW_THR (`FLOAT`) {#BAT_LOW_THR}
 
@@ -18184,9 +18489,9 @@ Low threshold.
 Sets the threshold when the battery will be reported as low.
 This has to be higher than the critical threshold.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.12     | 0.5      | 0.01      | 0.15    | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.12 | 0.5 | 0.01 | 0.15 | norm
 
 ### BAT_V_OFFS_CURR (`FLOAT`) {#BAT_V_OFFS_CURR}
 
@@ -18248,9 +18553,9 @@ Camera strobe delay.
 
 This parameter sets the delay between image integration start and strobe firing
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 100.0    |           | 0.0     | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 100.0 |  | 0.0 | ms
 
 ## Camera Control
 
@@ -18301,9 +18606,9 @@ Camera trigger activation time.
 
 This parameter sets the time the trigger needs to pulled high or low.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0.1      | 3000     |           | 40.0    | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.1 | 3000 |  | 40.0 | ms
 
 ### TRIG_DISTANCE (`FLOAT`) {#TRIG_DISTANCE}
 
@@ -18311,9 +18616,9 @@ Camera trigger distance.
 
 Sets the distance at which to trigger the camera.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        |          | 1         | 25.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 |  | 1 | 25.0 | m
 
 ### TRIG_INTERFACE (`INT32`) {#TRIG_INTERFACE}
 
@@ -18338,9 +18643,9 @@ Camera trigger interval.
 
 This parameter sets the time between two consecutive trigger events
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 4.0      | 10000.0  |           | 40.0    | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 4.0 | 10000.0 |  | 40.0 | ms
 
 ### TRIG_MIN_INTERVA (`FLOAT`) {#TRIG_MIN_INTERVA}
 
@@ -18349,9 +18654,9 @@ Minimum camera trigger interval.
 This parameter sets the minimum time between two consecutive trigger events
 the specific camera setup is supporting.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 1.0      | 10000.0  |           | 1.0     | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 1.0 | 10000.0 |  | 1.0 | ms
 
 ### TRIG_MODE (`INT32`) {#TRIG_MODE}
 
@@ -18388,17 +18693,17 @@ This parameter sets the polarity of the trigger (0 = active low, 1 = active high
 
 PWM neutral output on trigger pin.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 1000     | 2000     |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 1000 | 2000 |  | 1500 | us
 
 ### TRIG_PWM_SHOOT (`INT32`) {#TRIG_PWM_SHOOT}
 
 PWM output to trigger shot.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 1000     | 2000     |           | 1900    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 1000 | 2000 |  | 1900 | us
 
 ## Circuit Breaker
 
@@ -18485,7 +18790,7 @@ WARNING: ENABLING THIS CIRCUIT BREAKER IS AT OWN RISK
 
 Set the actuator failure failsafe mode.
 
-Note: actuator failure needs to be enabled and configured via FD*ACT*\*
+Note: actuator failure needs to be enabled and configured via FD_ACT_*
 parameters.
 
 **Values:**
@@ -18530,7 +18835,6 @@ Used if arm authorization is requested by COM_ARM_AUTH_REQ.
 Arm authorization method.
 
 Methods:
-
 - one arm: request authorization and arm when authorization is received
 - two step arm: 1st arm command request an authorization and
   2nd arm command arm the drone if authorized
@@ -18563,9 +18867,9 @@ Arm authorization timeout.
 Timeout for authorizer answer.
 Used if arm authorization is requested by COM_ARM_AUTH_REQ.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.1       | 1       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.1 | 1 | s
 
 ### COM_ARM_BAT_MIN (`FLOAT`) {#COM_ARM_BAT_MIN}
 
@@ -18607,9 +18911,9 @@ Max accelerometer inconsistency for arming.
 
 Maximum accelerometer inconsistency between IMU units that will allow arming
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.1      | 1.0      | 0.05      | 0.7     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 1.0 | 0.05 | 0.7 | m/s^2
 
 ### COM_ARM_IMU_GYR (`FLOAT`) {#COM_ARM_IMU_GYR}
 
@@ -18617,9 +18921,9 @@ Max rate gyro inconsistency for arming.
 
 Maximum rate gyro inconsistency between IMU units that will allow arming
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.02     | 0.3      | 0.01      | 0.25    | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.02 | 0.3 | 0.01 | 0.25 | rad/s
 
 ### COM_ARM_MAG_ANG (`INT32`) {#COM_ARM_MAG_ANG}
 
@@ -18629,9 +18933,9 @@ Maximum magnetic field inconsistency between units that will allow arming
 
 Set -1 to disable the check.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 3        | 180      |           | 60      | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 3 | 180 |  | 60 | deg
 
 ### COM_ARM_MAG_STR (`INT32`) {#COM_ARM_MAG_STR}
 
@@ -18764,9 +19068,9 @@ The check fails if the CPU load is above this threshold for 2s.
 
 A negative value disables the check.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 100      | 1         | 95.0    | %    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 100 | 1 | 95.0 | %
 
 ### COM_DISARM_LAND (`FLOAT`) {#COM_DISARM_LAND}
 
@@ -18777,9 +19081,9 @@ automatically disarmed in case a landing situation has been detected during this
 
 A zero or negative value means that automatic disarming triggered by landing detection is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.1       | 2.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.1 | 2.0 | s
 
 ### COM_DISARM_MAN (`INT32`) {#COM_DISARM_MAN}
 
@@ -18806,9 +19110,9 @@ within the timeout it disarms again.
 
 A negative value disables autmoatic disarming triggered by a pre-takeoff timeout.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.1       | 10.0    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.1 | 10.0 | s
 
 ### COM_DLL_EXCEPT (`INT32`) {#COM_DLL_EXCEPT}
 
@@ -18835,9 +19139,9 @@ GCS connection loss time threshold.
 
 After this amount of seconds without datalink, the GCS connection lost mode triggers
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 5        | 300      | 1         | 10      | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 5 | 300 | 1 | 10 | s
 
 ### COM_FAIL_ACT_T (`FLOAT`) {#COM_FAIL_ACT_T}
 
@@ -19125,9 +19429,9 @@ every 1 minute with the remaining time until automatic RTL.
 
 Set to -1 to disable.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       |          |           | -1      | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 |  |  | -1 | s
 
 ### COM_FORCE_SAFETY (`INT32`) {#COM_FORCE_SAFETY}
 
@@ -19145,9 +19449,9 @@ High Latency Datalink loss time threshold.
 
 After this amount of seconds without datalink the data link lost mode triggers
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 60       | 3600     |           | 120     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 60 | 3600 |  | 120 | s
 
 ### COM_HOME_EN (`INT32`) {#COM_HOME_EN}
 
@@ -19202,9 +19506,9 @@ if attitude exceeds the limits defined in FD_FAIL_P and FD_FAIL_R.
 The check is not executed for flight modes that do support acrobatic maneuvers, e.g: Acro (MC/FW) and Manual (FW).
 A zero or negative value means that the check is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1.0     | 5.0      |           | 3.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1.0 | 5.0 |  | 3.0 | s
 
 ### COM_LOW_BAT_ACT (`INT32`) {#COM_LOW_BAT_ACT}
 
@@ -19335,9 +19639,9 @@ Onboard computer connection loss timeout.
 
 Time-out to wait when onboard computer connection is lost before warning about loss connection
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 60       | 0.01      | 5.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 60 | 0.01 | 5.0 | s
 
 ### COM_OBL_RC_ACT (`INT32`) {#COM_OBL_RC_ACT}
 
@@ -19369,9 +19673,9 @@ Time-out to wait when offboard connection is lost before triggering offboard los
 
 See COM_OBL_RC_ACT to configure action.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 60       | 0.01      | 1.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 60 | 0.01 | 1.0 | s
 
 ### COM_PARACHUTE (`INT32`) {#COM_PARACHUTE}
 
@@ -19429,9 +19733,9 @@ and a high failsafe threshold (COM_POS_FS_EPH).
 
 Set to -1 to disable.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 1000     |           | -1.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 1000 |  | -1.0 | m
 
 ### COM_POWER_COUNT (`INT32`) {#COM_POWER_COUNT}
 
@@ -19484,9 +19788,9 @@ The check fails if the RAM usage is above this threshold.
 
 A negative value disables the check.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 100      | 1         | 95.0    | %    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 100 | 1 | 95.0 | %
 
 ### COM_RCL_EXCEPT (`INT32`) {#COM_RCL_EXCEPT}
 
@@ -19543,17 +19847,11 @@ Priority sources are immediately switched to whenever they get valid.
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 0        | 8        |           | 3       |      |
 
-### COM_RC_LOSS_T (`FLOAT`) {#COM_RC_LOSS_T}
-
-Manual control loss timeout.
-
-The time in seconds without a new setpoint from RC or Joystick, after which the connection is considered lost.
-This must be kept short as the vehicle will use the last supplied setpoint until the timeout triggers.
 Ensure the value is not set lower than the update interval of the RC or Joystick.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 35       | 0.1       | 0.5     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 35 | 0.1 | 0.5 | s
 
 ### COM_RC_OVERRIDE (`INT32`) {#COM_RC_OVERRIDE}
 
@@ -19580,9 +19878,9 @@ Stick override threshold.
 If COM_RC_OVERRIDE is enabled and the joystick input is moved more than this threshold
 the pilot takes over control.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 5        | 80       | 0.05      | 30.0    | %    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 5 | 80 | 0.05 | 30.0 | %
 
 ### COM_SPOOLUP_TIME (`FLOAT`) {#COM_SPOOLUP_TIME}
 
@@ -19590,14 +19888,13 @@ Enforced delay between arming and further navigation.
 
 The minimal time from arming the motors until moving the vehicle is possible is COM_SPOOLUP_TIME seconds.
 Goal:
-
 - Motors and propellers spool up to idle speed before getting commanded to spin faster
 - Timeout for ESCs and smart batteries to successfulyy do failure checks
-  e.g. for stuck rotors before the vehicle is off the ground
+e.g. for stuck rotors before the vehicle is off the ground
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 30       | 0.1       | 1.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 30 | 0.1 | 1.0 | s
 
 ### COM_TAKEOFF_ACT (`INT32`) {#COM_TAKEOFF_ACT}
 
@@ -19634,9 +19931,9 @@ not turn on after accidental drop or a rapid movement before the throw.
 
 Set to 0 to disable.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          | 0.1       | 5       | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  | 0.1 | 5 | m/s
 
 ### COM_VEL_FS_EVH (`FLOAT`) {#COM_VEL_FS_EVH}
 
@@ -19744,9 +20041,9 @@ set by COM_RC_LOSS_T in seconds.
 
 UAVCAN/CAN v1 bus bitrate.
 
-| Reboot  | minValue | maxValue | increment | default | unit  |
-| ------- | -------- | -------- | --------- | ------- | ----- |
-| &check; | 20000    | 1000000  |           | 1000000 | bit/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 20000 | 1000000 |  | 1000000 | bit/s
 
 ### CYPHAL_ENABLE (`INT32`) {#CYPHAL_ENABLE}
 
@@ -19779,7 +20076,7 @@ actuator_outputs uORB over Cyphal publication port ID.
 
 ### UCAN1_BMS_BP_SUB (`INT32`) {#UCAN1_BMS_BP_SUB}
 
-UDRAL battery parameters subscription port ID.
+UDRAL battery parameters subscription  port ID.
 
 | Reboot | minValue | maxValue | increment | default | unit |
 | ------ | -------- | -------- | --------- | ------- | ---- |
@@ -20018,9 +20315,9 @@ Minimum Output Value for DShot in percent. The value depends on the ESC. Make
 sure to set this high enough so that the motors are always spinning while
 armed.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1        | 0.01      | 0.055   | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 | 0.01 | 0.055 | norm
 
 ### DSHOT_MOT_POL1 (`INT32`) {#DSHOT_MOT_POL1}
 
@@ -20221,9 +20518,9 @@ Configure on which serial port to run DShot Driver.
 
 1-sigma IMU accelerometer switch-on bias.
 
-| Reboot  | minValue | maxValue | increment | default | unit  |
-| ------- | -------- | -------- | --------- | ------- | ----- |
-| &check; | 0.0      | 0.5      |           | 0.2     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.0 | 0.5 |  | 0.2 | m/s^2
 
 ### EKF2_ABL_ACCLIM (`FLOAT`) {#EKF2_ABL_ACCLIM}
 
@@ -20231,9 +20528,9 @@ Maximum IMU accel magnitude that allows IMU bias learning.
 
 If the magnitude of the IMU accelerometer vector exceeds this value, the EKF accel bias state estimation will be inhibited. This reduces the adverse effect of high manoeuvre accelerations and IMU nonlinerity and scale factor errors on the accel bias estimates.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 20.0     | 200.0    |           | 25.0    | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 20.0 | 200.0 |  | 25.0 | m/s^2
 
 ### EKF2_ABL_GYRLIM (`FLOAT`) {#EKF2_ABL_GYRLIM}
 
@@ -20241,9 +20538,9 @@ Maximum IMU gyro angular rate magnitude that allows IMU bias learning.
 
 If the magnitude of the IMU angular rate vector exceeds this value, the EKF accel bias state estimation will be inhibited. This reduces the adverse effect of rapid rotation rates and associated errors on the accel bias estimates.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 2.0      | 20.0     |           | 3.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 2.0 | 20.0 |  | 3.0 | rad/s
 
 ### EKF2_ABL_LIM (`FLOAT`) {#EKF2_ABL_LIM}
 
@@ -20251,9 +20548,9 @@ Accelerometer bias learning limit.
 
 The ekf accel bias states will be limited to within a range equivalent to +- of this value.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 0.8      |           | 0.4     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 0.8 |  | 0.4 | m/s^2
 
 ### EKF2_ABL_TAU (`FLOAT`) {#EKF2_ABL_TAU}
 
@@ -20261,25 +20558,25 @@ Accel bias learning inhibit time constant.
 
 The vector magnitude of angular rate and acceleration used to check if learning should be inhibited has a peak hold filter applied to it with an exponential decay. This parameter controls the time constant of the decay.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 1.0      |           | 0.5     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 1.0 |  | 0.5 | s
 
 ### EKF2_ACC_B_NOISE (`FLOAT`) {#EKF2_ACC_B_NOISE}
 
 Process noise for IMU accelerometer bias prediction.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 0.01     |           | 0.003   | m/s^3 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 0.01 |  | 0.003 | m/s^3
 
 ### EKF2_ACC_NOISE (`FLOAT`) {#EKF2_ACC_NOISE}
 
 Accelerometer noise for covariance prediction.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.01     | 1.0      |           | 0.35    | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 1.0 |  | 0.35 | m/s^2
 
 ### EKF2_AGP0_CTRL (`INT32`) {#EKF2_AGP0_CTRL}
 
@@ -20310,9 +20607,9 @@ Gate size for auxiliary global position sensor 0 fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 3.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 3.0 | SD
 
 ### EKF2_AGP0_ID (`INT32`) {#EKF2_AGP0_ID}
 
@@ -20557,9 +20854,9 @@ Used to lower bound or replace the uncertainty included in the message
 
 1-sigma tilt angle uncertainty after gravity vector alignment.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0.0      | 0.5      |           | 0.1     | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.0 | 0.5 |  | 0.1 | rad
 
 ### EKF2_ARSP_THR (`FLOAT`) {#EKF2_ARSP_THR}
 
@@ -20567,33 +20864,33 @@ Airspeed fusion threshold.
 
 Airspeed data is fused for wind estimation if above this threshold. Set to 0 to disable airspeed fusion. For reliable wind estimation both sideslip (see EKF2_FUSE_BETA) and airspeed fusion should be enabled. Only applies to fixed-wing vehicles (or VTOLs in fixed-wing mode).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      |          |           | 0.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 |  |  | 0.0 | m/s
 
 ### EKF2_ASPD_MAX (`FLOAT`) {#EKF2_ASPD_MAX}
 
 Maximum airspeed used for baro static pressure compensation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 5.0      | 50.0     |           | 20.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 5.0 | 50.0 |  | 20.0 | m/s
 
 ### EKF2_ASP_DELAY (`FLOAT`) {#EKF2_ASP_DELAY}
 
 Airspeed measurement delay relative to IMU measurements.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 300      |           | 100     | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 300 |  | 100 | ms
 
 ### EKF2_AVEL_DELAY (`FLOAT`) {#EKF2_AVEL_DELAY}
 
 Auxiliary Velocity Estimate delay relative to IMU measurements.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 300      |           | 5       | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 300 |  | 5 | ms
 
 ### EKF2_BARO_CTRL (`INT32`) {#EKF2_BARO_CTRL}
 
@@ -20609,9 +20906,9 @@ If this parameter is enabled then the estimator will make use of the barometric 
 
 Barometer measurement delay relative to IMU measurements.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 300      |           | 0       | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 300 |  | 0 | ms
 
 ### EKF2_BARO_GATE (`FLOAT`) {#EKF2_BARO_GATE}
 
@@ -20619,17 +20916,17 @@ Gate size for barometric and GPS height fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 5.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 5.0 | SD
 
 ### EKF2_BARO_NOISE (`FLOAT`) {#EKF2_BARO_NOISE}
 
 Measurement noise for barometric altitude.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 15.0     |           | 3.5     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 15.0 |  | 3.5 | m
 
 ### EKF2_BCOEF_X (`FLOAT`) {#EKF2_BCOEF_X}
 
@@ -20637,9 +20934,9 @@ X-axis ballistic coefficient used for multi-rotor wind estimation.
 
 This parameter controls the prediction of drag produced by bluff body drag along the forward/reverse axis when flying a multi-copter which enables estimation of wind drift when enabled by the EKF2_DRAG_CTRL parameter. The drag produced by this effect scales with speed squared. The predicted drag from the rotors is specified separately by the EKF2_MCOEF parameter. Set this parameter to zero to turn off the bluff body drag model for this axis.
 
-| Reboot | minValue | maxValue | increment | default | unit   |
-| ------ | -------- | -------- | --------- | ------- | ------ |
-| &nbsp; | 0.0      | 200.0    |           | 100.0   | kg/m^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 200.0 |  | 100.0 | kg/m^2
 
 ### EKF2_BCOEF_Y (`FLOAT`) {#EKF2_BCOEF_Y}
 
@@ -20647,9 +20944,9 @@ Y-axis ballistic coefficient used for multi-rotor wind estimation.
 
 This parameter controls the prediction of drag produced by bluff body drag along the right/left axis when flying a multi-copter, which enables estimation of wind drift when enabled by the EKF2_DRAG_CTRL parameter. The drag produced by this effect scales with speed squared. The predicted drag from the rotors is specified separately by the EKF2_MCOEF parameter. Set this parameter to zero to turn off the bluff body drag model for this axis.
 
-| Reboot | minValue | maxValue | increment | default | unit   |
-| ------ | -------- | -------- | --------- | ------- | ------ |
-| &nbsp; | 0.0      | 200.0    |           | 100.0   | kg/m^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 200.0 |  | 100.0 | kg/m^2
 
 ### EKF2_BETA_GATE (`FLOAT`) {#EKF2_BETA_GATE}
 
@@ -20657,17 +20954,17 @@ Gate size for synthetic sideslip fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 5.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 5.0 | SD
 
 ### EKF2_BETA_NOISE (`FLOAT`) {#EKF2_BETA_NOISE}
 
 Noise for synthetic sideslip fusion.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 1.0      |           | 0.3     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 1.0 |  | 0.3 | m/s
 
 ### EKF2_DECL_TYPE (`INT32`) {#EKF2_DECL_TYPE}
 
@@ -20690,15 +20987,15 @@ Maximum delay of all the aiding sensors.
 
 Defines the delay between the current time and the delayed-time horizon. This value should be at least as large as the largest EKF2_XXX_DELAY parameter.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 1000     |           | 200     | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 1000 |  | 200 | ms
 
 ### EKF2_DRAG_CTRL (`INT32`) {#EKF2_DRAG_CTRL}
 
 Multirotor wind estimation selection.
 
-Activate wind speed estimation using specific-force measurements and a drag model defined by EKF2*BCOEF*[XY] and EKF2_MCOEF. Only use on vehicles that have their thrust aligned with the Z axis and no thrust in the XY plane.
+Activate wind speed estimation using specific-force measurements and a drag model defined by EKF2_BCOEF_[XY] and EKF2_MCOEF. Only use on vehicles that have their thrust aligned with the Z axis and no thrust in the XY plane.
 
 | Reboot | minValue | maxValue | increment | default      | unit |
 | ------ | -------- | -------- | --------- | ------------ | ---- |
@@ -20710,17 +21007,17 @@ Specific drag force observation noise variance.
 
 Used by the multi-rotor specific drag force model. Increasing this makes the multi-rotor wind estimates adjust more slowly.
 
-| Reboot | minValue | maxValue | increment | default | unit      |
-| ------ | -------- | -------- | --------- | ------- | --------- |
-| &nbsp; | 0.5      | 10.0     |           | 2.5     | (m/s^2)^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 10.0 |  | 2.5 | (m/s^2)^2
 
 ### EKF2_EAS_NOISE (`FLOAT`) {#EKF2_EAS_NOISE}
 
 Measurement noise for airspeed fusion.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      | 5.0      |           | 1.4     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 5.0 |  | 1.4 | m/s
 
 ### EKF2_EN (`INT32`) {#EKF2_EN}
 
@@ -20736,9 +21033,9 @@ Measurement noise for vision angle measurements.
 
 Used to lower bound or replace the uncertainty included in the message
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.05     |          |           | 0.1     | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 |  |  | 0.1 | rad
 
 ### EKF2_EVP_GATE (`FLOAT`) {#EKF2_EVP_GATE}
 
@@ -20746,9 +21043,9 @@ Gate size for vision position fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 5.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 5.0 | SD
 
 ### EKF2_EVP_NOISE (`FLOAT`) {#EKF2_EVP_NOISE}
 
@@ -20756,9 +21053,9 @@ Measurement noise for vision position measurements.
 
 Used to lower bound or replace the uncertainty included in the message
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     |          |           | 0.1     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 |  |  | 0.1 | m
 
 ### EKF2_EVV_GATE (`FLOAT`) {#EKF2_EVV_GATE}
 
@@ -20766,9 +21063,9 @@ Gate size for vision velocity estimate fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 3.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 3.0 | SD
 
 ### EKF2_EVV_NOISE (`FLOAT`) {#EKF2_EVV_NOISE}
 
@@ -20776,9 +21073,9 @@ Measurement noise for vision velocity measurements.
 
 Used to lower bound or replace the uncertainty included in the message
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     |          |           | 0.1     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 |  |  | 0.1 | m/s
 
 ### EKF2_EV_CTRL (`INT32`) {#EKF2_EV_CTRL}
 
@@ -20801,9 +21098,9 @@ Set bits in the following positions to enable: 0 : Horizontal position fusion 1 
 
 Vision Position Estimator delay relative to IMU measurements.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 300      |           | 0       | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 300 |  | 0 | ms
 
 ### EKF2_EV_NOISE_MD (`INT32`) {#EKF2_EV_NOISE_MD}
 
@@ -20826,9 +21123,9 @@ X position of VI sensor focal point in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_EV_POS_Y (`FLOAT`) {#EKF2_EV_POS_Y}
 
@@ -20836,9 +21133,9 @@ Y position of VI sensor focal point in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_EV_POS_Z (`FLOAT`) {#EKF2_EV_POS_Z}
 
@@ -20846,9 +21143,9 @@ Z position of VI sensor focal point in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_EV_QMIN (`INT32`) {#EKF2_EV_QMIN}
 
@@ -20874,9 +21171,9 @@ For reliable wind estimation both sideslip and airspeed fusion (see EKF2_ARSP_TH
 
 1-sigma IMU gyro switch-on bias.
 
-| Reboot  | minValue | maxValue | increment | default | unit  |
-| ------- | -------- | -------- | --------- | ------- | ----- |
-| &check; | 0.0      | 0.2      |           | 0.1     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.0 | 0.2 |  | 0.1 | rad/s
 
 ### EKF2_GND_EFF_DZ (`FLOAT`) {#EKF2_GND_EFF_DZ}
 
@@ -20884,9 +21181,9 @@ Baro deadzone range for height fusion.
 
 Sets the value of deadzone applied to negative baro innovations. Deadzone is enabled when EKF2_GND_EFF_DZ > 0.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 10.0     |           | 4.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10.0 |  | 4.0 | m
 
 ### EKF2_GND_MAX_HGT (`FLOAT`) {#EKF2_GND_MAX_HGT}
 
@@ -20894,9 +21191,9 @@ Height above ground level for ground effect zone.
 
 Sets the maximum distance to the ground level where negative baro innovations are expected.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 5.0      |           | 0.5     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 5.0 |  | 0.5 | m
 
 ### EKF2_GPS_CHECK (`INT32`) {#EKF2_GPS_CHECK}
 
@@ -20961,17 +21258,17 @@ Gate size for GNSS position fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 5.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 5.0 | SD
 
 ### EKF2_GPS_P_NOISE (`FLOAT`) {#EKF2_GPS_P_NOISE}
 
 Measurement noise for GNSS position.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 10.0     |           | 0.5     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 10.0 |  | 0.5 | m
 
 ### EKF2_GPS_V_GATE (`FLOAT`) {#EKF2_GPS_V_GATE}
 
@@ -20979,33 +21276,33 @@ Gate size for GNSS velocity fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 5.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 5.0 | SD
 
 ### EKF2_GPS_V_NOISE (`FLOAT`) {#EKF2_GPS_V_NOISE}
 
 Measurement noise for GNSS velocity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 5.0      |           | 0.3     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 5.0 |  | 0.3 | m/s
 
 ### EKF2_GPS_YAW_OFF (`FLOAT`) {#EKF2_GPS_YAW_OFF}
 
 Heading/Yaw offset for dual antenna GPS.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 360.0    |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 360.0 |  | 0.0 | deg
 
 ### EKF2_GRAV_NOISE (`FLOAT`) {#EKF2_GRAV_NOISE}
 
 Accelerometer measurement noise for gravity based observations.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 10.0     |           | 1.0     | g0   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 10.0 |  | 1.0 | g0
 
 ### EKF2_GSF_TAS (`FLOAT`) {#EKF2_GSF_TAS}
 
@@ -21013,9 +21310,9 @@ Default value of true airspeed used in EKF-GSF AHRS calculation.
 
 If no airspeed measurements are available, the EKF-GSF AHRS calculation will assume this value of true airspeed when compensating for centripetal acceleration during turns. Set to zero to disable centripetal acceleration compensation during fixed wing flight modes.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 100.0    |           | 15.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 100.0 |  | 15.0 | m/s
 
 ### EKF2_GYR_B_LIM (`FLOAT`) {#EKF2_GYR_B_LIM}
 
@@ -21023,25 +21320,25 @@ Gyro bias learning limit.
 
 The ekf gyro bias states will be limited to within a range equivalent to +- of this value.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 0.4      |           | 0.15    | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 0.4 |  | 0.15 | rad/s
 
 ### EKF2_GYR_B_NOISE (`FLOAT`) {#EKF2_GYR_B_NOISE}
 
 Process noise for IMU rate gyro bias prediction.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 0.01     |           | 0.001   | rad/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 0.01 |  | 0.001 | rad/s^2
 
 ### EKF2_GYR_NOISE (`FLOAT`) {#EKF2_GYR_NOISE}
 
 Rate gyro noise for covariance prediction.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0001   | 0.1      |           | 0.015   | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0001 | 0.1 |  | 0.015 | rad/s
 
 ### EKF2_HDG_GATE (`FLOAT`) {#EKF2_HDG_GATE}
 
@@ -21049,17 +21346,17 @@ Gate size for heading fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 2.6     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 2.6 | SD
 
 ### EKF2_HEAD_NOISE (`FLOAT`) {#EKF2_HEAD_NOISE}
 
 Measurement noise for magnetic heading fusion.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 1.0      |           | 0.3     | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 1.0 |  | 0.3 | rad
 
 ### EKF2_HGT_REF (`INT32`) {#EKF2_HGT_REF}
 
@@ -21099,9 +21396,9 @@ X position of IMU in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_IMU_POS_Y (`FLOAT`) {#EKF2_IMU_POS_Y}
 
@@ -21109,9 +21406,9 @@ Y position of IMU in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_IMU_POS_Z (`FLOAT`) {#EKF2_IMU_POS_Z}
 
@@ -21119,9 +21416,9 @@ Z position of IMU in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_LOG_VERBOSE (`INT32`) {#EKF2_LOG_VERBOSE}
 
@@ -21137,17 +21434,17 @@ Horizontal acceleration threshold used for heading observability check.
 
 The heading is assumed to be observable when the body acceleration is greater than this parameter when a global position/velocity aiding source is active.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 5.0      |           | 0.5     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 5.0 |  | 0.5 | m/s^2
 
 ### EKF2_MAG_B_NOISE (`FLOAT`) {#EKF2_MAG_B_NOISE}
 
 Process noise for body magnetic field prediction.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 0.1      |           | 0.0001  | gauss/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 0.1 |  | 0.0001 | gauss/s
 
 ### EKF2_MAG_CHECK (`INT32`) {#EKF2_MAG_CHECK}
 
@@ -21171,9 +21468,9 @@ Magnetic field inclination check tolerance.
 
 Maximum allowed deviation from the expected magnetic field inclination to pass the check.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 90.0     |           | 20.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 90.0 |  | 20.0 | deg
 
 ### EKF2_MAG_CHK_STR (`FLOAT`) {#EKF2_MAG_CHK_STR}
 
@@ -21181,33 +21478,33 @@ Magnetic field strength check tolerance.
 
 Maximum allowed deviation from the expected magnetic field strength to pass the check.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 1.0      |           | 0.2     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 |  | 0.2 | gauss
 
 ### EKF2_MAG_DECL (`FLOAT`) {#EKF2_MAG_DECL}
 
 Magnetic declination.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0       | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0 | deg
 
 ### EKF2_MAG_DELAY (`FLOAT`) {#EKF2_MAG_DELAY}
 
 Magnetometer measurement delay relative to IMU measurements.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 300      |           | 0       | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 300 |  | 0 | ms
 
 ### EKF2_MAG_E_NOISE (`FLOAT`) {#EKF2_MAG_E_NOISE}
 
 Process noise for earth magnetic field prediction.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 0.1      |           | 0.001   | gauss/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 0.1 |  | 0.001 | gauss/s
 
 ### EKF2_MAG_GATE (`FLOAT`) {#EKF2_MAG_GATE}
 
@@ -21215,17 +21512,17 @@ Gate size for magnetometer XYZ component fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 3.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 3.0 | SD
 
 ### EKF2_MAG_NOISE (`FLOAT`) {#EKF2_MAG_NOISE}
 
 Measurement noise for magnetometer 3-axis fusion.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.001    | 1.0      |           | 0.05    | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.001 | 1.0 |  | 0.05 | gauss
 
 ### EKF2_MAG_TYPE (`INT32`) {#EKF2_MAG_TYPE}
 
@@ -21248,11 +21545,11 @@ Integer controlling the type of magnetometer fusion used - magnetic heading or 3
 
 Propeller momentum drag coefficient for multi-rotor wind estimation.
 
-This parameter controls the prediction of drag produced by the propellers when flying a multi-copter, which enables estimation of wind drift when enabled by the EKF2_DRAG_CTRL parameter. The drag produced by this effect scales with speed not speed squared and is produced because some of the air velocity normal to the propeller axis of rotation is lost when passing through the rotor disc. This changes the momentum of the flow which creates a drag reaction force. When comparing un-ducted propellers of the same diameter, the effect is roughly proportional to the area of the propeller blades when viewed side on and changes with propeller selection. Momentum drag is significantly higher for ducted rotors. To account for the drag produced by the body which scales with speed squared, see documentation for the EKF2_BCOEF_X and EKF2_BCOEF_Y parameters. Set this parameter to zero to turn off the momentum drag model for both axis.
+This parameter controls the prediction of drag produced by the propellers when flying a multi-copter, which enables estimation of wind drift when enabled by the EKF2_DRAG_CTRL parameter. The drag produced by this effect scales with speed not speed squared and is produced because some of the air velocity normal to the propeller axis of rotation is lost when passing through the rotor disc. This  changes the momentum of the flow which creates a drag reaction force. When comparing un-ducted propellers of the same diameter, the effect is roughly proportional to the area of the propeller blades when viewed side on and changes with propeller selection. Momentum drag is significantly higher for ducted rotors. To account for the drag produced by the body which scales with speed squared, see documentation for the EKF2_BCOEF_X and EKF2_BCOEF_Y parameters. Set this parameter to zero to turn off the momentum drag model for both axis.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1.0      |           | 0.15    | 1/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1.0 |  | 0.15 | 1/s
 
 ### EKF2_MIN_RNG (`FLOAT`) {#EKF2_MIN_RNG}
 
@@ -21264,9 +21561,6 @@ If the vehicle is on ground, is not moving as determined by the motion test and 
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 0.01     |          |           | 0.01    | m    |
 
-### EKF2_MULTI_IMU (`INT32`) {#EKF2_MULTI_IMU}
-
-Multi-EKF IMUs.
 
 Maximum number of IMUs to use for Multi-EKF. Set 0 to disable. Requires SENS_IMU_MODE 0.
 
@@ -21288,9 +21582,9 @@ Maximum number of magnetometers to use for Multi-EKF. Set 0 to disable. Requires
 
 Measurement noise for non-aiding position hold.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      | 50.0     |           | 10.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 50.0 |  | 10.0 | m
 
 ### EKF2_NOAID_TOUT (`INT32`) {#EKF2_NOAID_TOUT}
 
@@ -21298,9 +21592,9 @@ Maximum inertial dead-reckoning time.
 
 Maximum lapsed time from last fusion of measurements that constrain velocity drift before the EKF will report the horizontal nav solution as invalid
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 500000   | 10000000 |           | 5000000 | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 500000 | 10000000 |  | 5000000 | us
 
 ### EKF2_OF_CTRL (`INT32`) {#EKF2_OF_CTRL}
 
@@ -21318,9 +21612,9 @@ Optical flow measurement delay relative to IMU measurements.
 
 Assumes measurement is timestamped at trailing edge of integration period
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 300      |           | 20      | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 300 |  | 20 | ms
 
 ### EKF2_OF_GATE (`FLOAT`) {#EKF2_OF_GATE}
 
@@ -21328,9 +21622,9 @@ Gate size for optical flow fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 3.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 3.0 | SD
 
 ### EKF2_OF_GYR_SRC (`INT32`) {#EKF2_OF_GYR_SRC}
 
@@ -21353,9 +21647,9 @@ Optical flow maximum noise.
 
 Measurement noise for the optical flow sensor when it's reported quality metric is at the minimum
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.05     |          |           | 0.5     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 |  |  | 0.5 | rad/s
 
 ### EKF2_OF_N_MIN (`FLOAT`) {#EKF2_OF_N_MIN}
 
@@ -21363,9 +21657,9 @@ Optical flow minimum noise.
 
 Measurement noise for the optical flow sensor when it's reported quality metric is at the maximum
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.05     |          |           | 0.15    | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 |  |  | 0.15 | rad/s
 
 ### EKF2_OF_POS_X (`FLOAT`) {#EKF2_OF_POS_X}
 
@@ -21373,9 +21667,9 @@ X position of optical flow focal point in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_OF_POS_Y (`FLOAT`) {#EKF2_OF_POS_Y}
 
@@ -21383,9 +21677,9 @@ Y position of optical flow focal point in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_OF_POS_Z (`FLOAT`) {#EKF2_OF_POS_Z}
 
@@ -21393,9 +21687,9 @@ Z position of optical flow focal point in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_OF_QMIN (`INT32`) {#EKF2_OF_QMIN}
 
@@ -21483,9 +21777,9 @@ EKF prediction period.
 
 EKF prediction period in microseconds. This should ideally be an integer multiple of the IMU time delta. Actual filter update will be an integer multiple of IMU update.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1000     | 20000    |           | 10000   | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1000 | 20000 |  | 10000 | us
 
 ### EKF2_REQ_EPH (`FLOAT`) {#EKF2_REQ_EPH}
 
@@ -21529,17 +21823,17 @@ Required GPS health time on startup.
 
 Minimum continuous period without GPS failure required to mark a healthy GPS status. It can be reduced to speed up initialization, but it's recommended to keep this unchanged for a vehicle.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0.1      |          |           | 10.0    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.1 |  |  | 10.0 | s
 
 ### EKF2_REQ_HDRIFT (`FLOAT`) {#EKF2_REQ_HDRIFT}
 
 Maximum horizontal drift speed to use GPS.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 1.0      |           | 0.1     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 1.0 |  | 0.1 | m/s
 
 ### EKF2_REQ_NSATS (`INT32`) {#EKF2_REQ_NSATS}
 
@@ -21561,17 +21855,17 @@ Maximum PDOP to use GPS.
 
 Required speed accuracy to use GPS.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      | 5.0      |           | 0.5     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 5.0 |  | 0.5 | m/s
 
 ### EKF2_REQ_VDRIFT (`FLOAT`) {#EKF2_REQ_VDRIFT}
 
 Maximum vertical drift speed to use GPS.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 1.5      |           | 0.2     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 1.5 |  | 0.2 | m/s
 
 ### EKF2_RNGBC_CTRL (`INT32`) {#EKF2_RNGBC_CTRL}
 
@@ -21622,9 +21916,9 @@ Maximum height above ground allowed for conditional range aid mode.
 
 If the vehicle absolute altitude exceeds this value then the estimator will not fuse range measurements to estimate its height. This only applies when conditional range aid mode is activated (EKF2_RNG_CTRL = 1).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 10.0     |           | 5.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 10.0 |  | 5.0 | m
 
 ### EKF2_RNG_A_VMAX (`FLOAT`) {#EKF2_RNG_A_VMAX}
 
@@ -21632,9 +21926,9 @@ Maximum horizontal velocity allowed for conditional range aid mode.
 
 If the vehicle horizontal speed exceeds this value then the estimator will not fuse range measurements to estimate its height. This only applies when conditional range aid mode is activated (EKF2_RNG_CTRL = 1).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 2        |           | 1.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 2 |  | 1.0 | m/s
 
 ### EKF2_RNG_CTRL (`INT32`) {#EKF2_RNG_CTRL}
 
@@ -21656,9 +21950,9 @@ WARNING: Range finder measurements are less reliable and can experience unexpect
 
 Range finder measurement delay relative to IMU measurements.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 300      |           | 5       | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 300 |  | 5 | ms
 
 ### EKF2_RNG_FOG (`FLOAT`) {#EKF2_RNG_FOG}
 
@@ -21666,9 +21960,9 @@ Maximum distance at which the range finder could detect fog (m).
 
 Limit for fog detection. If the range finder measures a distance greater than this value, the measurement is considered to not be blocked by fog or rain. If there's a jump from larger than RNG_FOG to smaller than EKF2_RNG_FOG, the measurement may gets rejected. 0 - disabled
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 20.0     |           | 3.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 20.0 |  | 3.0 | m
 
 ### EKF2_RNG_GATE (`FLOAT`) {#EKF2_RNG_GATE}
 
@@ -21676,9 +21970,9 @@ Gate size for range finder fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 5.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 5.0 | SD
 
 ### EKF2_RNG_K_GATE (`FLOAT`) {#EKF2_RNG_K_GATE}
 
@@ -21686,25 +21980,25 @@ Gate size used for range finder kinematic consistency check.
 
 To be used, the time derivative of the distance sensor measurements projected on the vertical axis needs to be statistically consistent with the estimated vertical velocity of the drone. Decrease this value to make the filter more robust against range finder faulty data (stuck, reflections, ...). Note: tune the range finder noise parameters (EKF2_RNG_NOISE and EKF2_RNG_SFE) before tuning this gate.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 5.0      |           | 1.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 5.0 |  | 1.0 | SD
 
 ### EKF2_RNG_NOISE (`FLOAT`) {#EKF2_RNG_NOISE}
 
 Measurement noise for range finder fusion.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     |          |           | 0.1     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 |  |  | 0.1 | m
 
 ### EKF2_RNG_PITCH (`FLOAT`) {#EKF2_RNG_PITCH}
 
 Range sensor pitch offset.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -0.75    | 0.75     |           | 0.0     | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -0.75 | 0.75 |  | 0.0 | rad
 
 ### EKF2_RNG_POS_X (`FLOAT`) {#EKF2_RNG_POS_X}
 
@@ -21712,9 +22006,9 @@ X position of range finder origin in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_RNG_POS_Y (`FLOAT`) {#EKF2_RNG_POS_Y}
 
@@ -21722,9 +22016,9 @@ Y position of range finder origin in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_RNG_POS_Z (`FLOAT`) {#EKF2_RNG_POS_Z}
 
@@ -21732,9 +22026,9 @@ Z position of range finder origin in body frame.
 
 Forward axis with origin relative to vehicle centre of gravity
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### EKF2_RNG_QLTY_T (`FLOAT`) {#EKF2_RNG_QLTY_T}
 
@@ -21742,9 +22036,9 @@ Minumum range validity period.
 
 Minimum duration during which the reported range finder signal quality needs to be non-zero in order to be declared valid (s)
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 5        |           | 1.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 5 |  | 1.0 | s
 
 ### EKF2_RNG_SFE (`FLOAT`) {#EKF2_RNG_SFE}
 
@@ -21752,9 +22046,9 @@ Range finder range dependent noise scaler.
 
 Specifies the increase in range finder noise with range.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 0.2      |           | 0.05    | m/m  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 0.2 |  | 0.05 | m/m
 
 ### EKF2_SEL_ERR_RED (`FLOAT`) {#EKF2_SEL_ERR_RED}
 
@@ -21772,9 +22066,9 @@ Selector acceleration threshold.
 
 EKF2 selector acceleration error threshold for comparing accelerometers. Acceleration vector differences larger than this will result in accumulated velocity error.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 1.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 1.0 | m/s^2
 
 ### EKF2_SEL_IMU_ANG (`FLOAT`) {#EKF2_SEL_IMU_ANG}
 
@@ -21782,9 +22076,9 @@ Selector angular threshold.
 
 EKF2 selector maximum accumulated angular error threshold for comparing gyros. Accumulated angular error larger than this will result in the sensor being declared faulty.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 15.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 15.0 | deg
 
 ### EKF2_SEL_IMU_RAT (`FLOAT`) {#EKF2_SEL_IMU_RAT}
 
@@ -21792,9 +22086,9 @@ Selector angular rate threshold.
 
 EKF2 selector angular rate error threshold for comparing gyros. Angular rate vector differences larger than this will result in accumulated angular error.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 7.0     | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 7.0 | deg/s
 
 ### EKF2_SEL_IMU_VEL (`FLOAT`) {#EKF2_SEL_IMU_VEL}
 
@@ -21802,9 +22096,9 @@ Selector angular threshold.
 
 EKF2 selector maximum accumulated velocity threshold for comparing accelerometers. Accumulated velocity error larger than this will result in the sensor being declared faulty.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 2.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 2.0 | m/s
 
 ### EKF2_SENS_EN (`INT32`) {#EKF2_SENS_EN}
 
@@ -21848,9 +22142,9 @@ Gate size for TAS fusion.
 
 Sets the number of standard deviations used by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 5.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 5.0 | SD
 
 ### EKF2_TAU_POS (`FLOAT`) {#EKF2_TAU_POS}
 
@@ -21858,41 +22152,41 @@ Output predictor position time constant.
 
 Controls how tightly the output track the EKF states
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 1.0      |           | 0.25    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 1.0 |  | 0.25 | s
 
 ### EKF2_TAU_VEL (`FLOAT`) {#EKF2_TAU_VEL}
 
 Time constant of the velocity output prediction and smoothing filter.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          | 1.0      |           | 0.25    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  | 1.0 |  | 0.25 | s
 
 ### EKF2_TERR_GRAD (`FLOAT`) {#EKF2_TERR_GRAD}
 
 Magnitude of terrain gradient.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      |          |           | 0.5     | m/m  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 |  |  | 0.5 | m/m
 
 ### EKF2_TERR_NOISE (`FLOAT`) {#EKF2_TERR_NOISE}
 
 Terrain altitude process noise.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      |          |           | 5.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 |  |  | 5.0 | m/s
 
 ### EKF2_VEL_LIM (`FLOAT`) {#EKF2_VEL_LIM}
 
 Velocity limit.
 
-| Reboot | minValue | maxValue  | increment | default | unit |
-| ------ | -------- | --------- | --------- | ------- | ---- |
-| &nbsp; |          | 299792458 |           | 100     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  | 299792458 |  | 100 | m/s
 
 ### EKF2_WIND_NSD (`FLOAT`) {#EKF2_WIND_NSD}
 
@@ -21900,9 +22194,9 @@ Process noise spectral density for wind velocity prediction.
 
 When unaided, the wind estimate uncertainty (1-sigma, in m/s) increases by this amount every second.
 
-| Reboot | minValue | maxValue | increment | default | unit           |
-| ------ | -------- | -------- | --------- | ------- | -------------- |
-| &nbsp; | 0.0      | 1.0      |           | 0.05    | m/s^2/sqrt(Hz) |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 |  | 0.05 | m/s^2/sqrt(Hz)
 
 ## ESC
 
@@ -21967,9 +22261,9 @@ Maximum manual pitch angle.
 
 Applies to both directions in all manual modes with attitude stabilization but without altitude control
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 90.0     | 0.5       | 30.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 90.0 | 0.5 | 30.0 | deg
 
 ### FW_MAN_R_MAX (`FLOAT`) {#FW_MAN_R_MAX}
 
@@ -21977,9 +22271,9 @@ Maximum manual roll angle.
 
 Applies to both directions in all manual modes with attitude stabilization
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 90.0     | 0.5       | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 90.0 | 0.5 | 45.0 | deg
 
 ### FW_MAN_YR_MAX (`FLOAT`) {#FW_MAN_YR_MAX}
 
@@ -22000,25 +22294,25 @@ An airframe specific offset of the pitch setpoint in degrees, the value is
 added to the pitch setpoint and should correspond to the pitch at
 typical cruise speed of the airframe.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     | 0.5       | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 | 0.5 | 0.0 | deg
 
 ### FW_P_RMAX_NEG (`FLOAT`) {#FW_P_RMAX_NEG}
 
 Maximum negative / down pitch rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 180      | 0.5       | 60.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 180 | 0.5 | 60.0 | deg/s
 
 ### FW_P_RMAX_POS (`FLOAT`) {#FW_P_RMAX_POS}
 
 Maximum positive / up pitch rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 180      | 0.5       | 60.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 180 | 0.5 | 60.0 | deg/s
 
 ### FW_P_TC (`FLOAT`) {#FW_P_TC}
 
@@ -22027,17 +22321,17 @@ Attitude pitch time constant.
 This defines the latency between a pitch step input and the achieved setpoint
 (inverse to a P gain). Smaller systems may require smaller values.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.2      | 1.0      | 0.05      | 0.4     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.2 | 1.0 | 0.05 | 0.4 | s
 
 ### FW_R_RMAX (`FLOAT`) {#FW_R_RMAX}
 
 Maximum roll rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 180      | 0.5       | 70.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 180 | 0.5 | 70.0 | deg/s
 
 ### FW_R_TC (`FLOAT`) {#FW_R_TC}
 
@@ -22046,17 +22340,17 @@ Attitude Roll Time Constant.
 This defines the latency between a roll step input and the achieved setpoint
 (inverse to a P gain). Smaller systems may require smaller values.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.2      | 1.0      | 0.05      | 0.4     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.2 | 1.0 | 0.05 | 0.4 | s
 
 ### FW_WR_FF (`FLOAT`) {#FW_WR_FF}
 
 Wheel steering rate feed forward.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10       | 0.05      | 0.2     | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.05 | 0.2 | %/rad/s
 
 ### FW_WR_I (`FLOAT`) {#FW_WR_I}
 
@@ -22065,9 +22359,9 @@ Wheel steering rate integrator gain.
 This gain defines how much control response will result out of a steady
 state error. It trims any constant error.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.1     | %/rad |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.1 | %/rad
 
 ### FW_WR_IMAX (`FLOAT`) {#FW_WR_IMAX}
 
@@ -22084,9 +22378,9 @@ Wheel steering rate proportional gain.
 This defines how much the wheel steering input will be commanded depending on the
 current body angular rate error.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.5     | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.5 | %/rad/s
 
 ### FW_W_EN (`INT32`) {#FW_W_EN}
 
@@ -22106,17 +22400,17 @@ Maximum wheel steering rate.
 This limits the maximum wheel steering rate the controller will output (in degrees per
 second).
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 90.0     | 0.5       | 30.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 90.0 | 0.5 | 30.0 | deg/s
 
 ### FW_Y_RMAX (`FLOAT`) {#FW_Y_RMAX}
 
 Maximum yaw rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 180      | 0.5       | 50.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 180 | 0.5 | 50.0 | deg/s
 
 ## FW Auto Landing
 
@@ -22127,9 +22421,9 @@ Flaps setting during landing.
 Sets a fraction of full flaps during landing.
 Also applies to flaperons if enabled in the mixer/allocation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 1.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 1.0 | norm
 
 ### FW_LND_ABORT (`INT32`) {#FW_LND_ABORT}
 
@@ -22173,9 +22467,9 @@ Maximum landing slope angle.
 Typically the desired landing slope angle when landing configuration (flaps, airspeed) is enabled.
 Set this value within the vehicle's performance limits.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 45.0     | 0.5       | 5.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 45.0 | 0.5 | 5.0 | deg
 
 ### FW_LND_EARLYCFG (`INT32`) {#FW_LND_EARLYCFG}
 
@@ -22193,11 +22487,11 @@ Otherwise is enabled only in the final approach.
 
 Landing flare altitude (relative to landing altitude).
 
-NOTE: max(FW_LND_FLALT, FW_LND_FL_TIME \* |z-velocity|) is taken as the flare altitude
+NOTE: max(FW_LND_FLALT, FW_LND_FL_TIME * |z-velocity|) is taken as the flare altitude
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      |          | 0.5       | 0.5     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 |  | 0.5 | 0.5 | m
 
 ### FW_LND_FL_PMAX (`FLOAT`) {#FW_LND_FL_PMAX}
 
@@ -22205,9 +22499,9 @@ Flare, maximum pitch.
 
 Maximum pitch during landing flare.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 45.0     | 0.5       | 15.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 45.0 | 0.5 | 15.0 | deg
 
 ### FW_LND_FL_PMIN (`FLOAT`) {#FW_LND_FL_PMIN}
 
@@ -22215,9 +22509,9 @@ Flare, minimum pitch.
 
 Minimum pitch during landing flare.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -5       | 15.0     | 0.5       | 2.5     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -5 | 15.0 | 0.5 | 2.5 | deg
 
 ### FW_LND_FL_SINK (`FLOAT`) {#FW_LND_FL_SINK}
 
@@ -22225,9 +22519,9 @@ Landing flare sink rate.
 
 TECS will attempt to control the aircraft to this sink rate via pitch angle (throttle killed during flare)
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 2        | 0.1       | 0.25    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 2 | 0.1 | 0.25 | m/s
 
 ### FW_LND_FL_TIME (`FLOAT`) {#FW_LND_FL_TIME}
 
@@ -22238,9 +22532,9 @@ to trigger the flare.
 
 NOTE: max(FW_LND_FLALT, FW_LND_FL_TIME \* descent rate) is taken as the flare altitude
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 5.0      | 0.1       | 1.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 5.0 | 0.1 | 1.0 | s
 
 ### FW_LND_NUDGE (`INT32`) {#FW_LND_NUDGE}
 
@@ -22267,9 +22561,9 @@ relative to the vehicle heading (stick deflection to the right = land point move
 
 Maximum lateral position offset for the touchdown point.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 10.0     | 1         | 3.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10.0 | 1 | 3.0 | m
 
 ### FW_LND_TD_TIME (`FLOAT`) {#FW_LND_TD_TIME}
 
@@ -22283,9 +22577,9 @@ Set to -1.0 to disable touchdown clamping. E.g. it may not be desirable to clamp
 
 The touchdown time will be constrained to be greater than or equal to the flare time (FW_LND_FL_TIME).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1.0     | 5.0      | 0.1       | -1.0    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1.0 | 5.0 | 0.1 | -1.0 | s
 
 ### FW_LND_THRTC_SC (`FLOAT`) {#FW_LND_THRTC_SC}
 
@@ -22335,9 +22629,9 @@ Flaps setting during take-off.
 Sets a fraction of full flaps during take-off.
 Also applies to flaperons if enabled in the mixer/allocation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 0.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 0.0 | norm
 
 ### FW_LAUN_AC_T (`FLOAT`) {#FW_LAUN_AC_T}
 
@@ -22345,9 +22639,9 @@ Trigger time.
 
 Launch is detected when the norm of body acceleration is above FW_LAUN_AC_THLD for FW_LAUN_AC_T seconds.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 5.0      | 0.05      | 0.05    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 5.0 | 0.05 | 0.05 | s
 
 ### FW_LAUN_AC_THLD (`FLOAT`) {#FW_LAUN_AC_THLD}
 
@@ -22355,9 +22649,9 @@ Trigger acceleration threshold.
 
 Launch is detected when the norm of body acceleration is above FW_LAUN_AC_THLD for FW_LAUN_AC_T seconds.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0        |          | 0.5       | 30.0    | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  | 0.5 | 30.0 | m/s^2
 
 ### FW_LAUN_CS_LK_DY (`FLOAT`) {#FW_LAUN_CS_LK_DY}
 
@@ -22388,9 +22682,9 @@ Motor delay.
 
 Start the motor(s) this amount of seconds after launch is detected.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 10.0     | 0.5       | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10.0 | 0.5 | 0.0 | s
 
 ### FW_TKO_AIRSPD (`FLOAT`) {#FW_TKO_AIRSPD}
 
@@ -22400,17 +22694,17 @@ The calibrated airspeed setpoint during the takeoff climbout.
 
 If set <= 0, FW_AIRSPD_MIN will be set by default.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1.0     |          | 0.1       | -1.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1.0 |  | 0.1 | -1.0 | m/s
 
 ### FW_TKO_PITCH_MIN (`FLOAT`) {#FW_TKO_PITCH_MIN}
 
 Minimum pitch during takeoff.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -5.0     | 80.0     | 0.5       | 10.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -5.0 | 80.0 | 0.5 | 10.0 | deg
 
 ## FW General
 
@@ -22422,9 +22716,9 @@ The time the system should do open loop loiter and wait for GPS recovery
 before it starts descending. Set to 0 to disable. Roll angle is set to FW_GPSF_R.
 Does only apply for fixed-wing vehicles or VTOLs with NAV_FORCE_VT set to 0.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          |           | 30      | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  |  | 30 | s
 
 ### FW_GPSF_R (`FLOAT`) {#FW_GPSF_R}
 
@@ -22432,9 +22726,9 @@ GPS failure fixed roll angle.
 
 Roll angle in GPS failure loiter mode.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 60.0     | 0.5       | 15.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 60.0 | 0.5 | 15.0 | deg
 
 ### FW_POS_STK_CONF (`INT32`) {#FW_POS_STK_CONF}
 
@@ -22457,9 +22751,9 @@ Maximum pitch angle setpoint.
 
 Applies in any altitude controlled flight mode.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 80.0     | 0.5       | 30.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 80.0 | 0.5 | 30.0 | deg
 
 ### FW_P_LIM_MIN (`FLOAT`) {#FW_P_LIM_MIN}
 
@@ -22467,9 +22761,9 @@ Minimum pitch angle setpoint.
 
 Applies in any altitude controlled flight mode.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -60.0    | 0.0      | 0.5       | -30.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -60.0 | 0.0 | 0.5 | -30.0 | deg
 
 ### FW_R_LIM (`FLOAT`) {#FW_R_LIM}
 
@@ -22477,9 +22771,9 @@ Maximum roll angle setpoint.
 
 Applies in any altitude controlled flight mode.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 35.0     | 75.0     | 0.5       | 50.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 35.0 | 75.0 | 0.5 | 50.0 | deg
 
 ### FW_THR_IDLE (`FLOAT`) {#FW_THR_IDLE}
 
@@ -22487,9 +22781,9 @@ Idle throttle.
 
 This is the minimum throttle while on the ground ("landed") in auto modes.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 0.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 0.0 | norm
 
 ### FW_THR_MAX (`FLOAT`) {#FW_THR_MAX}
 
@@ -22498,9 +22792,9 @@ Throttle limit max.
 Applies in any altitude controlled flight mode.
 Should be set accordingly to achieve FW_T_CLMB_MAX.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 1.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 1.0 | norm
 
 ### FW_THR_MIN (`FLOAT`) {#FW_THR_MIN}
 
@@ -22510,9 +22804,9 @@ Applies in any altitude controlled flight mode.
 Usually set to 0 but can be increased to prevent the motor from stopping when
 descending, which can increase achievable descent rates.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 0.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 0.0 | norm
 
 ### FW_T_CLMB_R_SP (`FLOAT`) {#FW_T_CLMB_R_SP}
 
@@ -22521,9 +22815,9 @@ Default target climbrate.
 In auto modes: default climb rate output by controller to achieve altitude setpoints.
 In manual modes: maximum climb rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      |          | 0.01      | 3.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 |  | 0.01 | 3.0 | m/s
 
 ### FW_T_SINK_R_SP (`FLOAT`) {#FW_T_SINK_R_SP}
 
@@ -22532,9 +22826,9 @@ Default target sinkrate.
 In auto modes: default sink rate output by controller to achieve altitude setpoints.
 In manual modes: maximum sink rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      |          | 0.01      | 2.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 |  | 0.01 | 2.0 | m/s
 
 ### FW_T_SPDWEIGHT (`FLOAT`) {#FW_T_SPDWEIGHT}
 
@@ -22556,9 +22850,9 @@ Height (AGL) of the wings when the aircraft is on the ground.
 This is used to constrain a minimum altitude below which we keep wings level to avoid wing tip strike. It's safer
 to give a slight margin here (> 0m)
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      |          | 1         | 0.5     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 |  | 1 | 0.5 | m
 
 ### FW_WING_SPAN (`FLOAT`) {#FW_WING_SPAN}
 
@@ -22566,9 +22860,9 @@ The aircraft's wing span (length from tip to tip).
 
 This is used for limiting the roll setpoint near the ground. (if multiple wings, take the longest span)
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      |          | 0.1       | 3.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 |  | 0.1 | 3.0 | m
 
 ## FW Lateral Control
 
@@ -22579,9 +22873,9 @@ Path navigation roll slew rate limit.
 Maximum change in roll angle setpoint per second.
 Applied in all Auto modes, plus manual Position & Altitude modes.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0        |          | 1         | 90.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  | 1 | 90.0 | deg/s
 
 ## FW Longitudinal Control
 
@@ -22592,9 +22886,9 @@ Minimum groundspeed.
 The controller will increase the commanded airspeed to maintain
 this minimum groundspeed to the next waypoint.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 40       | 0.5       | 5.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 40 | 0.5 | 5.0 | m/s
 
 ### FW_THR_SLEW_MAX (`FLOAT`) {#FW_THR_SLEW_MAX}
 
@@ -22676,9 +22970,9 @@ Specific total energy balance rate feedforward gain.
 
 Maximum descent rate.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 15.0     | 0.5       | 5.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 15.0 | 0.5 | 5.0 | m/s
 
 ### FW_T_SPD_DEV_STD (`FLOAT`) {#FW_T_SPD_DEV_STD}
 
@@ -22686,9 +22980,9 @@ Airspeed rate measurement standard deviation.
 
 For the airspeed filter in TECS.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.01     | 10.0     | 0.1       | 0.2     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 10.0 | 0.1 | 0.2 | m/s^2
 
 ### FW_T_SPD_PRC_STD (`FLOAT`) {#FW_T_SPD_PRC_STD}
 
@@ -22697,9 +22991,9 @@ Process noise standard deviation for the airspeed rate.
 This is defining the noise in the airspeed rate for the constant airspeed rate model
 of the TECS airspeed filter.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.01     | 10.0     | 0.1       | 0.2     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 10.0 | 0.1 | 0.2 | m/s^2
 
 ### FW_T_SPD_STD (`FLOAT`) {#FW_T_SPD_STD}
 
@@ -22707,9 +23001,9 @@ Airspeed measurement standard deviation.
 
 For the airspeed filter in TECS.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 10.0     | 0.1       | 0.07    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 10.0 | 0.1 | 0.07 | m/s
 
 ### FW_T_STE_R_TC (`FLOAT`) {#FW_T_STE_R_TC}
 
@@ -22773,9 +23067,9 @@ This is the maximum vertical acceleration
 either up or down that the controller will use to correct speed
 or height errors.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 1.0      | 10.0     | 0.5       | 7.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 10.0 | 0.5 | 7.0 | m/s^2
 
 ### FW_WIND_ARSP_SC (`FLOAT`) {#FW_WIND_ARSP_SC}
 
@@ -22818,9 +23112,9 @@ NPFG period.
 
 Period of NPFG control law.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 100.0    | 0.1       | 10.0    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 100.0 | 0.1 | 10.0 | s
 
 ### NPFG_PERIOD_SF (`FLOAT`) {#NPFG_PERIOD_SF}
 
@@ -22883,9 +23177,9 @@ Maximum Airspeed (CAS).
 
 The maximal airspeed (calibrated airspeed) the user is able to command.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      |          | 0.5       | 20.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 |  | 0.5 | 20.0 | m/s
 
 ### FW_AIRSPD_MIN (`FLOAT`) {#FW_AIRSPD_MIN}
 
@@ -22899,9 +23193,9 @@ with some margin between the stall speed and minimum airspeed.
 This value corresponds to the desired minimum speed with the default load factor (level flight, default weight),
 and is automatically adpated to the current load factor (calculated from roll setpoint and WEIGHT_GROSS/WEIGHT_BASE).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      |          | 0.5       | 10.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 |  | 0.5 | 10.0 | m/s
 
 ### FW_AIRSPD_STALL (`FLOAT`) {#FW_AIRSPD_STALL}
 
@@ -22911,9 +23205,9 @@ The stall airspeed (calibrated airspeed) of the vehicle.
 It is used for airspeed sensor failure detection and for the control
 surface scaling airspeed limits.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      |          | 0.5       | 7.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 |  | 0.5 | 7.0 | m/s
 
 ### FW_AIRSPD_TRIM (`FLOAT`) {#FW_AIRSPD_TRIM}
 
@@ -22923,9 +23217,9 @@ The trim CAS (calibrated airspeed) of the vehicle. If an airspeed controller is 
 this is the default airspeed setpoint that the controller will try to achieve.
 This value corresponds to the trim airspeed with the default load factor (level flight, default weight).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      |          | 0.5       | 15.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 |  | 0.5 | 15.0 | m/s
 
 ### FW_SERVICE_CEIL (`FLOAT`) {#FW_SERVICE_CEIL}
 
@@ -22935,9 +23229,9 @@ Altitude in standard atmosphere at which the vehicle in normal configuration (WE
 0.5m/s at maximum throttle (FW_THR_MAX). Used to compensate for air density in FW_T_CLMB_MAX.
 Set negative to disable.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1.0     |          | 1.0       | -1.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1.0 |  | 1.0 | -1.0 | m
 
 ### FW_THR_ASPD_MAX (`FLOAT`) {#FW_THR_ASPD_MAX}
 
@@ -22969,9 +23263,9 @@ Trim throttle.
 
 Required throttle (at sea level, standard atmosphere) for level flight at FW_AIRSPD_TRIM
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 0.6     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 0.6 | norm
 
 ### FW_T_CLMB_MAX (`FLOAT`) {#FW_T_CLMB_MAX}
 
@@ -22982,9 +23276,9 @@ the throttle set to FW_THR_MAX and the airspeed set to the
 trim value. For electric aircraft make sure this number can be
 achieved towards the end of flight when the battery voltage has reduced.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          | 0.5       | 5.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  | 0.5 | 5.0 | m/s
 
 ### FW_T_SINK_MIN (`FLOAT`) {#FW_T_SINK_MIN}
 
@@ -22994,9 +23288,9 @@ This is the minimum calibrated sink rate of the aircraft with the throttle
 set to THR_MIN and flown at the same airspeed as used
 to measure FW_T_CLMB_MAX.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          | 0.5       | 2.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  | 0.5 | 2.0 | m/s
 
 ### WEIGHT_BASE (`FLOAT`) {#WEIGHT_BASE}
 
@@ -23005,9 +23299,9 @@ Vehicle base weight.
 This is the weight of the vehicle at which it's performance limits were derived. A zero or negative value
 disables trim throttle and minimum airspeed compensation based on weight.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.5       | -1.0    | kg   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.5 | -1.0 | kg
 
 ### WEIGHT_GROSS (`FLOAT`) {#WEIGHT_GROSS}
 
@@ -23017,9 +23311,9 @@ This is the actual weight of the vehicle at any time. This value will differ fro
 or removed from the base weight. Examples are the addition of payloads or larger batteries. A zero or negative value
 disables trim throttle and minimum airspeed compensation based on weight.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.1       | -1.0    | kg   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.1 | -1.0 | kg
 
 ## FW Rate Control
 
@@ -23027,9 +23321,9 @@ disables trim throttle and minimum airspeed compensation based on weight.
 
 Acro body roll max rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 10       | 720      |           | 90      | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 10 | 720 |  | 90 | deg
 
 ### FW_ACRO_YAW_EN (`INT32`) {#FW_ACRO_YAW_EN}
 
@@ -23048,17 +23342,17 @@ natural turn coordination of the plane.
 
 Acro body pitch max rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 10       | 720      |           | 90      | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 10 | 720 |  | 90 | deg
 
 ### FW_ACRO_Z_MAX (`FLOAT`) {#FW_ACRO_Z_MAX}
 
 Acro body yaw max rate setpoint.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 10       | 720      |           | 45      | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 10 | 720 |  | 45 | deg
 
 ### FW_ARSP_SCALE_EN (`INT32`) {#FW_ARSP_SCALE_EN}
 
@@ -23191,9 +23485,9 @@ Manual pitch scale.
 Scale factor applied to the desired pitch actuator command in full manual mode. This parameter allows
 to adjust the throws of the control surfaces.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      |          | 0.01      | 1.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 |  | 0.01 | 1.0 | norm
 
 ### FW_MAN_R_SC (`FLOAT`) {#FW_MAN_R_SC}
 
@@ -23202,9 +23496,9 @@ Manual roll scale.
 Scale factor applied to the desired roll actuator command in full manual mode. This parameter allows
 to adjust the throws of the control surfaces.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 1.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 1.0 | norm
 
 ### FW_MAN_Y_SC (`FLOAT`) {#FW_MAN_Y_SC}
 
@@ -23213,9 +23507,9 @@ Manual yaw scale.
 Scale factor applied to the desired yaw actuator command in full manual mode. This parameter allows
 to adjust the throws of the control surfaces.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      |          | 0.01      | 1.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 |  | 0.01 | 1.0 | norm
 
 ### FW_PR_D (`FLOAT`) {#FW_PR_D}
 
@@ -23233,17 +23527,17 @@ Pitch rate feed forward.
 
 Direct feed forward from rate setpoint to control surface output
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10.0     | 0.05      | 0.5     | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10.0 | 0.05 | 0.5 | %/rad/s
 
 ### FW_PR_I (`FLOAT`) {#FW_PR_I}
 
 Pitch rate integrator gain.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.1     | %/rad |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.1 | %/rad
 
 ### FW_PR_IMAX (`FLOAT`) {#FW_PR_IMAX}
 
@@ -23257,9 +23551,9 @@ Pitch rate integrator limit.
 
 Pitch rate proportional gain.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.08    | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.08 | %/rad/s
 
 ### FW_RLL_TO_YAW_FF (`FLOAT`) {#FW_RLL_TO_YAW_FF}
 
@@ -23277,9 +23571,9 @@ This gain enables the use of a yaw actuator to counteract this effect.
 
 Roll rate derivative gain.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.0     | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.0 | %/rad/s
 
 ### FW_RR_FF (`FLOAT`) {#FW_RR_FF}
 
@@ -23287,17 +23581,17 @@ Roll rate feed forward.
 
 Direct feed forward from rate setpoint to control surface output.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10.0     | 0.05      | 0.5     | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10.0 | 0.05 | 0.5 | %/rad/s
 
 ### FW_RR_I (`FLOAT`) {#FW_RR_I}
 
 Roll rate integrator gain.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 10       | 0.01      | 0.1     | %/rad |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.01 | 0.1 | %/rad
 
 ### FW_RR_IMAX (`FLOAT`) {#FW_RR_IMAX}
 
@@ -23311,9 +23605,9 @@ Roll integrator limit.
 
 Roll rate proportional gain.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.05    | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.05 | %/rad/s
 
 ### FW_SPOILERS_MAN (`INT32`) {#FW_SPOILERS_MAN}
 
@@ -23340,7 +23634,6 @@ Chose source for manual setting of spoilers in manual flight modes.
 Use airspeed for control.
 
 If set to 1, the airspeed measurement data, if valid, is used in the following controllers:
-
 - Rate controller: output scaling
 - Attitude controller: coordinated turn controller
 - Position controller: airspeed setpoint tracking, takeoff logic
@@ -23354,9 +23647,9 @@ If set to 1, the airspeed measurement data, if valid, is used in the following c
 
 Yaw rate derivative gain.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.0     | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.0 | %/rad/s
 
 ### FW_YR_FF (`FLOAT`) {#FW_YR_FF}
 
@@ -23364,17 +23657,17 @@ Yaw rate feed forward.
 
 Direct feed forward from rate setpoint to control surface output
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10.0     | 0.05      | 0.3     | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10.0 | 0.05 | 0.3 | %/rad/s
 
 ### FW_YR_I (`FLOAT`) {#FW_YR_I}
 
 Yaw rate integrator gain.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 10       | 0.5       | 0.1     | %/rad |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.5 | 0.1 | %/rad
 
 ### FW_YR_IMAX (`FLOAT`) {#FW_YR_IMAX}
 
@@ -23388,9 +23681,9 @@ Yaw rate integrator limit.
 
 Yaw rate proportional gain.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.0      | 10       | 0.005     | 0.05    | %/rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.005 | 0.05 | %/rad/s
 
 ## Failure Detector
 
@@ -23435,9 +23728,9 @@ The PWM threshold from external automatic trigger system for engaging failsafe
 
 External ATS is required by ASTM F3322-18.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 1900    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 1900 | us
 
 ### FD_FAIL_P (`INT32`) {#FD_FAIL_P}
 
@@ -23451,9 +23744,9 @@ which disarms motors but does not set outputs to failsafe values.
 
 Setting this parameter to 0 disables the check
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 180      |           | 60      | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 180 |  | 60 | deg
 
 ### FD_FAIL_P_TTRI (`FLOAT`) {#FD_FAIL_P_TTRI}
 
@@ -23461,9 +23754,9 @@ Pitch failure trigger time.
 
 Seconds (decimal) that pitch has to exceed FD_FAIL_P before being considered as a failure.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.02     | 5        |           | 0.3     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.02 | 5 |  | 0.3 | s
 
 ### FD_FAIL_R (`INT32`) {#FD_FAIL_R}
 
@@ -23477,9 +23770,9 @@ which disarms motors but does not set outputs to failsafe values.
 
 Setting this parameter to 0 disables the check
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 180      |           | 60      | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 180 |  | 60 | deg
 
 ### FD_FAIL_R_TTRI (`FLOAT`) {#FD_FAIL_R_TTRI}
 
@@ -23487,9 +23780,9 @@ Roll failure trigger time.
 
 Seconds (decimal) that roll has to exceed FD_FAIL_R before being considered as a failure.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.02     | 5        |           | 0.3     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.02 | 5 |  | 0.3 | s
 
 ### FD_IMB_PROP_THR (`INT32`) {#FD_IMB_PROP_THR}
 
@@ -23510,9 +23803,9 @@ Setting this value to 0 disables the feature.
 
 Maximum radius of orbit.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 10000.0  | 0.5       | 1000.0  | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 10000.0 | 0.5 | 1000.0 | m
 
 ### MC_ORBIT_YAW_MOD (`INT32`) {#MC_ORBIT_YAW_MOD}
 
@@ -23557,9 +23850,9 @@ Distance to follow target from.
 
 The distance in meters to follow the target at
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      |          |           | 8.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 |  |  | 8.0 | m
 
 ### FLW_TGT_FA (`FLOAT`) {#FLW_TGT_FA}
 
@@ -23582,9 +23875,9 @@ Follow target height.
 
 Following height above the target
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 8.0      |          |           | 8.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 8.0 |  |  | 8.0 | m
 
 ### FLW_TGT_MAX_VEL (`FLOAT`) {#FLW_TGT_MAX_VEL}
 
@@ -23823,9 +24116,9 @@ Select a baudrate for the F9P's UART2 port.
 In GPS_UBX_MODE 1, 2, and 3, the F9P's UART2 port is configured to send/receive RTCM corrections.
 Set this to 57600 if you want to attach a telemetry radio on UART2.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        |          |           | 230400  | B/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 |  |  | 230400 | B/s
 
 ### GPS_UBX_CFG_INTF (`INT32`) {#GPS_UBX_CFG_INTF}
 
@@ -24038,9 +24331,9 @@ Max horizontal distance from Home.
 Maximum horizontal distance in meters the vehicle can be from Home before triggering a geofence action.
 Disabled if 0.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10000    | 1         | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10000 | 1 | 0.0 | m
 
 ### GF_MAX_VER_DIST (`FLOAT`) {#GF_MAX_VER_DIST}
 
@@ -24049,9 +24342,9 @@ Max vertical distance from Home.
 Maximum vertical distance in meters the vehicle can be from Home before triggering a geofence action.
 Disabled if 0.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10000    | 1         | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10000 | 1 | 0.0 | m
 
 ### GF_PREDICT (`INT32`) {#GF_PREDICT}
 
@@ -24372,9 +24665,9 @@ Used to linearize mechanical output of swashplate servos to avoid axis coupling 
 This requires a symmetric setup where the servo horn is exactly centered with a 0 command.
 Setting to zero disables feature.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 75       | 0.1       | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 75 | 0.1 | 0.0 | deg
 
 ### CA_METHOD (`INT32`) {#CA_METHOD}
 
@@ -24402,9 +24695,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R10_SLEW (`FLOAT`) {#CA_R10_SLEW}
 
@@ -24415,9 +24708,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R11_SLEW (`FLOAT`) {#CA_R11_SLEW}
 
@@ -24428,9 +24721,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R1_SLEW (`FLOAT`) {#CA_R1_SLEW}
 
@@ -24441,9 +24734,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R2_SLEW (`FLOAT`) {#CA_R2_SLEW}
 
@@ -24454,9 +24747,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R3_SLEW (`FLOAT`) {#CA_R3_SLEW}
 
@@ -24467,9 +24760,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R4_SLEW (`FLOAT`) {#CA_R4_SLEW}
 
@@ -24480,9 +24773,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R5_SLEW (`FLOAT`) {#CA_R5_SLEW}
 
@@ -24493,9 +24786,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R6_SLEW (`FLOAT`) {#CA_R6_SLEW}
 
@@ -24506,9 +24799,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R7_SLEW (`FLOAT`) {#CA_R7_SLEW}
 
@@ -24519,9 +24812,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R8_SLEW (`FLOAT`) {#CA_R8_SLEW}
 
@@ -24532,9 +24825,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_R9_SLEW (`FLOAT`) {#CA_R9_SLEW}
 
@@ -24545,9 +24838,9 @@ to traverse its full range (normally [0, 1], or if reversible [-1, 1]).
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.01      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.01 | 0.0 | s
 
 ### CA_ROTOR0_AX (`FLOAT`) {#CA_ROTOR0_AX}
 
@@ -24583,7 +24876,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 0.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -24608,25 +24901,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 0 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR0_PY (`FLOAT`) {#CA_ROTOR0_PY}
 
 Position of rotor 0 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR0_PZ (`FLOAT`) {#CA_ROTOR0_PZ}
 
 Position of rotor 0 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR0_TILT (`INT32`) {#CA_ROTOR0_TILT}
 
@@ -24680,7 +24973,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 10.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -24705,25 +24998,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 10 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR10_PY (`FLOAT`) {#CA_ROTOR10_PY}
 
 Position of rotor 10 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR10_PZ (`FLOAT`) {#CA_ROTOR10_PZ}
 
 Position of rotor 10 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR10_TILT (`INT32`) {#CA_ROTOR10_TILT}
 
@@ -24777,7 +25070,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 11.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -24802,25 +25095,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 11 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR11_PY (`FLOAT`) {#CA_ROTOR11_PY}
 
 Position of rotor 11 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR11_PZ (`FLOAT`) {#CA_ROTOR11_PZ}
 
 Position of rotor 11 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR11_TILT (`INT32`) {#CA_ROTOR11_TILT}
 
@@ -24874,7 +25167,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 1.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -24899,25 +25192,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 1 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR1_PY (`FLOAT`) {#CA_ROTOR1_PY}
 
 Position of rotor 1 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR1_PZ (`FLOAT`) {#CA_ROTOR1_PZ}
 
 Position of rotor 1 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR1_TILT (`INT32`) {#CA_ROTOR1_TILT}
 
@@ -24971,7 +25264,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 2.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -24996,25 +25289,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 2 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR2_PY (`FLOAT`) {#CA_ROTOR2_PY}
 
 Position of rotor 2 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR2_PZ (`FLOAT`) {#CA_ROTOR2_PZ}
 
 Position of rotor 2 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR2_TILT (`INT32`) {#CA_ROTOR2_TILT}
 
@@ -25068,7 +25361,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 3.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -25093,25 +25386,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 3 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR3_PY (`FLOAT`) {#CA_ROTOR3_PY}
 
 Position of rotor 3 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR3_PZ (`FLOAT`) {#CA_ROTOR3_PZ}
 
 Position of rotor 3 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR3_TILT (`INT32`) {#CA_ROTOR3_TILT}
 
@@ -25165,7 +25458,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 4.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -25190,25 +25483,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 4 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR4_PY (`FLOAT`) {#CA_ROTOR4_PY}
 
 Position of rotor 4 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR4_PZ (`FLOAT`) {#CA_ROTOR4_PZ}
 
 Position of rotor 4 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR4_TILT (`INT32`) {#CA_ROTOR4_TILT}
 
@@ -25262,7 +25555,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 5.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -25287,25 +25580,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 5 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR5_PY (`FLOAT`) {#CA_ROTOR5_PY}
 
 Position of rotor 5 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR5_PZ (`FLOAT`) {#CA_ROTOR5_PZ}
 
 Position of rotor 5 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR5_TILT (`INT32`) {#CA_ROTOR5_TILT}
 
@@ -25359,7 +25652,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 6.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -25384,25 +25677,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 6 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR6_PY (`FLOAT`) {#CA_ROTOR6_PY}
 
 Position of rotor 6 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR6_PZ (`FLOAT`) {#CA_ROTOR6_PZ}
 
 Position of rotor 6 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR6_TILT (`INT32`) {#CA_ROTOR6_TILT}
 
@@ -25456,7 +25749,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 7.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -25481,25 +25774,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 7 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR7_PY (`FLOAT`) {#CA_ROTOR7_PY}
 
 Position of rotor 7 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR7_PZ (`FLOAT`) {#CA_ROTOR7_PZ}
 
 Position of rotor 7 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR7_TILT (`INT32`) {#CA_ROTOR7_TILT}
 
@@ -25553,7 +25846,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 8.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -25578,25 +25871,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 8 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR8_PY (`FLOAT`) {#CA_ROTOR8_PY}
 
 Position of rotor 8 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR8_PZ (`FLOAT`) {#CA_ROTOR8_PZ}
 
 Position of rotor 8 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR8_TILT (`INT32`) {#CA_ROTOR8_TILT}
 
@@ -25650,7 +25943,7 @@ Only the direction is considered (the vector is normalized).
 
 Thrust coefficient of rotor 9.
 
-The thrust coefficient if defined as Thrust = CT \* u^2,
+The thrust coefficient if defined as Thrust = CT * u^2,
 where u (with value between actuator minimum and maximum)
 is the output signal sent to the motor controller.
 
@@ -25675,25 +25968,25 @@ Use a negative value for a rotor with CW rotation.
 
 Position of rotor 9 along X body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR9_PY (`FLOAT`) {#CA_ROTOR9_PY}
 
 Position of rotor 9 along Y body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR9_PZ (`FLOAT`) {#CA_ROTOR9_PZ}
 
 Position of rotor 9 along Z body axis relative to center of gravity.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -100     | 100      | 0.1       | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -100 | 100 | 0.1 | 0.0 | m
 
 ### CA_ROTOR9_TILT (`INT32`) {#CA_ROTOR9_TILT}
 
@@ -25768,9 +26061,9 @@ Angle for swash plate servo 0.
 
 The angle is measured clockwise (as seen from top), with 0 pointing forwards (X axis).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 360      | 10        | 0       | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 360 | 10 | 0 | deg
 
 ### CA_SP0_ANG1 (`FLOAT`) {#CA_SP0_ANG1}
 
@@ -25778,9 +26071,9 @@ Angle for swash plate servo 1.
 
 The angle is measured clockwise (as seen from top), with 0 pointing forwards (X axis).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 360      | 10        | 140     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 360 | 10 | 140 | deg
 
 ### CA_SP0_ANG2 (`FLOAT`) {#CA_SP0_ANG2}
 
@@ -25788,9 +26081,9 @@ Angle for swash plate servo 2.
 
 The angle is measured clockwise (as seen from top), with 0 pointing forwards (X axis).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 360      | 10        | 220     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 360 | 10 | 220 | deg
 
 ### CA_SP0_ANG3 (`FLOAT`) {#CA_SP0_ANG3}
 
@@ -25798,9 +26091,9 @@ Angle for swash plate servo 3.
 
 The angle is measured clockwise (as seen from top), with 0 pointing forwards (X axis).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 360      | 10        | 0       | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 360 | 10 | 0 | deg
 
 ### CA_SP0_ARM_L0 (`FLOAT`) {#CA_SP0_ARM_L0}
 
@@ -25865,9 +26158,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV1_SLEW (`FLOAT`) {#CA_SV1_SLEW}
 
@@ -25878,9 +26171,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV2_SLEW (`FLOAT`) {#CA_SV2_SLEW}
 
@@ -25891,9 +26184,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV3_SLEW (`FLOAT`) {#CA_SV3_SLEW}
 
@@ -25904,9 +26197,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV4_SLEW (`FLOAT`) {#CA_SV4_SLEW}
 
@@ -25917,9 +26210,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV5_SLEW (`FLOAT`) {#CA_SV5_SLEW}
 
@@ -25930,9 +26223,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV6_SLEW (`FLOAT`) {#CA_SV6_SLEW}
 
@@ -25943,9 +26236,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV7_SLEW (`FLOAT`) {#CA_SV7_SLEW}
 
@@ -25956,9 +26249,9 @@ to traverse its full range [-100%, 100%].
 
 Zero means that slew rate limiting is disabled.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.05      | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.05 | 0.0 | s
 
 ### CA_SV_CS0_FLAP (`FLOAT`) {#CA_SV_CS0_FLAP}
 
@@ -26676,9 +26969,9 @@ Tilt Servo 0 Tilt Angle at Maximum.
 Defines the tilt angle when the servo is at the maximum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 90.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 90.0 | deg
 
 ### CA_SV_TL0_MINA (`FLOAT`) {#CA_SV_TL0_MINA}
 
@@ -26687,9 +26980,9 @@ Tilt Servo 0 Tilt Angle at Minimum.
 Defines the tilt angle when the servo is at the minimum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 0.0 | deg
 
 ### CA_SV_TL0_TD (`INT32`) {#CA_SV_TL0_TD}
 
@@ -26732,9 +27025,9 @@ Tilt Servo 1 Tilt Angle at Maximum.
 Defines the tilt angle when the servo is at the maximum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 90.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 90.0 | deg
 
 ### CA_SV_TL1_MINA (`FLOAT`) {#CA_SV_TL1_MINA}
 
@@ -26743,9 +27036,9 @@ Tilt Servo 1 Tilt Angle at Minimum.
 Defines the tilt angle when the servo is at the minimum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 0.0 | deg
 
 ### CA_SV_TL1_TD (`INT32`) {#CA_SV_TL1_TD}
 
@@ -26788,9 +27081,9 @@ Tilt Servo 2 Tilt Angle at Maximum.
 Defines the tilt angle when the servo is at the maximum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 90.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 90.0 | deg
 
 ### CA_SV_TL2_MINA (`FLOAT`) {#CA_SV_TL2_MINA}
 
@@ -26799,9 +27092,9 @@ Tilt Servo 2 Tilt Angle at Minimum.
 Defines the tilt angle when the servo is at the minimum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 0.0 | deg
 
 ### CA_SV_TL2_TD (`INT32`) {#CA_SV_TL2_TD}
 
@@ -26844,9 +27137,9 @@ Tilt Servo 3 Tilt Angle at Maximum.
 Defines the tilt angle when the servo is at the maximum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 90.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 90.0 | deg
 
 ### CA_SV_TL3_MINA (`FLOAT`) {#CA_SV_TL3_MINA}
 
@@ -26855,9 +27148,9 @@ Tilt Servo 3 Tilt Angle at Minimum.
 Defines the tilt angle when the servo is at the minimum.
 An angle of zero means upwards.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 0.0 | deg
 
 ### CA_SV_TL3_TD (`INT32`) {#CA_SV_TL3_TD}
 
@@ -26897,176 +27190,176 @@ Total number of Tilt Servos.
 Servo 1 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MAXA2 (`FLOAT`) {#SIM_GZ_SV_MAXA2}
 
 Servo 2 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MAXA3 (`FLOAT`) {#SIM_GZ_SV_MAXA3}
 
 Servo 3 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MAXA4 (`FLOAT`) {#SIM_GZ_SV_MAXA4}
 
 Servo 4 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MAXA5 (`FLOAT`) {#SIM_GZ_SV_MAXA5}
 
 Servo 5 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MAXA6 (`FLOAT`) {#SIM_GZ_SV_MAXA6}
 
 Servo 6 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MAXA7 (`FLOAT`) {#SIM_GZ_SV_MAXA7}
 
 Servo 7 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MAXA8 (`FLOAT`) {#SIM_GZ_SV_MAXA8}
 
 Servo 8 Angle at Maximum.
 
 Defines the angle when the servo is at the maximum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MAXA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MAXA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | 45.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | 45.0 | deg
 
 ### SIM_GZ_SV_MINA1 (`FLOAT`) {#SIM_GZ_SV_MINA1}
 
 Servo 1 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ### SIM_GZ_SV_MINA2 (`FLOAT`) {#SIM_GZ_SV_MINA2}
 
 Servo 2 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ### SIM_GZ_SV_MINA3 (`FLOAT`) {#SIM_GZ_SV_MINA3}
 
 Servo 3 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ### SIM_GZ_SV_MINA4 (`FLOAT`) {#SIM_GZ_SV_MINA4}
 
 Servo 4 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ### SIM_GZ_SV_MINA5 (`FLOAT`) {#SIM_GZ_SV_MINA5}
 
 Servo 5 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ### SIM_GZ_SV_MINA6 (`FLOAT`) {#SIM_GZ_SV_MINA6}
 
 Servo 6 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ### SIM_GZ_SV_MINA7 (`FLOAT`) {#SIM_GZ_SV_MINA7}
 
 Servo 7 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ### SIM_GZ_SV_MINA8 (`FLOAT`) {#SIM_GZ_SV_MINA8}
 
 Servo 8 Angle at Minimum.
 
 Defines the angle when the servo is at the minimum.
-Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}\_MINA.
+Currently only supported in gz simulation and must be coherent with .sdf file and CA_SV_TL{n}_MINA.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180.0   | 180.0    |           | -45.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180.0 | 180.0 |  | -45.0 | deg
 
 ## Hover Thrust Estimator
 
@@ -27077,9 +27370,9 @@ Gate size for acceleration fusion.
 Sets the number of standard deviations used
 by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 10.0     |           | 3.0     | SD   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 10.0 |  | 3.0 | SD
 
 ### HTE_HT_ERR_INIT (`FLOAT`) {#HTE_HT_ERR_INIT}
 
@@ -27088,9 +27381,9 @@ by the innovation consistency test.
 Sets the number of standard deviations used
 by the innovation consistency test.
 
-| Reboot | minValue | maxValue | increment | default | unit              |
-| ------ | -------- | -------- | --------- | ------- | ----------------- |
-| &nbsp; | 0.0      | 1.0      |           | 0.1     | normalized_thrust |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 |  | 0.1 | normalized_thrust
 
 ### HTE_HT_NOISE (`FLOAT`) {#HTE_HT_NOISE}
 
@@ -27100,9 +27393,9 @@ Reduce to make the hover thrust estimate
 more stable, increase if the real hover thrust
 is expected to change quickly over time.
 
-| Reboot | minValue | maxValue | increment | default | unit                |
-| ------ | -------- | -------- | --------- | ------- | ------------------- |
-| &nbsp; | 0.0001   | 1.0      |           | 0.0036  | normalized_thrust/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0001 | 1.0 |  | 0.0036 | normalized_thrust/s
 
 ### HTE_THR_RANGE (`FLOAT`) {#HTE_THR_RANGE}
 
@@ -27114,9 +27407,9 @@ A value of 0.2 with MPC_THR_HOVER at 0.5 results in a range of [0.3, 0.7].
 Set to a large value if the vehicle operates in varying physical conditions that
 affect the required hover thrust strongly (e.g. differently sized payloads).
 
-| Reboot | minValue | maxValue | increment | default | unit              |
-| ------ | -------- | -------- | --------- | ------- | ----------------- |
-| &nbsp; | 0.01     | 0.4      |           | 0.2     | normalized_thrust |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 0.4 |  | 0.2 | normalized_thrust
 
 ### HTE_VXY_THR (`FLOAT`) {#HTE_VXY_THR}
 
@@ -27127,9 +27420,9 @@ to reduce the sensitivity of the estimator from biased measurement.
 
 Set to a low value on vehicles with large lifting surfaces.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 20.0     |           | 10.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 20.0 |  | 10.0 | m/s
 
 ### HTE_VZ_THR (`FLOAT`) {#HTE_VZ_THR}
 
@@ -27140,9 +27433,9 @@ to reduce the sensitivity of the estimator from biased measurement.
 
 Set to a low value on vehicles affected by air drag when climbing or descending.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 10.0     |           | 2.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 10.0 |  | 2.0 | m/s
 
 ## ICE
 
@@ -27150,9 +27443,9 @@ Set to a low value on vehicles affected by air drag when climbing or descending.
 
 Duration of choking during startup.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.1       | 5       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.1 | 5 | s
 
 ### ICE_EN (`INT32`) {#ICE_EN}
 
@@ -27168,17 +27461,17 @@ Cold-start delay after ignition before engaging starter.
 
 In case that the ignition takes a moment to be up and running, this parameter can be set to account for that.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.1       | 0       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.1 | 0 | s
 
 ### ICE_MIN_RUN_RPM (`FLOAT`) {#ICE_MIN_RUN_RPM}
 
 Minimum RPM for engine to be declared running.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10000    | 1         | 2000    | rpm  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10000 | 1 | 2000 | rpm
 
 ### ICE_ON_SOURCE (`INT32`) {#ICE_ON_SOURCE}
 
@@ -27230,9 +27523,9 @@ Duration of single starting attempt (excl. choking).
 
 Maximum expected time for startup before declaring timeout.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 10       | 0.1       | 5       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 10 | 0.1 | 5 | s
 
 ### ICE_STRT_THR (`FLOAT`) {#ICE_STRT_THR}
 
@@ -27240,9 +27533,9 @@ Throttle value for starting engine.
 
 During the choking and the starting phase, the throttle value is set to this value.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1        | 0.01      | 0.1     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 | 0.01 | 0.1 | norm
 
 ### ICE_THR_SLEW (`FLOAT`) {#ICE_THR_SLEW}
 
@@ -27250,9 +27543,9 @@ Throttle slew rate.
 
 Maximum rate of change of throttle value per second.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1        | 0.01      | 0.5     | 1/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 | 0.01 | 0.5 | 1/s
 
 ## Iridium SBD
 
@@ -27287,17 +27580,17 @@ Iridium SBD read interval.
 
 Satellite radio read interval. Only required to be nonzero if data is not sent using a ring call
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 5000     |           | 0       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 5000 |  | 0 | s
 
 ### ISBD_SBD_TIMEOUT (`INT32`) {#ISBD_SBD_TIMEOUT}
 
 Iridium SBD session timeout.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 300      |           | 60      | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 300 |  | 60 | s
 
 ### ISBD_STACK_TIME (`INT32`) {#ISBD_STACK_TIME}
 
@@ -27307,9 +27600,9 @@ Time the Iridium driver will wait for additional mavlink messages to combine the
 
 Value 0 turns the functionality off
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 500      |           | 0       | ms   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 500 |  | 0 | ms
 
 ## Land Detector
 
@@ -27330,9 +27623,9 @@ Fixed-wing land detector: max rotational speed.
 Maximum allowed norm of the angular velocity in the landed state.
 Only used if neither airspeed nor groundspeed can be used for landing detection.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.5     | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.5 | deg/s
 
 ### LNDFW_TRIG_TIME (`FLOAT`) {#LNDFW_TRIG_TIME}
 
@@ -27352,9 +27645,9 @@ Maximum horizontal velocity allowed in the landed state.
 A factor of 0.7 is applied in case of airspeed-less flying
 (either because no sensor is present or sensor data got invalid in flight).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      | 20       |           | 5.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 20 |  | 5.0 | m/s
 
 ### LNDFW_VEL_Z_MAX (`FLOAT`) {#LNDFW_VEL_Z_MAX}
 
@@ -27362,9 +27655,9 @@ Fixed-wing land detector: Max vertiacal velocity threshold.
 
 Maximum vertical velocity allowed in the landed state.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 20       |           | 1.0     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 20 |  | 1.0 | m/s
 
 ### LNDFW_XYACC_MAX (`FLOAT`) {#LNDFW_XYACC_MAX}
 
@@ -27372,9 +27665,9 @@ Fixed-wing land detector: Max horizontal acceleration.
 
 Maximum horizontal (x,y body axes) acceleration allowed in the landed state
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 2        | 30       |           | 8.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 2 | 30 |  | 8.0 | m/s^2
 
 ### LNDMC_ALT_GND (`FLOAT`) {#LNDMC_ALT_GND}
 
@@ -27393,9 +27686,9 @@ Multicopter max rotational speed.
 
 Maximum allowed norm of the angular velocity (roll, pitch) in the landed state.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 20.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 20.0 | deg/s
 
 ### LNDMC_XY_VEL_MAX (`FLOAT`) {#LNDMC_XY_VEL_MAX}
 
@@ -27403,9 +27696,9 @@ Multicopter max horizontal velocity.
 
 Maximum horizontal velocity allowed in the landed state
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 1.5     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 1.5 | m/s
 
 ### LNDMC_Z_VEL_MAX (`FLOAT`) {#LNDMC_Z_VEL_MAX}
 
@@ -27416,9 +27709,9 @@ Has to be set lower than the expected minimal speed for landing,
 which is either MPC_LAND_SPEED or MPC_LAND_CRWL.
 This is enforced by an automatic check.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          |           | 0.25    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  |  | 0.25 | m/s
 
 ### LND_FLIGHT_T_HI (`INT32`) {#LND_FLIGHT_T_HI}
 
@@ -27451,9 +27744,9 @@ Acceleration uncertainty.
 Variance of acceleration measurement used for landing target position prediction.
 Higher values results in tighter following of the measurements and more lenient outlier rejection
 
-| Reboot | minValue | maxValue | increment | default | unit      |
-| ------ | -------- | -------- | --------- | ------- | --------- |
-| &nbsp; | 0.01     |          |           | 10.0    | (m/s^2)^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 |  |  | 10.0 | (m/s^2)^2
 
 ### LTEST_MEAS_UNC (`FLOAT`) {#LTEST_MEAS_UNC}
 
@@ -27462,9 +27755,9 @@ Landing target measurement uncertainty.
 Variance of the landing target measurement from the driver.
 Higher values result in less aggressive following of the measurement and a smoother output as well as fewer rejected measurements.
 
-| Reboot | minValue | maxValue | increment | default | unit       |
-| ------ | -------- | -------- | --------- | ------- | ---------- |
-| &nbsp; |          |          |           | 0.005   | tan(rad)^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.005 | tan(rad)^2
 
 ### LTEST_MODE (`INT32`) {#LTEST_MODE}
 
@@ -27490,9 +27783,9 @@ Initial landing target position uncertainty.
 
 Initial variance of the relative landing target position in x and y direction
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.001    |          |           | 0.1     | m^2  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.001 |  |  | 0.1 | m^2
 
 ### LTEST_SCALE_X (`FLOAT`) {#LTEST_SCALE_X}
 
@@ -27518,25 +27811,25 @@ Landing target y measurements are scaled by this factor before being used
 
 X Position of IRLOCK in body frame (forward).
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  |  | 0.0 | m
 
 ### LTEST_SENS_POS_Y (`FLOAT`) {#LTEST_SENS_POS_Y}
 
 Y Position of IRLOCK in body frame (right).
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  |  | 0.0 | m
 
 ### LTEST_SENS_POS_Z (`FLOAT`) {#LTEST_SENS_POS_Z}
 
 Z Position of IRLOCK in body frame (downward).
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  |  | 0.0 | m
 
 ### LTEST_SENS_ROT (`INT32`) {#LTEST_SENS_ROT}
 
@@ -27565,9 +27858,9 @@ Initial landing target velocity uncertainty.
 
 Initial variance of the relative landing target velocity in x and y directions
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.001    |          |           | 0.1     | (m/s)^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.001 |  |  | 0.1 | (m/s)^2
 
 ## Local Position Estimator
 
@@ -27597,9 +27890,9 @@ Data sheet noise density = 150ug/sqrt(Hz) = 0.0015 m/s^2/sqrt(Hz)
 
 Barometric pressure altitude z standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 100      |           | 3.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 100 |  | 3.0 | m
 
 ### LPE_EN (`INT32`) {#LPE_EN}
 
@@ -27613,17 +27906,17 @@ Local position estimator enable (unsupported).
 
 Max EPH allowed for GPS initialization.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 5.0      |           | 3.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 5.0 |  | 3.0 | m
 
 ### LPE_EPV_MAX (`FLOAT`) {#LPE_EPV_MAX}
 
 Max EPV allowed for GPS initialization.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 5.0      |           | 5.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 5.0 |  | 5.0 | m
 
 ### LPE_FAKE_ORIGIN (`INT32`) {#LPE_FAKE_ORIGIN}
 
@@ -27641,17 +27934,17 @@ By initializing the estimator to the LPE_LAT/LON parameters when global informat
 
 Flow gyro high pass filter cut off frequency.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 2        |           | 0.001   | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2 |  | 0.001 | Hz
 
 ### LPE_FLW_OFF_Z (`FLOAT`) {#LPE_FLW_OFF_Z}
 
 Optical flow z offset from center.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 1        |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 1 |  | 0.0 | m
 
 ### LPE_FLW_QMIN (`INT32`) {#LPE_FLW_QMIN}
 
@@ -27665,25 +27958,25 @@ Optical flow minimum quality threshold.
 
 Optical flow rotation (roll/pitch) noise gain.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0.1      | 10.0     |           | 7.0     | m/s/rad |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 10.0 |  | 7.0 | m/s/rad
 
 ### LPE_FLW_RR (`FLOAT`) {#LPE_FLW_RR}
 
 Optical flow angular velocity noise gain.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 10.0     |           | 7.0     | m/rad |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10.0 |  | 7.0 | m/rad
 
 ### LPE_FLW_SCALE (`FLOAT`) {#LPE_FLW_SCALE}
 
 Optical flow scale.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 10.0     |           | 1.3     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 10.0 |  | 1.3 | m
 
 ### LPE_FUSION (`INT32`) {#LPE_FUSION}
 
@@ -27720,9 +28013,9 @@ default (145 - GPS, baro, land detector)
 
 GPS delay compensation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 0.4      |           | 0.29    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 0.4 |  | 0.29 | s
 
 ### LPE_GPS_VXY (`FLOAT`) {#LPE_GPS_VXY}
 
@@ -27730,57 +28023,57 @@ GPS xy velocity standard deviation.
 
 EPV used if greater than this value.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 2        |           | 0.25    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 2 |  | 0.25 | m/s
 
 ### LPE_GPS_VZ (`FLOAT`) {#LPE_GPS_VZ}
 
 GPS z velocity standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 2        |           | 0.25    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 2 |  | 0.25 | m/s
 
 ### LPE_GPS_XY (`FLOAT`) {#LPE_GPS_XY}
 
 Minimum GPS xy standard deviation, uses reported EPH if greater.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 5        |           | 1.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 5 |  | 1.0 | m
 
 ### LPE_GPS_Z (`FLOAT`) {#LPE_GPS_Z}
 
 Minimum GPS z standard deviation, uses reported EPV if greater.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 200      |           | 3.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 200 |  | 3.0 | m
 
 ### LPE_LAND_VXY (`FLOAT`) {#LPE_LAND_VXY}
 
 Land detector xy velocity standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 10.0     |           | 0.05    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 10.0 |  | 0.05 | m/s
 
 ### LPE_LAND_Z (`FLOAT`) {#LPE_LAND_Z}
 
 Land detector z standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.001    | 10.0     |           | 0.03    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.001 | 10.0 |  | 0.03 | m
 
 ### LPE_LAT (`FLOAT`) {#LPE_LAT}
 
 Local origin latitude for nav w/o GPS.
 
-| Reboot | minValue | maxValue | increment | default   | unit |
-| ------ | -------- | -------- | --------- | --------- | ---- |
-| &nbsp; | -90      | 90       |           | 47.397742 | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90 | 90 |  | 47.397742 | deg
 
 ### LPE_LDR_OFF_Z (`FLOAT`) {#LPE_LDR_OFF_Z}
 
@@ -27794,17 +28087,17 @@ Lidar z offset from center of vehicle +down.
 
 Lidar z standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 1        |           | 0.03    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 1 |  | 0.03 | m
 
 ### LPE_LON (`FLOAT`) {#LPE_LON}
 
 Local origin longitude for nav w/o GPS.
 
-| Reboot | minValue | maxValue | increment | default  | unit |
-| ------ | -------- | -------- | --------- | -------- | ---- |
-| &nbsp; | -180     | 180      |           | 8.545594 | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 8.545594 | deg
 
 ### LPE_LT_COV (`FLOAT`) {#LPE_LT_COV}
 
@@ -27812,9 +28105,9 @@ Minimum landing target standard covariance.
 
 Minimum landing target standard covariance, uses reported covariance if greater
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 10       |           | 0.0001  | m^2  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 |  | 0.0001 | m^2
 
 ### LPE_PN_B (`FLOAT`) {#LPE_PN_B}
 
@@ -27831,9 +28124,9 @@ Position propagation noise density.
 Increase to trust measurements more.
 Decrease to trust model more.
 
-| Reboot | minValue | maxValue | increment | default | unit         |
-| ------ | -------- | -------- | --------- | ------- | ------------ |
-| &nbsp; | 0        | 1        |           | 0.1     | m/s/sqrt(Hz) |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 |  | 0.1 | m/s/sqrt(Hz)
 
 ### LPE_PN_T (`FLOAT`) {#LPE_PN_T}
 
@@ -27841,9 +28134,9 @@ Terrain random walk noise density.
 
 Terrain random walk noise density, hilly/outdoor (0.1), flat/Indoor (0.001)
 
-| Reboot | minValue | maxValue | increment | default | unit         |
-| ------ | -------- | -------- | --------- | ------- | ------------ |
-| &nbsp; | 0        | 1        |           | 0.001   | m/s/sqrt(Hz) |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 |  | 0.001 | m/s/sqrt(Hz)
 
 ### LPE_PN_V (`FLOAT`) {#LPE_PN_V}
 
@@ -27852,9 +28145,9 @@ Velocity propagation noise density.
 Increase to trust measurements more.
 Decrease to trust model more.
 
-| Reboot | minValue | maxValue | increment | default | unit           |
-| ------ | -------- | -------- | --------- | ------- | -------------- |
-| &nbsp; | 0        | 1        |           | 0.1     | m/s^2/sqrt(Hz) |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 |  | 0.1 | m/s^2/sqrt(Hz)
 
 ### LPE_SNR_OFF_Z (`FLOAT`) {#LPE_SNR_OFF_Z}
 
@@ -27868,9 +28161,9 @@ Sonar z offset from center of vehicle +down.
 
 Sonar z standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 1        |           | 0.05    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 1 |  | 0.05 | m
 
 ### LPE_T_MAX_GRADE (`FLOAT`) {#LPE_T_MAX_GRADE}
 
@@ -27880,17 +28173,17 @@ Terrain maximum percent grade, hilly/outdoor (100 = 45 deg), flat/Indoor (0 = 0 
 
 Used to calculate increased terrain random walk noise due to movement.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 100      |           | 1.0     | %    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 100 |  | 1.0 | %
 
 ### LPE_VIC_P (`FLOAT`) {#LPE_VIC_P}
 
 Vicon position standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0001   | 1        |           | 0.001   | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0001 | 1 |  | 0.001 | m
 
 ### LPE_VIS_DELAY (`FLOAT`) {#LPE_VIS_DELAY}
 
@@ -27898,49 +28191,49 @@ Vision delay compensation.
 
 Set to zero to enable automatic compensation from measurement timestamps
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 0.1      |           | 0.1     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 0.1 |  | 0.1 | s
 
 ### LPE_VIS_XY (`FLOAT`) {#LPE_VIS_XY}
 
 Vision xy standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 1        |           | 0.1     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 1 |  | 0.1 | m
 
 ### LPE_VIS_Z (`FLOAT`) {#LPE_VIS_Z}
 
 Vision z standard deviation.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 100      |           | 0.5     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 100 |  | 0.5 | m
 
 ### LPE_VXY_PUB (`FLOAT`) {#LPE_VXY_PUB}
 
 Required velocity xy standard deviation to publish position.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.01     | 1.0      |           | 0.3     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.01 | 1.0 |  | 0.3 | m/s
 
 ### LPE_X_LP (`FLOAT`) {#LPE_X_LP}
 
 Cut frequency for state publication.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 5        | 1000     |           | 5.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 5 | 1000 |  | 5.0 | Hz
 
 ### LPE_Z_PUB (`FLOAT`) {#LPE_Z_PUB}
 
 Required z standard deviation to publish altitude/ terrain.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.3      | 5.0      |           | 1.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.3 | 5.0 |  | 1.0 | m
 
 ## MAVLink
 
@@ -28026,9 +28319,9 @@ Positive real value that configures the transmission frequency of the
 HIGH_LATENCY2 stream for instance 0, configured in iridium mode.
 This parameter has no effect if the instance mode is different from iridium.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0.0      | 50.0     | 0.001     | 0.015   | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.0 | 50.0 | 0.001 | 0.015 | Hz
 
 ### MAV_0_MODE (`INT32`) {#MAV_0_MODE}
 
@@ -28081,9 +28374,9 @@ If this is set to 0 a value of half of the theoretical maximum bandwidth is used
 This corresponds to baudrate/20 Bytes/s (baudrate/10 = maximum data rate on
 8N1-configured links).
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        |          |           | 1200    | B/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 |  |  | 1200 | B/s
 
 ### MAV_0_REMOTE_PRT (`INT32`) {#MAV_0_REMOTE_PRT}
 
@@ -28189,9 +28482,9 @@ Positive real value that configures the transmission frequency of the
 HIGH_LATENCY2 stream for instance 1, configured in iridium mode.
 This parameter has no effect if the instance mode is different from iridium.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0.0      | 50.0     | 0.001     | 0.015   | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.0 | 50.0 | 0.001 | 0.015 | Hz
 
 ### MAV_1_MODE (`INT32`) {#MAV_1_MODE}
 
@@ -28244,9 +28537,9 @@ If this is set to 0 a value of half of the theoretical maximum bandwidth is used
 This corresponds to baudrate/20 Bytes/s (baudrate/10 = maximum data rate on
 8N1-configured links).
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        |          |           | 0       | B/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 |  |  | 0 | B/s
 
 ### MAV_1_REMOTE_PRT (`INT32`) {#MAV_1_REMOTE_PRT}
 
@@ -28352,9 +28645,9 @@ Positive real value that configures the transmission frequency of the
 HIGH_LATENCY2 stream for instance 2, configured in iridium mode.
 This parameter has no effect if the instance mode is different from iridium.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0.0      | 50.0     | 0.001     | 0.015   | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.0 | 50.0 | 0.001 | 0.015 | Hz
 
 ### MAV_2_MODE (`INT32`) {#MAV_2_MODE}
 
@@ -28407,9 +28700,9 @@ If this is set to 0 a value of half of the theoretical maximum bandwidth is used
 This corresponds to baudrate/20 Bytes/s (baudrate/10 = maximum data rate on
 8N1-configured links).
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        |          |           | 0       | B/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 |  |  | 0 | B/s
 
 ### MAV_2_REMOTE_PRT (`INT32`) {#MAV_2_REMOTE_PRT}
 
@@ -28495,9 +28788,9 @@ If the connected radio stops reporting RADIO_STATUS for a certain time,
 a warning is triggered and, if MAV_X_RADIO_CTL is enabled, the software-flow
 control is reset.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 250      |           | 5       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 250 |  | 5 | s
 
 ### MAV_SIK_RADIO_ID (`INT32`) {#MAV_SIK_RADIO_ID}
 
@@ -28731,9 +29024,9 @@ There will be a warning message if the current waypoint is more distant than MIS
 Has no effect on mission validity.
 Set a value of zero or less to disable.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 100000   | 100       | 10000   | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 100000 | 100 | 10000 | m
 
 ### MIS_LND_ABRT_ALT (`INT32`) {#MIS_LND_ABRT_ALT}
 
@@ -28743,9 +29036,9 @@ Minimum altitude above landing point that the vehicle will climb to after an abo
 Then vehicle will loiter in this altitude until further command is received.
 Only applies to fixed-wing vehicles.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          |           | 30      | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  |  | 30 | m
 
 ### MIS_MNT_YAW_CTL (`INT32`) {#MIS_MNT_YAW_CTL}
 
@@ -28772,9 +29065,9 @@ Default take-off altitude.
 This is the relative altitude the system will take off to
 if not otherwise specified.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          | 0.5       | 2.5     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  | 0.5 | 2.5 | m
 
 ### MIS_TKO_LAND_REQ (`INT32`) {#MIS_TKO_LAND_REQ}
 
@@ -28800,9 +29093,9 @@ Validity of configured takeoffs/landings is checked independently of the setting
 
 Max yaw error in degrees needed for waypoint heading acceptance.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 90       | 1         | 12.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 90 | 1 | 12.0 | deg
 
 ### MIS_YAW_TMT (`FLOAT`) {#MIS_YAW_TMT}
 
@@ -28815,9 +29108,9 @@ waypoint forces the heading the timeout will matter. For example on VTOL forward
 Mainly useful for VTOLs that have less yaw authority and might not reach target
 yaw in wind. Disabled by default.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 20       | 1         | -1.0    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 20 | 1 | -1.0 | s
 
 ### MPC_YAW_MODE (`INT32`) {#MPC_YAW_MODE}
 
@@ -28843,9 +29136,9 @@ Acceptance Radius.
 Default acceptance radius, overridden by acceptance radius of waypoint if set.
 For fixed wing the npfg switch distance is used for horizontal acceptance.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.05     | 200.0    | 0.5       | 10.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 | 200.0 | 0.5 | 10.0 | m
 
 ### NAV_FORCE_VT (`INT32`) {#NAV_FORCE_VT}
 
@@ -28862,9 +29155,9 @@ FW Altitude Acceptance Radius before a landing.
 Altitude acceptance used for the last waypoint before a fixed-wing landing. This is usually smaller
 than the standard vertical acceptance because close to the ground higher accuracy is required.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.05     | 200.0    |           | 5.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 | 200.0 |  | 5.0 | m
 
 ### NAV_FW_ALT_RAD (`FLOAT`) {#NAV_FW_ALT_RAD}
 
@@ -28872,9 +29165,9 @@ FW Altitude Acceptance Radius.
 
 Acceptance radius for fixedwing altitude.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.05     | 200.0    | 0.5       | 10.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 | 200.0 | 0.5 | 10.0 | m
 
 ### NAV_LOITER_RAD (`FLOAT`) {#NAV_LOITER_RAD}
 
@@ -28885,9 +29178,9 @@ Default value of loiter radius in fixed-wing mode (e.g. for Loiter mode).
 The direction of the loiter can be set via the sign: A positive value for
 clockwise, negative for counter-clockwise.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -10000   | 10000    | 0.5       | 80.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -10000 | 10000 | 0.5 | 80.0 | m
 
 ### NAV_LTR_LAST_DL (`INT32`) {#NAV_LTR_LAST_DL}
 
@@ -28908,9 +29201,9 @@ MC Altitude Acceptance Radius.
 
 Acceptance radius for multicopter altitude.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.05     | 200.0    | 0.5       | 0.8     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 | 200.0 | 0.5 | 0.8 | m
 
 ### NAV_MIN_GND_DIST (`FLOAT`) {#NAV_MIN_GND_DIST}
 
@@ -28965,17 +29258,17 @@ Set NAV TRAFFIC AVOID horizontal distance.
 
 Defines a crosstrack horizontal distance
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 500      |          |           | 500     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 500 |  |  | 500 | m
 
 ### NAV_TRAFF_A_VER (`FLOAT`) {#NAV_TRAFF_A_VER}
 
 Set NAV TRAFFIC AVOID vertical distance.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 10       | 500      |           | 500     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 10 | 500 |  | 500 | m
 
 ### NAV_TRAFF_COLL_T (`INT32`) {#NAV_TRAFF_COLL_T}
 
@@ -28984,9 +29277,9 @@ Estimated time until collision.
 Minimum acceptable time until collsion.
 Assumes constant speed over 3d distance.
 
-| Reboot | minValue | maxValue  | increment | default | unit |
-| ------ | -------- | --------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 900000000 |           | 60      | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 900000000 |  | 60 | s
 
 ## Mixer Output
 
@@ -29107,17 +29400,17 @@ and relies on the IMU's attitude estimation.
 
 Pitch maximum when landed.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | 90.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | 90.0 | deg
 
 ### MNT_LND_P_MIN (`FLOAT`) {#MNT_LND_P_MIN}
 
 Pitch minimum when landed.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -90.0    | 90.0     |           | -90.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -90.0 | 90.0 |  | -90.0 | deg
 
 ### MNT_MAN_PITCH (`INT32`) {#MNT_MAN_PITCH}
 
@@ -29259,9 +29552,9 @@ Range of roll channel output (only in MNT_MODE_OUT=AUX).
 
 Use output driver settings to calibrate (e.g. PWM_CENT/\_MIN/\_MAX). Note that only symmetric angular ranges are supported.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 720.0    |           | 90.0    | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 720.0 |  | 90.0 | deg
 
 ### MNT_RANGE_YAW (`FLOAT`) {#MNT_RANGE_YAW}
 
@@ -29269,9 +29562,9 @@ Range of yaw channel output (only in MNT_MODE_OUT=AUX).
 
 Use output driver settings to calibrate (e.g. PWM_CENT/\_MIN/\_MAX). Note that only symmetric angular ranges are supported.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 720.0    |           | 360.0   | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 720.0 |  | 360.0 | deg
 
 ### MNT_RATE_PITCH (`FLOAT`) {#MNT_RATE_PITCH}
 
@@ -29279,9 +29572,9 @@ Angular pitch rate for manual input in degrees/second.
 
 Full stick input [-1..1] translats to [-pitch rate..pitch rate].
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 1.0      | 90.0     |           | 30.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 90.0 |  | 30.0 | deg/s
 
 ### MNT_RATE_YAW (`FLOAT`) {#MNT_RATE_YAW}
 
@@ -29289,9 +29582,9 @@ Angular yaw rate for manual input in degrees/second.
 
 Full stick input [-1..1] translats to [-yaw rate..yaw rate].
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 1.0      | 90.0     |           | 30.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 90.0 |  | 30.0 | deg/s
 
 ### MNT_RC_IN_MODE (`INT32`) {#MNT_RC_IN_MODE}
 
@@ -29419,9 +29712,9 @@ output and mixer saturation.
 This is not only limited by the vehicle's properties, but also by the maximum
 measurement rate of the gyro.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 1800.0   | 5         | 220.0   | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1800.0 | 5 | 220.0 | deg/s
 
 ### MC_PITCH_P (`FLOAT`) {#MC_PITCH_P}
 
@@ -29444,9 +29737,9 @@ output and mixer saturation.
 This is not only limited by the vehicle's properties, but also by the maximum
 measurement rate of the gyro.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 1800.0   | 5         | 220.0   | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1800.0 | 5 | 220.0 | deg/s
 
 ### MC_ROLL_P (`FLOAT`) {#MC_ROLL_P}
 
@@ -29462,9 +29755,9 @@ Roll proportional gain, i.e. desired angular speed in rad/s for error 1 rad.
 
 Max yaw rate.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.0      | 1800.0   | 5         | 200.0   | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1800.0 | 5 | 200.0 | deg/s
 
 ### MC_YAW_P (`FLOAT`) {#MC_YAW_P}
 
@@ -29523,9 +29816,9 @@ Average delay of the range sensor message plus the tracking delay of the positio
 
 Only used in Position mode.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1        |           | 0.4     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 |  | 0.4 | s
 
 ### CP_DIST (`FLOAT`) {#CP_DIST}
 
@@ -29533,9 +29826,9 @@ Minimum distance the vehicle should keep to all obstacles.
 
 Only used in Position mode. Collision avoidance is disabled by setting this parameter to a negative value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 15       |           | -1.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 15 |  | -1.0 | m
 
 ### CP_GO_NO_DATA (`INT32`) {#CP_GO_NO_DATA}
 
@@ -29567,9 +29860,9 @@ Manual tilt input filter time constant.
 
 Setting this parameter to 0 disables the filter
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 2.0      |           | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 2.0 |  | 0.0 | s
 
 ### MPC_ACC_DECOUPLE (`INT32`) {#MPC_ACC_DECOUPLE}
 
@@ -29651,9 +29944,9 @@ Maximum horizontal velocity for which position hold is enabled (use 0 to disable
 
 Only used with MPC_POS_MODE Direct velocity or MPC_ALT_MODE 2
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 3        |           | 0.8     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 3 |  | 0.8 | m/s
 
 ### MPC_HOLD_MAX_Z (`FLOAT`) {#MPC_HOLD_MAX_Z}
 
@@ -29663,9 +29956,9 @@ Maximum vertical velocity for which position hold is enabled (use 0 to disable c
 
 Only used with MPC_ALT_MODE 1
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 3        |           | 0.6     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 3 |  | 0.6 | m/s
 
 ### MPC_JERK_AUTO (`FLOAT`) {#MPC_JERK_AUTO}
 
@@ -29734,9 +30027,9 @@ Land crawl descend rate.
 
 Used below MPC_LAND_ALT3 if distance sensor data is availabe.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      |          |           | 0.3     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 |  |  | 0.3 | m/s
 
 ### MPC_LAND_RADIUS (`FLOAT`) {#MPC_LAND_RADIUS}
 
@@ -29779,9 +30072,9 @@ Manual override during auto modes has to be disabled to use this feature (see CO
 
 Landing descend rate.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.6      |          |           | 0.7     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.6 |  |  | 0.7 | m/s
 
 ### MPC_MANTHR_MIN (`FLOAT`) {#MPC_MANTHR_MIN}
 
@@ -29792,9 +30085,9 @@ The value is mapped to the lowest throttle stick position in Stabilized mode.
 Too low collective thrust leads to loss of roll/pitch/yaw torque control authority.
 Airmode is used to keep torque authority with zero thrust (see MC_AIRMODE).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1        | 0.01      | 0.08    | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1 | 0.01 | 0.08 | norm
 
 ### MPC_MAN_TILT_MAX (`FLOAT`) {#MPC_MAN_TILT_MAX}
 
@@ -29819,9 +30112,9 @@ Manual yaw rate input filter time constant.
 Not used in Stabilized mode
 Setting this parameter to 0 disables the filter
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 5        | 0.01      | 0.08    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 5 | 0.01 | 0.08 | s
 
 ### MPC_POS_MODE (`INT32`) {#MPC_POS_MODE}
 
@@ -29880,9 +30173,9 @@ Used for initialization of the hover thrust estimator.
 The estimated hover thrust is used as base for zero vertical acceleration in altitude control.
 The hover thrust is important for land detection to work correctly.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 0.8      | 0.01      | 0.5     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 0.8 | 0.01 | 0.5 | norm
 
 ### MPC_THR_MAX (`FLOAT`) {#MPC_THR_MAX}
 
@@ -29902,9 +30195,9 @@ Too low thrust leads to loss of roll/pitch/yaw torque control authority.
 With airmode enabled this parameters can be set to 0
 while still keeping torque authority (see MC_AIRMODE).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.05     | 0.5      | 0.01      | 0.12    | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.05 | 0.5 | 0.01 | 0.12 | norm
 
 ### MPC_THR_XY_MARG (`FLOAT`) {#MPC_THR_XY_MARG}
 
@@ -29913,9 +30206,9 @@ Horizontal thrust margin.
 Margin that is kept for horizontal control when higher priority vertical thrust is saturated.
 To avoid completely starving horizontal control with high vertical error.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 0.5      | 0.01      | 0.3     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 0.5 | 0.01 | 0.3 | norm
 
 ### MPC_TILTMAX_AIR (`FLOAT`) {#MPC_TILTMAX_AIR}
 
@@ -29954,9 +30247,9 @@ A time constant of 0 disables the ramp
 
 Takeoff climb rate.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 5        |           | 1.5     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 5 |  | 1.5 | m/s
 
 ### MPC_VELD_LP (`FLOAT`) {#MPC_VELD_LP}
 
@@ -29964,9 +30257,9 @@ Velocity derivative low pass cutoff frequency.
 
 A value of 0 disables the filter.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 50       | 0.5       | 5.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 50 | 0.5 | 5.0 | Hz
 
 ### MPC_VEL_LP (`FLOAT`) {#MPC_VEL_LP}
 
@@ -29974,9 +30267,9 @@ Velocity low pass cutoff frequency.
 
 A value of 0 disables the filter.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 50       | 0.5       | 0.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 50 | 0.5 | 0.0 | Hz
 
 ### MPC_VEL_MANUAL (`FLOAT`) {#MPC_VEL_MANUAL}
 
@@ -30019,9 +30312,9 @@ Velocity notch filter bandwidth.
 
 A value of 0 disables the filter.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 50       | 0.5       | 5.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 50 | 0.5 | 5.0 | Hz
 
 ### MPC_VEL_NF_FRQ (`FLOAT`) {#MPC_VEL_NF_FRQ}
 
@@ -30030,9 +30323,9 @@ Velocity notch filter frequency.
 The center frequency for the 2nd order notch filter on the velocity.
 A value of 0 disables the filter.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 50       | 0.5       | 0.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 50 | 0.5 | 0.0 | Hz
 
 ### MPC_XY_CRUISE (`FLOAT`) {#MPC_XY_CRUISE}
 
@@ -30132,7 +30425,6 @@ Defined as corrective acceleration in m/s^2 per m/s velocity error
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 1.2      | 5        | 0.1       | 1.8     |      |
 
-### MPC_Z_P (`FLOAT`) {#MPC_Z_P}
 
 Proportional gain for vertical position error.
 
@@ -30183,9 +30475,9 @@ In manually piloted modes full stick deflection commands this velocity.
 
 For default autonomous velocity see MPC_Z_V_AUTO_UP
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      | 4        | 0.1       | 1.5     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 4 | 0.1 | 1.5 | m/s
 
 ### MPC_Z_VEL_MAX_UP (`FLOAT`) {#MPC_Z_VEL_MAX_UP}
 
@@ -30216,9 +30508,9 @@ Descent velocity in autonomous modes.
 
 For manual modes and offboard, see MPC_Z_VEL_MAX_DN
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      | 4        | 0.5       | 1.5     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 4 | 0.5 | 1.5 | m/s
 
 ### MPC_Z_V_AUTO_UP (`FLOAT`) {#MPC_Z_V_AUTO_UP}
 
@@ -30259,17 +30551,17 @@ Minimum roll angle for weathervane yaw-rate demand.
 
 Minimum roll angle setpoint for weathervane controller to demand a yaw-rate
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 5        |           | 1.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 5 |  | 1.0 | deg
 
 ### WV_YRATE_MAX (`FLOAT`) {#WV_YRATE_MAX}
 
 Maximum yawrate the weathervane controller is allowed to demand.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0        | 120      |           | 90.0    | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 120 |  | 90.0 | deg/s
 
 ## Multicopter Position Slow Mode
 
@@ -30911,9 +31203,9 @@ If the gripper has no feedback sensor, it will simply wait for
 this time before considering gripper actuation successful and publish a
 'VehicleCommandAck' signaling successful gripper action
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          |           | 1       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  |  | 1 | s
 
 ### PD_GRIPPER_TYPE (`INT32`) {#PD_GRIPPER_TYPE}
 
@@ -30936,9 +31228,9 @@ Landing Target Timeout.
 
 Time after which the landing target is considered lost without any new measurements.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 50       | 0.5       | 5.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 50 | 0.5 | 5.0 | s
 
 ### PLD_FAPPR_ALT (`FLOAT`) {#PLD_FAPPR_ALT}
 
@@ -30946,9 +31238,9 @@ Final approach altitude.
 
 Allow final approach (without horizontal positioning) if losing landing target closer than this to the ground.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 10       | 0.1       | 0.1     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.1 | 0.1 | m
 
 ### PLD_HACC_RAD (`FLOAT`) {#PLD_HACC_RAD}
 
@@ -30956,9 +31248,9 @@ Horizontal acceptance radius.
 
 Start descending if closer above landing target than this.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 10       | 0.1       | 0.2     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 10 | 0.1 | 0.2 | m
 
 ### PLD_MAX_SRCH (`INT32`) {#PLD_MAX_SRCH}
 
@@ -30976,9 +31268,9 @@ Search altitude.
 
 Altitude above home to which to climb when searching for the landing target.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 100      | 0.1       | 10.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 100 | 0.1 | 10.0 | m
 
 ### PLD_SRCH_TOUT (`FLOAT`) {#PLD_SRCH_TOUT}
 
@@ -30986,9 +31278,19 @@ Search timeout.
 
 Time allowed to search for the landing target before falling back to normal landing.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 100      | 0.1       | 10.0    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 100 | 0.1 | 10.0 | s
+
+### PLD_YAW_EN (`INT32`) {#PLD_YAW_EN}
+
+Set to true to control yaw while landing.
+
+Control the orientation when landing. The orientation comes from the topic vision_target_est_orientation.
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | Disabled (0) |
 
 ## Pure Pursuit
 
@@ -31006,17 +31308,17 @@ Lower value -> More aggressive controller (beware overshoot/oscillations)
 
 Maximum lookahead distance for the pure pursuit controller.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 100      | 0.01      | 10.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 100 | 0.01 | 10.0 | m
 
 ### PP_LOOKAHD_MIN (`FLOAT`) {#PP_LOOKAHD_MIN}
 
 Minimum lookahead distance for the pure pursuit controller.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 100      | 0.01      | 1.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 100 | 0.01 | 1.0 | m
 
 ## RC
 
@@ -31072,9 +31374,9 @@ RC channel 10 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC10_MIN (`FLOAT`) {#RC10_MIN}
 
@@ -31082,9 +31384,9 @@ RC channel 10 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC10_REV (`INT32`) {#RC10_REV}
 
@@ -31102,9 +31404,9 @@ RC channel 10 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC11_MAX (`FLOAT`) {#RC11_MAX}
 
@@ -31112,9 +31414,9 @@ RC channel 11 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC11_MIN (`FLOAT`) {#RC11_MIN}
 
@@ -31122,9 +31424,9 @@ RC channel 11 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC11_REV (`INT32`) {#RC11_REV}
 
@@ -31142,29 +31444,16 @@ RC channel 11 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
-### RC12_MAX (`FLOAT`) {#RC12_MAX}
-
-RC channel 12 maximum.
-
-Maximum value for this channel.
-
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
-
-### RC12_MIN (`FLOAT`) {#RC12_MIN}
-
-RC channel 12 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC12_REV (`INT32`) {#RC12_REV}
 
@@ -31182,9 +31471,9 @@ RC channel 12 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC13_MAX (`FLOAT`) {#RC13_MAX}
 
@@ -31192,9 +31481,9 @@ RC channel 13 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC13_MIN (`FLOAT`) {#RC13_MIN}
 
@@ -31202,9 +31491,9 @@ RC channel 13 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC13_REV (`INT32`) {#RC13_REV}
 
@@ -31222,29 +31511,14 @@ RC channel 13 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
-### RC14_MAX (`FLOAT`) {#RC14_MAX}
+### RC14_DZ (`FLOAT`) {#RC14_DZ}
 
-RC channel 14 maximum.
-
-Maximum value for this channel.
-
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
-
-### RC14_MIN (`FLOAT`) {#RC14_MIN}
-
-RC channel 14 minimum.
-
-Minimum value for this channel.
-
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+RC channel 14 dead zone.
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC14_REV (`INT32`) {#RC14_REV}
 
@@ -31262,9 +31536,9 @@ RC channel 14 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC15_MAX (`FLOAT`) {#RC15_MAX}
 
@@ -31272,9 +31546,9 @@ RC channel 15 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC15_MIN (`FLOAT`) {#RC15_MIN}
 
@@ -31282,9 +31556,9 @@ RC channel 15 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC15_REV (`INT32`) {#RC15_REV}
 
@@ -31302,9 +31576,9 @@ RC channel 15 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC16_MAX (`FLOAT`) {#RC16_MAX}
 
@@ -31312,9 +31586,9 @@ RC channel 16 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC16_MIN (`FLOAT`) {#RC16_MIN}
 
@@ -31322,9 +31596,9 @@ RC channel 16 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC16_REV (`INT32`) {#RC16_REV}
 
@@ -31342,9 +31616,9 @@ RC channel 16 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC17_MAX (`FLOAT`) {#RC17_MAX}
 
@@ -31352,9 +31626,9 @@ RC channel 17 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC17_MIN (`FLOAT`) {#RC17_MIN}
 
@@ -31362,9 +31636,9 @@ RC channel 17 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC17_REV (`INT32`) {#RC17_REV}
 
@@ -31382,9 +31656,9 @@ RC channel 17 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC18_MAX (`FLOAT`) {#RC18_MAX}
 
@@ -31392,9 +31666,9 @@ RC channel 18 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC18_MIN (`FLOAT`) {#RC18_MIN}
 
@@ -31402,9 +31676,9 @@ RC channel 18 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC18_REV (`INT32`) {#RC18_REV}
 
@@ -31422,9 +31696,9 @@ RC channel 18 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC1_MAX (`FLOAT`) {#RC1_MAX}
 
@@ -31432,9 +31706,9 @@ RC channel 1 maximum.
 
 Maximum value for RC channel 1
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000.0  | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000.0 | us
 
 ### RC1_MIN (`FLOAT`) {#RC1_MIN}
 
@@ -31442,9 +31716,9 @@ RC channel 1 minimum.
 
 Minimum value for RC channel 1
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000.0  | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000.0 | us
 
 ### RC1_REV (`INT32`) {#RC1_REV}
 
@@ -31462,9 +31736,9 @@ RC channel 1 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500.0  | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500.0 | us
 
 ### RC2_MAX (`FLOAT`) {#RC2_MAX}
 
@@ -31472,9 +31746,9 @@ RC channel 2 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000.0  | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000.0 | us
 
 ### RC2_MIN (`FLOAT`) {#RC2_MIN}
 
@@ -31482,9 +31756,9 @@ RC channel 2 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000.0  | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000.0 | us
 
 ### RC2_REV (`INT32`) {#RC2_REV}
 
@@ -31502,9 +31776,9 @@ RC channel 2 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500.0  | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500.0 | us
 
 ### RC3_MAX (`FLOAT`) {#RC3_MAX}
 
@@ -31512,9 +31786,9 @@ RC channel 3 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC3_MIN (`FLOAT`) {#RC3_MIN}
 
@@ -31522,9 +31796,9 @@ RC channel 3 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC3_REV (`INT32`) {#RC3_REV}
 
@@ -31542,9 +31816,9 @@ RC channel 3 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC4_MAX (`FLOAT`) {#RC4_MAX}
 
@@ -31552,9 +31826,9 @@ RC channel 4 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC4_MIN (`FLOAT`) {#RC4_MIN}
 
@@ -31562,9 +31836,9 @@ RC channel 4 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC4_REV (`INT32`) {#RC4_REV}
 
@@ -31582,9 +31856,9 @@ RC channel 4 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC5_MAX (`FLOAT`) {#RC5_MAX}
 
@@ -31592,9 +31866,9 @@ RC channel 5 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC5_MIN (`FLOAT`) {#RC5_MIN}
 
@@ -31602,9 +31876,9 @@ RC channel 5 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC5_REV (`INT32`) {#RC5_REV}
 
@@ -31622,9 +31896,9 @@ RC channel 5 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC6_MAX (`FLOAT`) {#RC6_MAX}
 
@@ -31632,9 +31906,9 @@ RC channel 6 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC6_MIN (`FLOAT`) {#RC6_MIN}
 
@@ -31642,9 +31916,9 @@ RC channel 6 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC6_REV (`INT32`) {#RC6_REV}
 
@@ -31662,9 +31936,9 @@ RC channel 6 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC7_MAX (`FLOAT`) {#RC7_MAX}
 
@@ -31672,9 +31946,9 @@ RC channel 7 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC7_MIN (`FLOAT`) {#RC7_MIN}
 
@@ -31682,9 +31956,9 @@ RC channel 7 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC7_REV (`INT32`) {#RC7_REV}
 
@@ -31702,9 +31976,9 @@ RC channel 7 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC8_MAX (`FLOAT`) {#RC8_MAX}
 
@@ -31712,9 +31986,9 @@ RC channel 8 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC8_MIN (`FLOAT`) {#RC8_MIN}
 
@@ -31722,9 +31996,9 @@ RC channel 8 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC8_REV (`INT32`) {#RC8_REV}
 
@@ -31742,9 +32016,9 @@ RC channel 8 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC9_MAX (`FLOAT`) {#RC9_MAX}
 
@@ -31752,9 +32026,9 @@ RC channel 9 maximum.
 
 Maximum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1500.0   | 2200.0   |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1500.0 | 2200.0 |  | 2000 | us
 
 ### RC9_MIN (`FLOAT`) {#RC9_MIN}
 
@@ -31762,9 +32036,9 @@ RC channel 9 minimum.
 
 Minimum value for this channel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 1500.0   |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 1500.0 |  | 1000 | us
 
 ### RC9_REV (`INT32`) {#RC9_REV}
 
@@ -31782,9 +32056,9 @@ RC channel 9 trim.
 
 Mid point value
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 800.0    | 2200.0   |           | 1500    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 800.0 | 2200.0 |  | 1500 | us
 
 ### RC_CHAN_CNT (`INT32`) {#RC_CHAN_CNT}
 
@@ -31810,9 +32084,9 @@ but below the minimum PWM value for the channel during normal operation.
 
 Note: The default value of 0 disables the feature (it is below the expected range).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 2200     |           | 0       | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2200 |  | 0 | us
 
 ### RC_MAP_AUX1 (`INT32`) {#RC_MAP_AUX1}
 
@@ -32066,7 +32340,7 @@ the expected range and hence disabled.
 PARAM1 tuning channel.
 
 Can be used for parameter tuning with the RC. This one is further referenced as the 1st parameter channel.
-Set to 0 to deactivate \*
+Set to 0 to deactivate *
 
 **Values:**
 
@@ -32099,7 +32373,7 @@ Set to 0 to deactivate \*
 PARAM2 tuning channel.
 
 Can be used for parameter tuning with the RC. This one is further referenced as the 2nd parameter channel.
-Set to 0 to deactivate \*
+Set to 0 to deactivate *
 
 **Values:**
 
@@ -32132,7 +32406,7 @@ Set to 0 to deactivate \*
 PARAM3 tuning channel.
 
 Can be used for parameter tuning with the RC. This one is further referenced as the 3th parameter channel.
-Set to 0 to deactivate \*
+Set to 0 to deactivate *
 
 **Values:**
 
@@ -32971,9 +33245,10 @@ affects the altitude at which the vehicle returns.
 - `80`: 80 degrees half cone angle.
 - `90`: Only climb to at least RTL_DESCEND_ALT above destination.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 90       |           | 45      | deg  |
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 90 |  | 45 | deg
 
 ### RTL_DESCEND_ALT (`FLOAT`) {#RTL_DESCEND_ALT}
 
@@ -32994,9 +33269,9 @@ Return mode delay.
 Delay before landing (after initial descent) in Return mode.
 If set to -1 the system will not land but loiter at RTL_DESCEND_ALT.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       |          | 0.5       | 0.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 |  | 0.5 | 0.0 | s
 
 ### RTL_LOITER_RAD (`FLOAT`) {#RTL_LOITER_RAD}
 
@@ -33004,9 +33279,9 @@ Loiter radius for rtl descend.
 
 Set the radius for loitering to a safe altitude for VTOL transition.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 25       |          | 0.5       | 80.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 25 |  | 0.5 | 80.0 | m
 
 ### RTL_MIN_DIST (`FLOAT`) {#RTL_MIN_DIST}
 
@@ -33017,9 +33292,9 @@ Horizontal radius from return point within which special rules for return mode a
 The return altitude will be calculated based on RTL_CONE_ANG parameter.
 The yaw setpoint will switch to the one defined by corresponding waypoint.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.5      |          | 0.5       | 10.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 |  | 0.5 | 10.0 | m
 
 ### RTL_PLD_MD (`INT32`) {#RTL_PLD_MD}
 
@@ -33086,7 +33361,7 @@ Only consider RTL point, if it has an approach defined.
 RTL time estimate safety margin factor.
 
 Safety factor that is used to scale the actual RTL time estimate.
-Time with margin = RTL_TIME_FACTOR \* time + RTL_TIME_MARGIN
+Time with margin = RTL_TIME_FACTOR * time + RTL_TIME_MARGIN
 
 | Reboot | minValue | maxValue | increment | default | unit |
 | ------ | -------- | -------- | --------- | ------- | ---- |
@@ -33097,11 +33372,11 @@ Time with margin = RTL_TIME_FACTOR \* time + RTL_TIME_MARGIN
 RTL time estimate safety margin offset.
 
 Margin that is added to the time estimate, after it has already been scaled
-Time with margin = RTL_TIME_FACTOR \* time + RTL_TIME_MARGIN
+Time with margin = RTL_TIME_FACTOR * time + RTL_TIME_MARGIN
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 3600     | 1         | 100     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 3600 | 1 | 100 | s
 
 ## Roboclaw
 
@@ -33186,17 +33461,17 @@ the previous, current and next waypoint.
 Higher value -> smoother trajectory at the cost of how close the rover gets
 to the waypoint (Set to -1 to disable corner cutting).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1       | 100      | 0.01      | -1      | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 100 | 0.01 | -1 | m
 
 ### RA_MAX_STR_ANG (`FLOAT`) {#RA_MAX_STR_ANG}
 
 Maximum steering angle.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 1.5708   | 0.01      | 0       | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 1.5708 | 0.01 | 0 | rad
 
 ### RA_STR_RATE_LIM (`FLOAT`) {#RA_STR_RATE_LIM}
 
@@ -33204,9 +33479,9 @@ Steering rate limit.
 
 Set to -1 to disable.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | -1       | 1000     | 0.01      | -1      | deg/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1 | 1000 | 0.01 | -1 | deg/s
 
 ### RA_WHEEL_BASE (`FLOAT`) {#RA_WHEEL_BASE}
 
@@ -33214,9 +33489,9 @@ Wheel base.
 
 Distance from the front to the rear axle.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 100      | 0.001     | 0       | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 100 | 0.001 | 0 | m
 
 ## Rover Attitude Control
 
@@ -33239,9 +33514,9 @@ error between the desired and actual yaw. It is also used as the threshold wheth
 to a smooth stop at the next waypoint. This slow down effect is active if the angle between the
 line segments from prevWP-currWP and currWP-nextWP is smaller then 180 - RD_TRANS_DRV_TRN.
 
-| Reboot | minValue | maxValue | increment | default  | unit |
-| ------ | -------- | -------- | --------- | -------- | ---- |
-| &nbsp; | 0.001    | 3.14159  | 0.01      | 0.174533 | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.001 | 3.14159 | 0.01 | 0.174533 | rad
 
 ### RD_TRANS_TRN_DRV (`FLOAT`) {#RD_TRANS_TRN_DRV}
 
@@ -33250,9 +33525,9 @@ Yaw error threshhold to switch from spot turning to driving.
 This threshold is used for the state machine to switch from turning to driving based on the
 error between the desired and actual yaw.
 
-| Reboot | minValue | maxValue | increment | default   | unit |
-| ------ | -------- | -------- | --------- | --------- | ---- |
-| &nbsp; | 0.001    | 3.14159  | 0.01      | 0.0872665 | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.001 | 3.14159 | 0.01 | 0.0872665 | rad
 
 ### RD_WHEEL_TRACK (`FLOAT`) {#RD_WHEEL_TRACK}
 
@@ -33260,9 +33535,9 @@ Wheel track.
 
 Distance from the center of the right wheel to the center of the left wheel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 100      | 0.001     | 0       | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 100 | 0.001 | 0 | m
 
 ### RD_YAW_STK_GAIN (`FLOAT`) {#RD_YAW_STK_GAIN}
 
@@ -33285,9 +33560,9 @@ by the stick inputs.
 This can be understood as a deadzone for the combined stick inputs for forward/backwards
 and lateral speed which defines a course direction.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 3.14     | 0.01      | 0.17    | rad  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 3.14 | 0.01 | 0.17 | rad
 
 ### RM_WHEEL_TRACK (`FLOAT`) {#RM_WHEEL_TRACK}
 
@@ -33295,9 +33570,9 @@ Wheel track.
 
 Distance from the center of the right wheel to the center of the left wheel.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 100      | 0.001     | 0       | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 100 | 0.001 | 0 | m
 
 ### RM_YAW_STK_GAIN (`FLOAT`) {#RM_YAW_STK_GAIN}
 
@@ -33515,9 +33790,9 @@ Speed measurement threshold.
 Set to -1 to disable.
 The minimum threshold for the speed measurement not to be interpreted as zero.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 100      | 0.01      | 0.1     | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 100 | 0.01 | 0.1 | m/s
 
 ## Runway Takeoff
 
@@ -33525,9 +33800,9 @@ The minimum threshold for the speed measurement not to be interpreted as zero.
 
 Throttle during runway takeoff.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.01      | 1.0     | norm |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.01 | 1.0 | norm
 
 ### RWTO_NUDGE (`INT32`) {#RWTO_NUDGE}
 
@@ -33552,17 +33827,17 @@ A taildragger with steerable wheel might need to pitch up
 a little to keep its wheel on the ground before airspeed
 to takeoff is reached.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -10.0    | 20.0     | 0.5       | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -10.0 | 20.0 | 0.5 | 0.0 | deg
 
 ### RWTO_RAMP_TIME (`FLOAT`) {#RWTO_RAMP_TIME}
 
 Throttle ramp up time for runway takeoff.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 15.0     | 0.1       | 2.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 15.0 | 0.1 | 2.0 | s
 
 ### RWTO_ROT_AIRSPD (`FLOAT`) {#RWTO_ROT_AIRSPD}
 
@@ -33573,9 +33848,9 @@ Must be less than the takeoff airspeed, will otherwise be capped at the takeoff 
 
 If set <= 0.0, defaults to 0.9 \* takeoff airspeed (see FW_TKO_AIRSPD)
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1.0     |          | 0.1       | -1.0    | m/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1.0 |  | 0.1 | -1.0 | m/s
 
 ### RWTO_ROT_TIME (`FLOAT`) {#RWTO_ROT_TIME}
 
@@ -33583,9 +33858,9 @@ Takeoff rotation time.
 
 This is the time desired to linearly ramp in takeoff pitch constraints during the takeoff rotation
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      |          | 0.1       | 1.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 |  | 0.1 | 1.0 | s
 
 ### RWTO_TKOFF (`INT32`) {#RWTO_TKOFF}
 
@@ -33732,9 +34007,9 @@ UTC offset (unit: min).
 
 the difference in hours and minutes from Coordinated Universal Time (UTC) for a your place and date. for example, In case of South Korea(UTC+09:00), UTC offset is 540 min (9\*60) refer to https://en.wikipedia.org/wiki/List_of_UTC_time_offsets
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -1000    | 1000     |           | 0       | min  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -1000 | 1000 |  | 0 | min
 
 ### SDLOG_UUID (`INT32`) {#SDLOG_UUID}
 
@@ -33765,9 +34040,9 @@ Simulator Battery minimal percentage.
 Can be used to alter the battery level during SITL- or HITL-simulation on the fly.
 Particularly useful for testing different low-battery behaviour.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 100      | 0.1       | 50.0    | %    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 100 | 0.1 | 50.0 | %
 
 ## Sensor Calibration
 
@@ -33858,9 +34133,9 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Accelerometer 0 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC0_XSCALE (`FLOAT`) {#CAL_ACC0_XSCALE}
 
@@ -33874,9 +34149,9 @@ Accelerometer 0 X-axis scaling factor.
 
 Accelerometer 0 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC0_YSCALE (`FLOAT`) {#CAL_ACC0_YSCALE}
 
@@ -33890,9 +34165,9 @@ Accelerometer 0 Y-axis scaling factor.
 
 Accelerometer 0 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC0_ZSCALE (`FLOAT`) {#CAL_ACC0_ZSCALE}
 
@@ -33989,9 +34264,9 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Accelerometer 1 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC1_XSCALE (`FLOAT`) {#CAL_ACC1_XSCALE}
 
@@ -34005,9 +34280,9 @@ Accelerometer 1 X-axis scaling factor.
 
 Accelerometer 1 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC1_YSCALE (`FLOAT`) {#CAL_ACC1_YSCALE}
 
@@ -34021,9 +34296,9 @@ Accelerometer 1 Y-axis scaling factor.
 
 Accelerometer 1 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC1_ZSCALE (`FLOAT`) {#CAL_ACC1_ZSCALE}
 
@@ -34120,9 +34395,9 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Accelerometer 2 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC2_XSCALE (`FLOAT`) {#CAL_ACC2_XSCALE}
 
@@ -34136,9 +34411,9 @@ Accelerometer 2 X-axis scaling factor.
 
 Accelerometer 2 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC2_YSCALE (`FLOAT`) {#CAL_ACC2_YSCALE}
 
@@ -34152,9 +34427,9 @@ Accelerometer 2 Y-axis scaling factor.
 
 Accelerometer 2 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC2_ZSCALE (`FLOAT`) {#CAL_ACC2_ZSCALE}
 
@@ -34251,9 +34526,9 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Accelerometer 3 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC3_XSCALE (`FLOAT`) {#CAL_ACC3_XSCALE}
 
@@ -34267,9 +34542,9 @@ Accelerometer 3 X-axis scaling factor.
 
 Accelerometer 3 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC3_YSCALE (`FLOAT`) {#CAL_ACC3_YSCALE}
 
@@ -34283,9 +34558,9 @@ Accelerometer 3 Y-axis scaling factor.
 
 Accelerometer 3 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m/s^2
 
 ### CAL_ACC3_ZSCALE (`FLOAT`) {#CAL_ACC3_ZSCALE}
 
@@ -34526,25 +34801,25 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Gyroscope 0 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO0_YOFF (`FLOAT`) {#CAL_GYRO0_YOFF}
 
 Gyroscope 0 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO0_ZOFF (`FLOAT`) {#CAL_GYRO0_ZOFF}
 
 Gyroscope 0 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO1_ID (`INT32`) {#CAL_GYRO1_ID}
 
@@ -34633,25 +34908,25 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Gyroscope 1 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO1_YOFF (`FLOAT`) {#CAL_GYRO1_YOFF}
 
 Gyroscope 1 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO1_ZOFF (`FLOAT`) {#CAL_GYRO1_ZOFF}
 
 Gyroscope 1 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO2_ID (`INT32`) {#CAL_GYRO2_ID}
 
@@ -34740,25 +35015,25 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Gyroscope 2 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO2_YOFF (`FLOAT`) {#CAL_GYRO2_YOFF}
 
 Gyroscope 2 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO2_ZOFF (`FLOAT`) {#CAL_GYRO2_ZOFF}
 
 Gyroscope 2 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO3_ID (`INT32`) {#CAL_GYRO3_ID}
 
@@ -34847,25 +35122,25 @@ An internal sensor will force a value of -1, so a GCS should only attempt to con
 
 Gyroscope 3 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO3_YOFF (`FLOAT`) {#CAL_GYRO3_YOFF}
 
 Gyroscope 3 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_GYRO3_ZOFF (`FLOAT`) {#CAL_GYRO3_ZOFF}
 
 Gyroscope 3 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | rad/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | rad/s
 
 ### CAL_MAG0_ID (`INT32`) {#CAL_MAG0_ID}
 
@@ -34883,9 +35158,9 @@ Magnetometer 0 Custom Euler Pitch Angle.
 
 Setting this parameter changes CAL_MAG0_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG0_PRIO (`INT32`) {#CAL_MAG0_PRIO}
 
@@ -34911,9 +35186,9 @@ Magnetometer 0 Custom Euler Roll Angle.
 
 Setting this parameter changes CAL_MAG0_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG0_ROT (`INT32`) {#CAL_MAG0_ROT}
 
@@ -34998,9 +35273,9 @@ Magnetometer 0 X-axis off diagonal scale factor.
 
 Magnetometer 0 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG0_XSCALE (`FLOAT`) {#CAL_MAG0_XSCALE}
 
@@ -35016,9 +35291,9 @@ Magnetometer 0 Custom Euler Yaw Angle.
 
 Setting this parameter changes CAL_MAG0_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG0_YCOMP (`FLOAT`) {#CAL_MAG0_YCOMP}
 
@@ -35046,9 +35321,9 @@ Magnetometer 0 Y-axis off diagonal scale factor.
 
 Magnetometer 0 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG0_YSCALE (`FLOAT`) {#CAL_MAG0_YSCALE}
 
@@ -35084,9 +35359,9 @@ Magnetometer 0 Z-axis off diagonal scale factor.
 
 Magnetometer 0 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG0_ZSCALE (`FLOAT`) {#CAL_MAG0_ZSCALE}
 
@@ -35112,9 +35387,9 @@ Magnetometer 1 Custom Euler Pitch Angle.
 
 Setting this parameter changes CAL_MAG1_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG1_PRIO (`INT32`) {#CAL_MAG1_PRIO}
 
@@ -35140,9 +35415,9 @@ Magnetometer 1 Custom Euler Roll Angle.
 
 Setting this parameter changes CAL_MAG1_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG1_ROT (`INT32`) {#CAL_MAG1_ROT}
 
@@ -35227,9 +35502,9 @@ Magnetometer 1 X-axis off diagonal scale factor.
 
 Magnetometer 1 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG1_XSCALE (`FLOAT`) {#CAL_MAG1_XSCALE}
 
@@ -35245,9 +35520,9 @@ Magnetometer 1 Custom Euler Yaw Angle.
 
 Setting this parameter changes CAL_MAG1_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG1_YCOMP (`FLOAT`) {#CAL_MAG1_YCOMP}
 
@@ -35275,9 +35550,9 @@ Magnetometer 1 Y-axis off diagonal scale factor.
 
 Magnetometer 1 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG1_YSCALE (`FLOAT`) {#CAL_MAG1_YSCALE}
 
@@ -35313,9 +35588,9 @@ Magnetometer 1 Z-axis off diagonal scale factor.
 
 Magnetometer 1 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG1_ZSCALE (`FLOAT`) {#CAL_MAG1_ZSCALE}
 
@@ -35341,9 +35616,9 @@ Magnetometer 2 Custom Euler Pitch Angle.
 
 Setting this parameter changes CAL_MAG2_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG2_PRIO (`INT32`) {#CAL_MAG2_PRIO}
 
@@ -35369,9 +35644,9 @@ Magnetometer 2 Custom Euler Roll Angle.
 
 Setting this parameter changes CAL_MAG2_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG2_ROT (`INT32`) {#CAL_MAG2_ROT}
 
@@ -35456,9 +35731,9 @@ Magnetometer 2 X-axis off diagonal scale factor.
 
 Magnetometer 2 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG2_XSCALE (`FLOAT`) {#CAL_MAG2_XSCALE}
 
@@ -35474,9 +35749,9 @@ Magnetometer 2 Custom Euler Yaw Angle.
 
 Setting this parameter changes CAL_MAG2_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG2_YCOMP (`FLOAT`) {#CAL_MAG2_YCOMP}
 
@@ -35504,9 +35779,9 @@ Magnetometer 2 Y-axis off diagonal scale factor.
 
 Magnetometer 2 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG2_YSCALE (`FLOAT`) {#CAL_MAG2_YSCALE}
 
@@ -35542,9 +35817,9 @@ Magnetometer 2 Z-axis off diagonal scale factor.
 
 Magnetometer 2 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG2_ZSCALE (`FLOAT`) {#CAL_MAG2_ZSCALE}
 
@@ -35570,9 +35845,9 @@ Magnetometer 3 Custom Euler Pitch Angle.
 
 Setting this parameter changes CAL_MAG3_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG3_PRIO (`INT32`) {#CAL_MAG3_PRIO}
 
@@ -35598,9 +35873,9 @@ Magnetometer 3 Custom Euler Roll Angle.
 
 Setting this parameter changes CAL_MAG3_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG3_ROT (`INT32`) {#CAL_MAG3_ROT}
 
@@ -35685,9 +35960,9 @@ Magnetometer 3 X-axis off diagonal scale factor.
 
 Magnetometer 3 X-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG3_XSCALE (`FLOAT`) {#CAL_MAG3_XSCALE}
 
@@ -35703,9 +35978,9 @@ Magnetometer 3 Custom Euler Yaw Angle.
 
 Setting this parameter changes CAL_MAG3_ROT to "Custom Euler Angle"
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -180     | 180      |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -180 | 180 |  | 0.0 | deg
 
 ### CAL_MAG3_YCOMP (`FLOAT`) {#CAL_MAG3_YCOMP}
 
@@ -35733,9 +36008,9 @@ Magnetometer 3 Y-axis off diagonal scale factor.
 
 Magnetometer 3 Y-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG3_YSCALE (`FLOAT`) {#CAL_MAG3_YSCALE}
 
@@ -35771,9 +36046,9 @@ Magnetometer 3 Z-axis off diagonal scale factor.
 
 Magnetometer 3 Z-axis offset.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 0.0     | gauss |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | gauss
 
 ### CAL_MAG3_ZSCALE (`FLOAT`) {#CAL_MAG3_ZSCALE}
 
@@ -35868,9 +36143,9 @@ Minimum height above ground when reliant on optical flow.
 This parameter defines the minimum distance from ground at which the optical flow sensor operates reliably.
 The sensor may be usable below this height, but accuracy will progressively reduce to loss of focus.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 1.0      | 0.1       | 0.08    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 1.0 | 0.1 | 0.08 | m
 
 ## Sensors
 
@@ -35958,9 +36233,9 @@ Airspeed sensor tube diameter.
 
 Only used for the Tube Pressure Drop Compensation
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.5      | 100      |           | 1.5     | mm   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.5 | 100 |  | 1.5 | mm
 
 ### CAL_AIR_TUBELEN (`FLOAT`) {#CAL_AIR_TUBELEN}
 
@@ -36214,9 +36489,9 @@ Low pass filter cutoff frequency for accel.
 The cutoff frequency for the 2nd order butterworth filter on the primary accelerometer.
 This only affects the signal sent to the controllers, not the estimators. 0 disables the filter.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 1000     |           | 30.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 1000 |  | 30.0 | Hz
 
 ### IMU_DGYRO_CUTOFF (`FLOAT`) {#IMU_DGYRO_CUTOFF}
 
@@ -36231,9 +36506,9 @@ leads to reduced control latency and permits to increase the P gains.
 
 A value of 0 disables the filter.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 1000     | 0.1       | 20.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 1000 | 0.1 | 20.0 | Hz
 
 ### IMU_GYRO_CAL_EN (`INT32`) {#IMU_GYRO_CAL_EN}
 
@@ -36253,9 +36528,9 @@ It applies also to the angular acceleration (D-Term filter), see IMU_DGYRO_CUTOF
 
 A value of 0 disables the filter.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 1000     | 0.1       | 40.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 1000 | 0.1 | 40.0 | Hz
 
 ### IMU_GYRO_DNF_BW (`FLOAT`) {#IMU_GYRO_DNF_BW}
 
@@ -36322,9 +36597,10 @@ IMU gyro FFT length.
 - `1024`: 1024
 - `4096`: 4096
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          |           | 512     | Hz   |
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  |  | 512 | Hz
 
 ### IMU_GYRO_FFT_MAX (`FLOAT`) {#IMU_GYRO_FFT_MAX}
 
@@ -36358,9 +36634,9 @@ The frequency width of the stop band for the 2nd order notch filter on the prima
 See "IMU_GYRO_NF0_FRQ" to activate the filter and to set the notch frequency.
 Applies to both angular velocity and angular acceleration sent to the controllers.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 100      | 0.1       | 20.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 100 | 0.1 | 20.0 | Hz
 
 ### IMU_GYRO_NF0_FRQ (`FLOAT`) {#IMU_GYRO_NF0_FRQ}
 
@@ -36374,9 +36650,9 @@ See "IMU_GYRO_NF0_BW" to set the bandwidth of the filter.
 
 A value of 0 disables the filter.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 1000     | 0.1       | 0.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 1000 | 0.1 | 0.0 | Hz
 
 ### IMU_GYRO_NF1_BW (`FLOAT`) {#IMU_GYRO_NF1_BW}
 
@@ -36386,9 +36662,9 @@ The frequency width of the stop band for the 2nd order notch filter on the prima
 See "IMU_GYRO_NF1_FRQ" to activate the filter and to set the notch frequency.
 Applies to both angular velocity and angular acceleration sent to the controllers.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 100      | 0.1       | 20.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 100 | 0.1 | 20.0 | Hz
 
 ### IMU_GYRO_NF1_FRQ (`FLOAT`) {#IMU_GYRO_NF1_FRQ}
 
@@ -36402,9 +36678,9 @@ See "IMU_GYRO_NF1_BW" to set the bandwidth of the filter.
 
 A value of 0 disables the filter.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 0        | 1000     | 0.1       | 0.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0 | 1000 | 0.1 | 0.0 | Hz
 
 ### IMU_GYRO_RATEMAX (`INT32`) {#IMU_GYRO_RATEMAX}
 
@@ -36424,9 +36700,10 @@ Note: sensor data is always read and filtered at the full raw rate (eg commonly 
 - `1000`: 1000 Hz
 - `2000`: 2000 Hz
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 100      | 2000     |           | 400     | Hz   |
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 100 | 2000 |  | 400 | Hz
 
 ### IMU_INTEG_RATE (`INT32`) {#IMU_INTEG_RATE}
 
@@ -36442,9 +36719,10 @@ Recommended to set this to a multiple of the estimator update period (currently 
 - `250`: 250 Hz
 - `400`: 400 Hz
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 100      | 1000     |           | 200     | Hz   |
+
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 100 | 1000 |  | 200 | Hz
 
 ### INA220_CONFIG (`INT32`) {#INA220_CONFIG}
 
@@ -36656,7 +36934,6 @@ If enabled, the filter will be configured to accept external heading as an aidin
 - `0`: Disabled
 - `1`: Enabled
 
-| Reboot  | minValue | maxValue | increment | default | unit |
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; |          |          |           | 0       |      |
 
@@ -36675,22 +36952,12 @@ Toggles external magnetometer aiding in the device filter.
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; |          |          |           | 0       |      |
 
-### MS_FILT_RATE_HZ (`INT32`) {#MS_FILT_RATE_HZ}
-
-MicroStrain EKF data rate.
-
-The rate at which the INS data is published (Hz).
 Valid rates: 0 or any factor of 1000.
 
 | Reboot  | minValue | maxValue | increment | default | unit |
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; | 0        | 1000     |           | 250     |      |
 
-### MS_GNSS_AID_SRC (`INT32`) {#MS_GNSS_AID_SRC}
-
-MicroStrain GNSS aiding source control.
-
-Select the source of gnss aiding (GNSS/INS).
 
 **Values:**
 
@@ -36714,11 +36981,6 @@ In the case of a dual antenna setup, this is antenna 1.
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; |          |          |           | 0.0     |      |
 
-### MS_GNSS_OFF1_Y (`FLOAT`) {#MS_GNSS_OFF1_Y}
-
-MicroStrain GNSS lever arm offset 1 (Y).
-
-Lever arm offset (m) in the Y direction for the external GNSS receiver.
 In the case of a dual antenna setup, this is antenna 1.
 
 | Reboot  | minValue | maxValue | increment | default | unit |
@@ -36737,7 +36999,6 @@ In the case of a dual antenna setup, this is antenna 1.
 | &check; |          |          |           | 0.0     |      |
 
 ### MS_GNSS_OFF2_X (`FLOAT`) {#MS_GNSS_OFF2_X}
-
 MicroStrain GNSS lever arm offset 2 (X).
 
 Lever arm offset (m) in the X direction for antenna 2
@@ -36790,10 +37051,6 @@ Ranges vary by device and map to integer codes. Check the device's [User Manual]
 | Reboot  | minValue | maxValue | increment | default | unit |
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; |          |          |           | -1      |      |
-
-### MS_IMU_RATE_HZ (`INT32`) {#MS_IMU_RATE_HZ}
-
-MicroStrain IMU data rate.
 
 Accelerometer and Gyroscope data rate (Hz).
 Valid rates: 0 or any factor of 1000.
@@ -36856,7 +37113,6 @@ INS mode publishes the INS data to the vehicle topics to be used for navigation.
 - `0`: Sensor Mode
 - `1`: INS Mode
 
-| Reboot  | minValue | maxValue | increment | default | unit |
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; |          |          |           | 0       |      |
 
@@ -36921,11 +37177,6 @@ The driver uses the body frame velocity from the optical flow sensor as the aidi
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; |          |          |           | 0       |      |
 
-### MS_SENSOR_PTCH (`FLOAT`) {#MS_SENSOR_PTCH}
-
-MicroStrain Sensor to Vehicle Transform (Pitch).
-
-The orientation of the device (Radians) with respect to the vehicle frame around the y axis.
 Requires MS_SVT_EN to be enabled to be used.
 
 | Reboot  | minValue | maxValue | increment | default | unit |
@@ -36943,11 +37194,6 @@ Requires MS_SVT_EN to be enabled to be used.
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; |          |          |           | 0.0     |      |
 
-### MS_SENSOR_YAW (`FLOAT`) {#MS_SENSOR_YAW}
-
-MicroStrain Sensor to Vehicle Transform (Yaw).
-
-The orientation of the device (Radians) with respect to the vehicle frame around the z axis.
 Requires MS_SVT_EN to be enabled to be used.
 
 | Reboot  | minValue | maxValue | increment | default | unit |
@@ -36986,9 +37232,9 @@ PCF8583 rotorfreq (i2c) poll interval.
 
 Determines how often the sensor is read out.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          |           | 1000000 | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  |  | 1000000 | us
 
 ### PCF8583_RESET (`INT32`) {#PCF8583_RESET}
 
@@ -37053,9 +37299,9 @@ AFBR Rangefinder Short/Long Range Threshold Hysteresis.
 
 This parameter defines the hysteresis for switching between short and long range mode.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 10       |           | 1       | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 10 |  | 1 | m
 
 ### SENS_AFBR_L_RATE (`INT32`) {#SENS_AFBR_L_RATE}
 
@@ -37102,9 +37348,9 @@ This parameter defines the threshold for switching between short and long range 
 The mode will switch from short to long range when the distance is greater than the threshold plus the hysteresis.
 The mode will switch from long to short range when the distance is less than the threshold minus the hysteresis.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 50       |           | 4       | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 50 |  | 4 | m
 
 ### SENS_BAHRS_CFG (`INT32`) {#SENS_BAHRS_CFG}
 
@@ -37135,9 +37381,9 @@ Configure on which serial port to run EULER-NAV BAHRS.
 
 QNH for barometer.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 500      | 1500     |           | 1013.25 | hPa  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 500 | 1500 |  | 1013.25 | hPa
 
 ### SENS_BARO_RATE (`FLOAT`) {#SENS_BARO_RATE}
 
@@ -37146,9 +37392,9 @@ Baro max rate.
 Barometric air data maximum publication rate. This is an upper bound,
 actual barometric data rate is still dependent on the sensor.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1        | 200      |           | 20.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1 | 200 |  | 20.0 | Hz
 
 ### SENS_BAR_AUTOCAL (`INT32`) {#SENS_BAR_AUTOCAL}
 
@@ -37222,9 +37468,9 @@ Rotation from flight controller board to vehicle body frame.
 This parameter gets set during the "level horizon" calibration or can be
 set manually.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -45.0    | 45.0     |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -45.0 | 45.0 |  | 0.0 | deg
 
 ### SENS_BOARD_Y_OFF (`FLOAT`) {#SENS_BOARD_Y_OFF}
 
@@ -37234,9 +37480,9 @@ Rotation from flight controller board to vehicle body frame.
 This parameter gets set during the "level horizon" calibration or can be
 set manually.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -45.0    | 45.0     |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -45.0 | 45.0 |  | 0.0 | deg
 
 ### SENS_BOARD_Z_OFF (`FLOAT`) {#SENS_BOARD_Z_OFF}
 
@@ -37245,9 +37491,9 @@ Board rotation Z (yaw) offset.
 Rotation from flight controller board to vehicle body frame.
 Has to be set manually (not set by any calibration).
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | -45.0    | 45.0     |           | 0.0     | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | -45.0 | 45.0 |  | 0.0 | deg
 
 ### SENS_CM8JL65_CFG (`INT32`) {#SENS_CM8JL65_CFG}
 
@@ -37813,9 +38059,9 @@ Optical flow max rate.
 Optical flow data maximum publication rate. This is an upper bound,
 actual optical flow data rate is still dependent on the sensor.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 1        | 200      |           | 70.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 1 | 200 |  | 70.0 | Hz
 
 ### SENS_FLOW_ROT (`INT32`) {#SENS_FLOW_ROT}
 
@@ -38031,9 +38277,9 @@ Sets the longest time constant that will be applied to the calculation of GPS
 position and height offsets used to correct data from multiple GPS data for
 steady state position differences.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 100.0    |           | 10.0    | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 100.0 |  | 10.0 | s
 
 ### SENS_ILABS_CFG (`INT32`) {#SENS_ILABS_CFG}
 
@@ -38168,9 +38414,9 @@ Magnetometer max rate.
 Magnetometer data maximum publication rate. This is an upper bound,
 actual magnetometer data rate is still dependent on the sensor.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | 1        | 200      |           | 15.0    | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 1 | 200 |  | 15.0 | Hz
 
 ### SENS_MAG_SIDES (`INT32`) {#SENS_MAG_SIDES}
 
@@ -39174,9 +39420,9 @@ This occurs in situations where the two antenna ARPs may not be exactly at the s
 Since pitch is defined as the right-handed rotation about the vehicle Y axis,
 a situation where the main antenna is mounted lower than the aux antenna (assuming the default antenna setup) will result in a positive pitch.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -90      | 90       |           | 0       | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -90 | 90 |  | 0 | deg
 
 ### SEP_PORT1_CFG (`INT32`) {#SEP_PORT1_CFG}
 
@@ -39276,9 +39522,9 @@ The offset angle increases clockwise.
 Set this to 90 if the rover antenna is placed on the
 right side of the vehicle and the moving base antenna is on the left side.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; | -360     | 360      |           | 0       | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | -360 | 360 |  | 0 | deg
 
 ## Serial
 
@@ -40447,7 +40693,7 @@ Automatically configure default values.
 
 Set to 1 to reset parameters on next system startup (setting defaults).
 Platform-specific values are used if available.
-RC\* parameters are preserved.
+RC* parameters are preserved.
 
 **Values:**
 
@@ -40478,7 +40724,6 @@ WARNING: do not cut the power during an update process, otherwise you will
 have to recover using some alternative method (e.g. JTAG).
 
 Instructions:
-
 - Insert an SD card
 - Enable this parameter
 - Reboot the board (plug the power or send a reboot command)
@@ -40545,9 +40790,9 @@ A temperature increase greater than this value is required during calibration.
 Calibration will complete for each sensor when the temperature increase above the starting temperature exceeds the value set by SYS_CAL_TDEL.
 If the temperature rise is insufficient, the calibration will continue indefinitely and the board will need to be repowered to exit.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 10       |          |           | 24      | celcius |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 10 |  |  | 24 | celcius
 
 ### SYS_CAL_TMAX (`INT32`) {#SYS_CAL_TMAX}
 
@@ -40555,9 +40800,9 @@ Maximum starting temperature for thermal calibration.
 
 Temperature calibration will not start if the temperature of any sensor is higher than the value set by SYS_CAL_TMAX.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; |          |          |           | 10      | celcius |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 10 | celcius
 
 ### SYS_CAL_TMIN (`INT32`) {#SYS_CAL_TMIN}
 
@@ -40565,9 +40810,9 @@ Minimum starting temperature for thermal calibration.
 
 Temperature calibration for each sensor will ignore data if the temperature is lower than the value set by SYS_CAL_TMIN.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; |          |          |           | 5       | celcius |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 5 | celcius
 
 ### SYS_DM_BACKEND (`INT32`) {#SYS_DM_BACKEND}
 
@@ -42966,9 +43211,9 @@ Simulator Gazebo bridge enable.
 
 UAVCAN CAN bus bitrate.
 
-| Reboot  | minValue | maxValue | increment | default | unit  |
-| ------- | -------- | -------- | --------- | ------- | ----- |
-| &check; | 20000    | 1000000  |           | 1000000 | bit/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 20000 | 1000000 |  | 1000000 | bit/s
 
 ### UAVCAN_ECU_FUELT (`INT32`) {#UAVCAN_ECU_FUELT}
 
@@ -42996,9 +43241,9 @@ UAVCAN fuel tank maximum capacity.
 
 This parameter defines the maximum fuel capacity of the vehicle's fuel tank.
 
-| Reboot  | minValue | maxValue | increment | default | unit   |
-| ------- | -------- | -------- | --------- | ------- | ------ |
-| &check; | 0.0      | 100000.0 | 0.1       | 15.0    | liters |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; | 0.0 | 100000.0 | 0.1 | 15.0 | liters
 
 ### UAVCAN_ENABLE (`INT32`) {#UAVCAN_ENABLE}
 
@@ -43198,9 +43443,9 @@ UAVCAN rangefinder maximum range.
 
 This parameter defines the maximum valid range for a rangefinder connected via UAVCAN.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 999.0   | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 999.0 | m
 
 ### UAVCAN_RNG_MIN (`FLOAT`) {#UAVCAN_RNG_MIN}
 
@@ -43208,9 +43453,9 @@ UAVCAN rangefinder minimum range.
 
 This parameter defines the minimum valid range for a rangefinder connected via UAVCAN.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 0.0 | m
 
 ### UAVCAN_SUB_ASPD (`INT32`) {#UAVCAN_SUB_ASPD}
 
@@ -43739,9 +43984,9 @@ UWB sensor X offset in body frame.
 
 UWB sensor positioning in relation to Drone in NED. X offset. A Positive offset results in a Position o
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.01      | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.01 | 0.0 | m
 
 ### UWB_INIT_OFF_Y (`FLOAT`) {#UWB_INIT_OFF_Y}
 
@@ -43749,9 +43994,9 @@ UWB sensor Y offset in body frame.
 
 UWB sensor positioning in relation to Drone in NED. Y offset.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.01      | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.01 | 0.0 | m
 
 ### UWB_INIT_OFF_Z (`FLOAT`) {#UWB_INIT_OFF_Z}
 
@@ -43759,9 +44004,9 @@ UWB sensor Z offset in body frame.
 
 UWB sensor positioning in relation to Drone in NED. Z offset.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          | 0.01      | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  | 0.01 | 0.0 | m
 
 ### UWB_PORT_CFG (`INT32`) {#UWB_PORT_CFG}
 
@@ -43966,9 +44211,9 @@ RX rate timeout configuration.
 Specifies after how many seconds without receiving data the DDS connection is reestablished.
 A value less than one disables the RX rate timeout.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          |           | -1      | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  |  | -1 | s
 
 ### UXRCE_DDS_SYNCC (`INT32`) {#UXRCE_DDS_SYNCC}
 
@@ -43997,9 +44242,9 @@ TX rate timeout configuration.
 Specifies after how many seconds without sending data the DDS connection is reestablished.
 A value less than one disables the TX rate timeout.
 
-| Reboot  | minValue | maxValue | increment | default | unit |
-| ------- | -------- | -------- | --------- | ------- | ---- |
-| &check; |          |          |           | 3       | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&check; |  |  |  | 3 | s
 
 ## VOXL ESC
 
@@ -44009,9 +44254,9 @@ UART ESC baud rate.
 
 Default rate is 250Kbps, which is used in off-the-shelf MoadalAI ESC products.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 250000  | bit/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 250000 | bit/s
 
 ### VOXL_ESC_CMD (`INT32`) {#VOXL_ESC_CMD}
 
@@ -44105,9 +44350,9 @@ UART ESC RPM Max.
 
 Maximum RPM for ESC
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 15000   | rpm  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 15000 | rpm
 
 ### VOXL_ESC_RPM_MIN (`INT32`) {#VOXL_ESC_RPM_MIN}
 
@@ -44115,9 +44360,9 @@ UART ESC RPM Min.
 
 Minimum RPM for ESC
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; |          |          |           | 5500    | rpm  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 5500 | rpm
 
 ### VOXL_ESC_SDIR1 (`INT32`) {#VOXL_ESC_SDIR1}
 
@@ -44278,9 +44523,9 @@ VOXL2_IO UART baud rate.
 
 Default rate is 921600, which is used for communicating with VOXL2_IO board
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; |          |          |           | 921600  | bit/s |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; |  |  |  | 921600 | bit/s
 
 ### VOXL2_IO_CMAX (`INT32`) {#VOXL2_IO_CMAX}
 
@@ -44288,9 +44533,9 @@ VOXL2_IO Calibration Max PWM.
 
 Maximum duration (microseconds) for VOXL2_IO board
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 2000     |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2000 |  | 2000 | us
 
 ### VOXL2_IO_CMIN (`INT32`) {#VOXL2_IO_CMIN}
 
@@ -44298,9 +44543,9 @@ VOXL2_IO Calibration Min PWM.
 
 Minimum duration (microseconds) for VOXL2_IO board
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 2000     |           | 1050    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2000 |  | 1050 | us
 
 ### VOXL2_IO_DIS (`INT32`) {#VOXL2_IO_DIS}
 
@@ -44308,9 +44553,9 @@ VOXL2_IO Disabled PWM.
 
 Pulse duration in disabled state (microseconds) for VOXL2_IO board
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 2000     |           | 1000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2000 |  | 1000 | us
 
 ### VOXL2_IO_MAX (`INT32`) {#VOXL2_IO_MAX}
 
@@ -44318,9 +44563,9 @@ VOXL2_IO Max PWM.
 
 Maximum duration (microseconds) for VOXL2_IO board
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 2000     |           | 2000    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2000 |  | 2000 | us
 
 ### VOXL2_IO_MIN (`INT32`) {#VOXL2_IO_MIN}
 
@@ -44328,9 +44573,9 @@ VOXL2_IO Min PWM.
 
 Minimum duration (microseconds) for VOXL2_IO board
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 2000     |           | 1100    | us   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 2000 |  | 1100 | us
 
 ## VTOL Attitude Control
 
@@ -44368,9 +44613,9 @@ Time in seconds it takes to tilt form VT_TILT_FW to VT_TILT_MC.
 
 Backtransition deceleration setpoint to tilt I gain.
 
-| Reboot | minValue | maxValue | increment | default | unit    |
-| ------ | -------- | -------- | --------- | ------- | ------- |
-| &nbsp; | 0        | 0.3      | 0.05      | 0.1     | rad s/m |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 0.3 | 0.05 | 0.1 | rad s/m
 
 ### VT_B_DEC_MSS (`FLOAT`) {#VT_B_DEC_MSS}
 
@@ -44379,9 +44624,9 @@ Approximate deceleration during back transition.
 Used to calculate back transition distance in an auto mode.
 For standard vtol and tiltrotors a controller is used to track this value during the transition.
 
-| Reboot | minValue | maxValue | increment | default | unit  |
-| ------ | -------- | -------- | --------- | ------- | ----- |
-| &nbsp; | 0.5      | 10       | 0.1       | 2.0     | m/s^2 |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.5 | 10 | 0.1 | 2.0 | m/s^2
 
 ### VT_B_TRANS_DUR (`FLOAT`) {#VT_B_TRANS_DUR}
 
@@ -44399,9 +44644,9 @@ Back transition MC motor ramp up time.
 
 This sets the duration during which the MC motors ramp up to the commanded thrust during the back transition stage.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 20.0     | 0.1       | 3.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 20.0 | 0.1 | 3.0 | s
 
 ### VT_ELEV_MC_LOCK (`INT32`) {#VT_ELEV_MC_LOCK}
 
@@ -44419,7 +44664,7 @@ Use fixed-wing actuation in hover to accelerate forward.
 
 Prevents downforce from pitching the body down when facing wind.
 Uses puller/pusher (standard VTOL), or forward-tilt (tiltrotor VTOL) to accelerate forward instead.
-Only active if demanded pitch is below VT_PITCH_MIN.
+Only active if demanded pitch  is below VT_PITCH_MIN.
 Use VT_FWD_THRUST_SC to tune it.
 Descend mode is treated as Landing too.
 
@@ -44506,9 +44751,9 @@ Minimum altitude for fixed-wing flight. When the vehicle is in fixed-wing mode
 and the altitude drops below this altitude (relative altitude above local origin),
 it will instantly switch back to MC mode and execute behavior defined in COM_QC_ACT.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 200.0    | 1         | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 200.0 | 1 | 0.0 | m
 
 ### VT_FW_QC_HMAX (`INT32`) {#VT_FW_QC_HMAX}
 
@@ -44518,9 +44763,9 @@ Maximum height above the ground (if available, otherwise above
 Home if available, otherwise above the local origin) where triggering a quad-chute is possible.
 At high altitudes there is a big risk to deplete the battery and therefore crash if quad-chuting there.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          | 1         | 0       | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  | 1 | 0 | m
 
 ### VT_FW_QC_P (`INT32`) {#VT_FW_QC_P}
 
@@ -44530,9 +44775,9 @@ Absolute pitch threshold for quad-chute triggering in FW mode.
 Above this the vehicle will transition back to MC mode and execute behavior defined in COM_QC_ACT.
 Set to 0 do disable this threshold.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 180      |           | 0       | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 180 |  | 0 | deg
 
 ### VT_FW_QC_R (`INT32`) {#VT_FW_QC_R}
 
@@ -44542,9 +44787,9 @@ Absolute roll threshold for quad-chute triggering in FW mode.
 Above this the vehicle will transition back to MC mode and execute behavior defined in COM_QC_ACT.
 Set to 0 do disable this threshold.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 180      |           | 0       | deg  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 180 |  | 0 | deg
 
 ### VT_F_TRANS_DUR (`FLOAT`) {#VT_F_TRANS_DUR}
 
@@ -44572,9 +44817,9 @@ The duration of the front transition when there is no airspeed feedback availabl
 When airspeed is used, transition timeout is declared if airspeed does not
 reach VT_ARSP_BLEND after this time.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 1.0      | 30.0     | 0.5       | 6.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 1.0 | 30.0 | 0.5 | 6.0 | s
 
 ### VT_LND_PITCH_MIN (`FLOAT`) {#VT_LND_PITCH_MIN}
 
@@ -44606,9 +44851,9 @@ Defines the slew rate of the puller/pusher throttle during transitions.
 Zero will deactivate the slew rate limiting and thus produce an instant throttle
 rise to the transition throttle VT_F_TRANS_THR.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        |          | 0.01      | 0.33    | 1/s  |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 |  | 0.01 | 0.33 | 1/s
 
 ### VT_QC_ALT_LOSS (`FLOAT`) {#VT_QC_ALT_LOSS}
 
@@ -44621,9 +44866,9 @@ altitude reference.
 
 Set to 0 do disable.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 200.0    | 1         | 0.0     | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 200.0 | 1 | 0.0 | m
 
 ### VT_QC_T_ALT_LOSS (`FLOAT`) {#VT_QC_T_ALT_LOSS}
 
@@ -44637,9 +44882,9 @@ transition, it will instantly switch back to MC mode and execute behavior define
 
 Set to 0 do disable this threshold.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0        | 50       | 1         | 20.0    | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0 | 50 | 1 | 20.0 | m
 
 ### VT_SPOILER_MC_LD (`FLOAT`) {#VT_SPOILER_MC_LD}
 
@@ -44679,9 +44924,9 @@ Front transition minimum time.
 
 Minimum time in seconds for front transition.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 20.0     | 0.1       | 2.0     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 20.0 | 0.1 | 2.0 | s
 
 ### VT_TRANS_P2_DUR (`FLOAT`) {#VT_TRANS_P2_DUR}
 
@@ -44689,9 +44934,9 @@ Duration of front transition phase 2.
 
 Time in seconds it takes to tilt form VT_TILT_TRANS to VT_TILT_FW.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.1      | 5.0      | 0.01      | 0.5     | s    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.1 | 5.0 | 0.01 | 0.5 | s
 
 ### VT_TRANS_TIMEOUT (`FLOAT`) {#VT_TRANS_TIMEOUT}
 
@@ -44723,9 +44968,9 @@ Weather-vane roll angle to yawrate.
 
 The desired gain to convert roll sp into yaw rate sp.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 0.0      | 3.0      | 0.01      | 1.0     | Hz   |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 0.0 | 3.0 | 0.01 | 1.0 | Hz
 
 ## VTOL Takeoff
 
@@ -44735,9 +44980,9 @@ VTOL Takeoff relative loiter altitude.
 
 Altitude relative to home at which vehicle will loiter after front transition.
 
-| Reboot | minValue | maxValue | increment | default | unit |
-| ------ | -------- | -------- | --------- | ------- | ---- |
-| &nbsp; | 20       | 300      | 1         | 80      | m    |
+Reboot | minValue | maxValue | increment | default | unit
+--- | --- | --- | --- | --- | ---
+&nbsp; | 20 | 300 | 1 | 80 | m
 
 ## VTX
 
