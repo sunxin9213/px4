@@ -28988,8 +28988,6 @@ throttle and attitude or rate piloting.
 
 Trigger time for kill stick gesture.
 
-The timeout for holding the left stick to the lower left
-and the right stick to the lower right at the same time until the gesture
 kills the actuators one-way.
 
 A negative value disables the feature.
@@ -30964,7 +30962,6 @@ Yaw rate proportional gain, i.e. control output for angular speed error 1 rad/s.
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 0.0      | 0.6      | 0.01      | 0.2     |      |
 
-### MC_YAW_TQ_CUTOFF (`FLOAT`) {#MC_YAW_TQ_CUTOFF}
 
 Low pass filter cutoff frequency for yaw torque setpoint.
 
