@@ -28988,6 +28988,8 @@ throttle and attitude or rate piloting.
 
 Trigger time for kill stick gesture.
 
+The timeout for holding the left stick to the lower left
+and the right stick to the lower right at the same time until the gesture
 kills the actuators one-way.
 
 A negative value disables the feature.
@@ -30423,6 +30425,7 @@ Defined as corrective acceleration in m/s^2 per m/s velocity error
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 1.2      | 5        | 0.1       | 1.8     |      |
 
+Defined as corrective velocity in m/s per m position error
 
 Proportional gain for vertical position error.
 
