@@ -52,8 +52,6 @@ namespace vision_target_estimator
 
 using namespace matrix;
 
-constexpr float kDefaultVisionYawDistance = 10.f;
-
 VTEOrientation::VTEOrientation() :
 	ModuleParams(nullptr)
 {
@@ -195,9 +193,11 @@ bool VTEOrientation::processObsVision(TargetObs &obs)
 
 	float yaw_unc = fmaxf(fiducial_marker_yaw.yaw_var_ned, _min_ev_angle_var);
 
+	static constexpr float kDefaultVisionYawDistance = 10.f;
+
 	if (_ev_noise_md) {
-		const float range = _range_sensor.valid ? fmaxf(_range_sensor.dist_bottom, 1.f) : kDefaultVisionYawDistance;
-		yaw_unc = _min_ev_angle_var * range;
+		const float range = _range_sensor.valid ? _range_sensor.dist_bottom : kDefaultVisionYawDistance;
+		yaw_unc = fmaxf(sqrtf(_min_ev_angle_var) * range, _min_ev_angle_var);
 	}
 
 	obs.timestamp = fiducial_marker_yaw.timestamp;
@@ -228,23 +228,17 @@ bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 	estimator_aid_source1d_s &target_innov = _aid_src1d_buffer;
 	target_innov = {};
 
-	target_innov.time_last_fuse = _last_predict;
+	target_innov.time_last_fuse = _last_predict; // log _last_predict to be able to recompute dt_sync_us from the log
 	target_innov.timestamp_sample = target_obs.timestamp;
 	target_innov.timestamp = hrt_absolute_time();
 
 	const int64_t dt_sync_us = signedTimeDiffUs(_last_predict, target_obs.timestamp);
-	const bool measurement_stale = (dt_sync_us > static_cast<int64_t>(_meas_recent_timeout_us)) || (dt_sync_us < 0);
+	const bool measurement_too_old = dt_sync_us > static_cast<int64_t>(_meas_recent_timeout_us);
+	// allow for a 5ms jitter because _last_predict is set to now before the measurements are updated
+	const bool measurement_in_the_future = dt_sync_us < 0 && -dt_sync_us > static_cast<int64_t>(5_ms);
 
-	if (measurement_stale || !target_obs.updated) {
-		if (measurement_stale) {
-			PX4_INFO("Obs type: %d too old or in the future. Time sync: %.2f [ms] > timeout: %.2f [ms]",
-				 static_cast<int>(target_obs.type), static_cast<double>(dt_sync_us) / 1000.,
-				 static_cast<double>(_meas_recent_timeout_us) / 1000.);
-
-		} else {
-			PX4_DEBUG("Obs i = %d: non-valid", static_cast<int>(target_obs.type));
-		}
-
+	if (measurement_too_old || measurement_in_the_future || !target_obs.updated) {
+		// in the innovation toptic of the log, (time_last_fuse - timestamp_sample) provides dt_sync_us
 		target_innov.fused = false;
 		_vte_aid_ev_yaw_pub.publish(target_innov);
 		return false;

@@ -52,15 +52,6 @@ namespace vision_target_estimator
 
 using namespace matrix;
 
-// Geographic limits
-constexpr double kLatAbsMaxDeg =  90.0;
-constexpr double kLonAbsMaxDeg = 180.0;
-constexpr float kAltMinM = -350.f;
-constexpr float kAltMaxM = 10000.f;
-constexpr float kMinAbsMpcZVAutoDnMps = 1e-3f;
-constexpr float kDefaultVisionUncDistanceM = 10.f;
-constexpr float kMinTimesSyncNoInterpolationS = 0.1f;
-
 VTEPosition::VTEPosition() :
 	ModuleParams(nullptr)
 {
@@ -665,9 +656,10 @@ bool VTEPosition::processObsVision(TargetObs &obs)
 
 	// Use uncertainty from parameters or from vision messages
 	if (_ev_noise_md) {
+		static constexpr float kDefaultVisionUncDistanceM = 10.f;
 		// Uncertainty proportional to the vertical distance
-		const float meas_unc = _range_sensor.valid ? (_min_ev_pos_var * fmaxf(_range_sensor.dist_bottom, 1.f)) :
-				       (_min_ev_pos_var * kDefaultVisionUncDistanceM);
+		const float range = _range_sensor.valid ? _range_sensor.dist_bottom : kDefaultVisionUncDistanceM;
+		const float meas_unc = fmaxf(sqrtf(_min_ev_pos_var) * range, _min_ev_pos_var);
 		cov_rotated = diag(Vector3f(meas_unc, meas_unc, meas_unc));
 
 	} else {
@@ -863,9 +855,10 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_gnss, Targ
 	const float dt_sync_s_abs = fabsf(dt_sync_s);
 	bool uav_position_interpolated = false;
 
+	static constexpr float kMinTimesSyncNoInterpolationS = 0.1f;
+
 	// Compensate UAV motion during the latency interval
-	if (dt_sync_s_abs > kMinTimesSyncNoInterpolationS &&
-	    _uav_gps_vel.valid
+	if (dt_sync_s_abs > kMinTimesSyncNoInterpolationS && _uav_gps_vel.valid
 	    && isTimeDifferenceWithin(_uav_gps_vel.timestamp, _uav_gps_position.timestamp, _meas_updated_timeout_us)) {
 		const matrix::Vector3f uav_vel_ned = _uav_gps_vel.xyz;
 		const float delta_n = uav_vel_ned(vtest::Axis::x) * dt_sync_s;
@@ -952,20 +945,19 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 	_target_innov = {};
 	bool all_axis_fused = true;
 
-	_target_innov.time_last_fuse = _last_predict;
+	_target_innov.time_last_fuse = _last_predict; // log _last_predict to be able to recompute dt_sync_us from the log
 	_target_innov.timestamp_sample = target_obs.timestamp;
 	_target_innov.timestamp = hrt_absolute_time();
 
 	// Measurement's time delay (difference between state and measurement time on validity)
 	const int64_t dt_sync_us = signedTimeDiffUs(_last_predict, target_obs.timestamp);
+	const bool measurement_too_old = dt_sync_us > static_cast<int64_t>(_meas_recent_timeout_us);
+	// allow for a 5ms jitter because _last_predict is set to now before the measurements are updated
+	const bool measurement_in_the_future = dt_sync_us < 0 && -dt_sync_us > static_cast<int64_t>(5_ms);
 
 	// Reject old measurements or measurements in the "future" due to bad time sync
-	if (dt_sync_us > static_cast<int64_t>(_meas_recent_timeout_us) || dt_sync_us < 0) {
-
-		PX4_DEBUG("Obs type: %d too old or in the future. Time sync: %.2f [ms] (timeout: %.2f [ms])",
-			  static_cast<int>(target_obs.type),
-			  static_cast<double>(dt_sync_us) / 1000., static_cast<double>(_meas_recent_timeout_us) / 1000.);
-
+	if (measurement_too_old || measurement_in_the_future) {
+		// in the innovation toptic of the log, (time_last_fuse - timestamp_sample) provides dt_sync_us
 		_target_innov.fused = false;
 		perf_end(_vte_update_perf);
 		publishInnov(_target_innov, target_obs.type);
@@ -1174,6 +1166,8 @@ void VTEPosition::publishTarget()
 		// If the target is moving, move towards its expected location
 		float mpc_z_v_auto_dn = _mpc_z_v_auto_dn;
 
+		static constexpr float kMinAbsMpcZVAutoDnMps = 1e-3f;
+
 		if (fabsf(mpc_z_v_auto_dn) < kMinAbsMpcZVAutoDnMps) {
 			mpc_z_v_auto_dn = (mpc_z_v_auto_dn >= 0.f) ? kMinAbsMpcZVAutoDnMps : -kMinAbsMpcZVAutoDnMps;
 		}
@@ -1218,10 +1212,6 @@ void VTEPosition::checkMeasurementInputs()
 
 	if (_local_position.valid) {
 		_local_position.valid = isMeasUpdated(_local_position.timestamp);
-	}
-
-	if (_local_velocity.valid) {
-		_local_velocity.valid = isMeasUpdated(_local_velocity.timestamp);
 	}
 
 	if (_local_velocity.valid) {
@@ -1381,6 +1371,11 @@ void VTEPosition::updateParams()
 bool VTEPosition::isLatLonAltValid(double lat_deg, double lon_deg, float alt_m, const char *who,
 				   hrt_abstime *warn_last)
 {
+	static constexpr double kLatAbsMaxDeg =  90.0;
+	static constexpr double kLonAbsMaxDeg = 180.0;
+	static constexpr float kAltMinM = -350.f;
+	static constexpr float kAltMaxM = 10000.f;
+
 	// all finite
 	if (!PX4_ISFINITE(lat_deg) || !PX4_ISFINITE(lon_deg) || !PX4_ISFINITE(alt_m)) {
 		if (who && (!warn_last || shouldEmitWarning(*warn_last))) {
