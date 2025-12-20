@@ -57,10 +57,6 @@
 namespace vision_target_estimator
 {
 
-constexpr uint32_t kEstRestartTimeUs = 3_s; // Wait at least 3 second before re-starting the filter
-constexpr uint64_t kPosUpdatePeriodUs{20_ms}; // 50 Hz
-constexpr uint64_t kYawUpdatePeriodUs{20_ms}; // 50 Hz
-
 VisionTargetEst::VisionTargetEst() :
 	ModuleParams(nullptr),
 	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::vte)
@@ -698,7 +694,6 @@ void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local
 				   const bool vel_offset_updated)
 {
 	/* If the acceleration has been averaged for too long, reset the accumulator */
-	static constexpr uint32_t kMinAccDownsampleTimeoutUs = 40_ms; // 40 ms -> 25Hz
 	const uint32_t acc_downsample_timeout_us = math::max(static_cast<uint32_t>(kPosUpdatePeriodUs * 2),
 			kMinAccDownsampleTimeoutUs);
 
@@ -820,12 +815,9 @@ bool VisionTargetEst::pollLocalPose(LocalPose &local_pose)
 	return true;
 }
 
-bool VisionTargetEst::pollEstimatorInput(matrix::Vector3f &vehicle_acc_ned,
-		matrix::Quaternionf &quat_att,
-		matrix::Vector3f &gps_pos_offset_ned,
-		matrix::Vector3f &vel_offset_ned,
-		const bool vel_offset_updated,
-		bool &acc_valid)
+bool VisionTargetEst::pollEstimatorInput(matrix::Vector3f &vehicle_acc_ned, matrix::Quaternionf &quat_att,
+		matrix::Vector3f &gps_pos_offset_ned, matrix::Vector3f &vel_offset_ned,
+		const bool vel_offset_updated, bool &acc_valid)
 {
 	vehicle_attitude_s vehicle_attitude{};
 	vehicle_acceleration_s vehicle_acceleration{};
@@ -842,7 +834,6 @@ bool VisionTargetEst::pollEstimatorInput(matrix::Vector3f &vehicle_acc_ned,
 		_vehicle_acc_body.timestamp = vehicle_acceleration.timestamp;
 	}
 
-	static constexpr uint32_t kAccUpdatedTimeoutUs = 20_ms; // TODO: check if we can lower it
 	_vehicle_acc_body.valid = (_vehicle_acc_body.timestamp != 0)
 				  && !hasTimedOut(_vehicle_acc_body.timestamp, kAccUpdatedTimeoutUs);
 	acc_valid = _vehicle_acc_body.valid;

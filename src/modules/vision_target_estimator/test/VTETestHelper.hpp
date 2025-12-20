@@ -42,6 +42,7 @@
 #pragma once
 
 #include <parameters/param.h>
+#include <px4_platform_common/time.h>
 #include <uORB/Publication.hpp>
 #include <uORB/Subscription.hpp>
 #include <uORB/topics/fiducial_marker_pos_report.h>
@@ -59,33 +60,6 @@
 
 namespace vte_test
 {
-
-class SimTime
-{
-public:
-	explicit SimTime(hrt_abstime start_us = 0) : _timestamp(start_us)
-	{
-	}
-
-	void reset(hrt_abstime start_us = 0)
-	{
-		_timestamp = start_us;
-	}
-
-	hrt_abstime now() const
-	{
-		return _timestamp;
-	}
-
-	hrt_abstime advanceMicroseconds(hrt_abstime delta_us)
-	{
-		_timestamp += delta_us;
-		return _timestamp;
-	}
-
-private:
-	hrt_abstime _timestamp{0};
-};
 
 class ParamGuard
 {
@@ -191,11 +165,7 @@ private:
 
 inline matrix::Quaternionf identityQuat()
 {
-	matrix::Quaternionf q;
-	q(0) = 1.f;
-	q(1) = 0.f;
-	q(2) = 0.f;
-	q(3) = 0.f;
+	matrix::Quaternionf q{1.f, 0.f, 0.f, 0.f};
 	return q;
 }
 
@@ -213,6 +183,28 @@ void flushSubscription(std::unique_ptr<Subscription> &sub)
 	}
 
 	while (sub->update()) {}
+}
+
+template<typename Msg, typename Subscription>
+void flushSubscription(Subscription &sub)
+{
+	Msg msg{};
+
+	while (sub.update(&msg)) {}
+}
+
+inline hrt_abstime advanceMicroseconds(hrt_abstime delta_us)
+{
+	if (delta_us > 0) {
+		px4_usleep(static_cast<useconds_t>(delta_us));
+	}
+
+	return hrt_absolute_time();
+}
+
+inline hrt_abstime nowUs()
+{
+	return hrt_absolute_time();
 }
 
 inline bool publishVisionYaw(uORB::Publication<fiducial_marker_yaw_report_s> &pub,
