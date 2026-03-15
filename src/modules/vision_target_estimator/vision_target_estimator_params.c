@@ -276,11 +276,9 @@ PARAM_DEFINE_FLOAT(VTE_BIA_UNC_IN, 1.0f);
  * Initial GNSS bias averaging threshold
  *
  * When GNSS is available before vision, VTEST low-pass filters the first GNSS/vision
- * bias samples. The LPF exit requires consecutive samples to stay within this
- * threshold and for the LPF to have run for at least 2 * tau, or until
+ * bias samples. The LPF exit requires consecutive raw bias samples to stay
+ * within this threshold and for the LPF to have run for at least 2 * tau, or until
  * VTE_BIA_AVG_TOUT elapses.
- *
- * Set to 0 to disable averaging and activate the bias immediately.
  *
  * @unit m
  * @min 0.0
@@ -298,7 +296,8 @@ PARAM_DEFINE_FLOAT(VTE_BIA_AVG_THR, 0.3f);
  * During that phase, valid vision samples keep updating the LPF. While the
  * current GNSS-relative measurement stays valid, it can be propagated with the
  * UAV velocity estimate to match the vision timestamp. If that GNSS sample is
- * no longer valid, averaging stops and the current LPF bias is used.
+ * no longer valid, averaging stops, the current vision position is used, and the
+ * current LPF bias is activated.
  *
  * Set to 0 to disable averaging and activate the bias immediately.
  *

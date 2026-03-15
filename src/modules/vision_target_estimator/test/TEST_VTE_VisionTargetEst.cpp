@@ -48,6 +48,7 @@
 #include <uORB/Publication.hpp>
 #include <uORB/Subscription.hpp>
 #include <uORB/topics/fiducial_marker_pos_report.h>
+#include <uORB/topics/fiducial_marker_yaw_report.h>
 #include <uORB/topics/position_setpoint_triplet.h>
 #include <uORB/topics/vehicle_acceleration.h>
 #include <uORB/topics/vehicle_angular_velocity.h>
@@ -91,6 +92,7 @@ public:
 	using vte::VisionTargetEst::_orientation_estimator_running;
 	using vte::VisionTargetEst::_pos_sp_triplet_buffer;
 	using vte::VisionTargetEst::_pos_sp_triplet_sub;
+	using vte::VisionTargetEst::_vte_orientation;
 	using vte::VisionTargetEst::_position_estimator_running;
 	using vte::VisionTargetEst::_vehicle_acc_body;
 	using vte::VisionTargetEst::_vehicle_acc_ned_sum;
@@ -698,6 +700,35 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsPositionEstimator)
 	EXPECT_TRUE(_vte->allEstStoppedDueToTimeout());
 	EXPECT_FALSE(_vte->_position_estimator_running);
 	EXPECT_GT(_vte->_vte_position_stop_time, time_param_update);
+}
+
+TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsOrientationEstimator)
+{
+	// WHY: Timeout detection must stop a running yaw estimator and record stop time.
+	// WHAT: Initialize, force a timeout, and verify the estimator stops.
+	_vte->_vte_orientation_enabled = true;
+	_vte->_orientation_estimator_running = true;
+	_vte->_position_estimator_running = false;
+
+	ASSERT_TRUE(_vte->_vte_orientation.init());
+	vte::SensorFusionMaskU aid_mask{};
+	aid_mask.flags.use_vision_pos = 1;
+	_vte->_vte_orientation.set_vte_aid_mask(aid_mask.value);
+
+	const hrt_abstime timestamp = vte_test::nowUs();
+	uORB::Publication<fiducial_marker_yaw_report_s> vision_yaw_pub{ORB_ID(fiducial_marker_yaw_report)};
+	ASSERT_TRUE(vte_test::publishVisionYaw(vision_yaw_pub, 0.2f, 0.01f, timestamp));
+
+	_vte->_vte_orientation.update();
+	const hrt_abstime time_param_update = vte_test::nowUs();
+	_vte->_vte_orientation.set_vte_timeout(1_ms);
+	EXPECT_LT(_vte->_vte_orientation_stop_time, time_param_update); // running
+
+	vte_test::advanceMicroseconds(2_ms);
+
+	EXPECT_TRUE(_vte->allEstStoppedDueToTimeout());
+	EXPECT_FALSE(_vte->_orientation_estimator_running);
+	EXPECT_GT(_vte->_vte_orientation_stop_time, time_param_update);
 }
 
 TEST_F(VisionTargetEstTest, UpdateEstimatorsHandlesMissingLocalPose)

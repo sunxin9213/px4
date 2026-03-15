@@ -196,11 +196,6 @@ private:
 		return !hasTimedOut(ts, _meas_updated_timeout_us);
 	}
 
-	inline bool hasNewNonGpsPositionSensorData(const ObsValidMaskU &fusion_mask) const
-	{
-		return fusion_mask.flags.fuse_vision;
-	}
-
 	inline bool hasNewPositionSensorData(const ObsValidMaskU &fusion_mask) const
 	{
 		return fusion_mask.flags.fuse_mission_pos ||
@@ -223,7 +218,7 @@ private:
 	{
 		const bool gnss_bias_ready = _pos_rel_gnss.valid && isMeasRecent(_pos_rel_gnss.timestamp);
 
-		return gnss_bias_ready && hasNewNonGpsPositionSensorData(fusion_mask);
+		return gnss_bias_ready && fusion_mask.flags.fuse_vision;
 	};
 
 	inline bool isBiasAveragingEnabled() const
@@ -234,6 +229,11 @@ private:
 
 	inline bool shouldDelayBiasActivation(const ObsValidMaskU &fusion_mask) const
 	{
+		// An explicit zero timeout disables the entire averaging phase and keeps immediate activation.
+		if (_bias_avg_timeout_us == 0) {
+			return false;
+		}
+
 		return shouldSetBias(fusion_mask) && (_last_relative_meas_fused_time == 0) && isBiasAveragingEnabled();
 	}
 
@@ -244,7 +244,7 @@ private:
 	bool selectBiasGnssSample(hrt_abstime sample_time, matrix::Vector3f &gnss_sample);
 	void selectInitialPosition(const ObsValidMaskU &fusion_mask,
 				   const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
-				   bool prefer_non_gps = true);
+				   bool prefer_vision = true);
 	bool fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned, ObsValidMaskU &fusion_mask,
 				    const TargetObs observations[kObsTypeCount]);
 	void processObservations(ObsValidMaskU &fusion_mask,
@@ -253,10 +253,9 @@ private:
 	void startBiasAveraging(const matrix::Vector3f &bias_sample, hrt_abstime sample_time);
 	bool updateBiasAveraging(const matrix::Vector3f &bias_sample, hrt_abstime sample_time);
 	void resetBiasAveraging();
-	void setBiasState(const matrix::Vector3f &gnss_sample, const matrix::Vector3f &initial_bias);
-	void setBiasStateFromCurrentEstimate(const matrix::Vector3f &initial_bias);
+	void activateBiasEstimate(const matrix::Vector3f &initial_position, const matrix::Vector3f &initial_bias);
 	void publishBiasInitStatus(const matrix::Vector3f &raw_bias, const matrix::Vector3f &filtered_bias,
-				   float delta_norm, hrt_abstime sample_time);
+				   float raw_bias_delta_norm, hrt_abstime sample_time);
 
 	bool isLatLonAltValid(double lat_deg, double lon_deg, float alt_m, const char *who = nullptr,
 			      hrt_abstime *warn_last = nullptr);
@@ -341,6 +340,7 @@ private:
 		uint8_t stable_delta_count{0};
 		hrt_abstime averaging_start_time{0};
 		hrt_abstime last_sample_time{0};
+		matrix::Vector3f last_raw_bias{};
 		AlphaFilter<matrix::Vector3f> initial_lpf{};
 	};
 
@@ -383,7 +383,7 @@ private:
 	float _bias_avg_stability_threshold{0.3f};
 	static constexpr float kInitialBiasLpfTimeConstantS{0.3f};
 	static constexpr float kInitialBiasLpfMinTimeFactor{2.f};
-	static constexpr uint8_t kRequiredStableBiasDeltas{2};
+	static constexpr uint8_t kRequiredStableBiasDeltas{5};
 
 	DEFINE_PARAMETERS(
 		(ParamFloat<px4::params::VTE_ACC_D_UNC>) _param_vte_acc_d_unc,

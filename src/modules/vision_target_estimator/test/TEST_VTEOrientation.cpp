@@ -213,7 +213,7 @@ TEST_F(VTEOrientationTest, RejectsInvalidYawVarianceWhenNoiseModeOff)
 	EXPECT_FALSE(_state_sub->update());
 }
 
-TEST_F(VTEOrientationTest, RejectsStaleYaw)
+TEST_F(VTEOrientationTest, RejectsStaleMeasurement)
 {
 	// WHY: Stale yaw data can destabilize the filter.
 	// WHAT: Set a tiny timeout and verify stale data is ignored.
@@ -221,9 +221,9 @@ TEST_F(VTEOrientationTest, RejectsStaleYaw)
 
 	const hrt_abstime meas_timeout = 1_ms;
 	_vte->set_meas_recent_timeout(meas_timeout);
+
 	const hrt_abstime stale_time = vte_test::nowUs() - (meas_timeout + 1_ms);
 	publishVisionYaw(0.1f, 0.01f, stale_time);
-
 	_vte->update();
 
 	EXPECT_FALSE(_aid_sub->update());
@@ -301,13 +301,14 @@ TEST_F(VTEOrientationTest, RejectsOutlierNis)
 	// WHAT: Initialize at yaw 0, then fuse a far measurement and expect
 	// rejection.
 	enableVisionFusion();
-
 	setParamFloat("VTE_YAW_NIS_THRE", 0.2f);
 	_vte->updateParamsPublic();
 
 	publishVisionYaw(0.f, 0.01f, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();
+
 	ASSERT_TRUE(_state_sub->update());
+	vte_test::flushSubscription(_aid_sub);
 
 	publishVisionYaw(kPi, 0.01f, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();

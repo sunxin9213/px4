@@ -5,7 +5,7 @@ The Vision Target Estimator (VTEST) fuses vision-based relative target measureme
 - `landing_target_pose` - relative and absolute target pose in NED for precision landing.
 - `vision_target_est_position` - the full position-state vector (with covariances) for logging and tuning.
 - `vision_target_est_orientation` - target yaw and yaw-rate estimates with associated uncertainty.
-- `vte_bias_init_status` - raw and low-pass filtered GNSS/vision bias during the initial bias averaging phase.
+- `vte_bias_init_status` - raw and low-pass filtered GNSS/vision bias, plus the consecutive raw-bias delta norm, during the initial bias averaging phase.
 - `vte_aid_*` - innovation logs per sensor, used for observability checks and noise tuning.
 
 When [`VTE_EKF_AID`](../advanced_config/parameter_reference.md#VTE_EKF_AID)=1 and the target is static, the relative velocity estimate is forwarded to the main EKF2 estimator (see [EKF2 aiding](#ekf2-aiding) for the required conditions).
@@ -120,14 +120,16 @@ Vision and GNSS observations can arrive delayed due to transport and processing 
 ## Estimator Lifecycle
 
 1. **Task activation**: `VisionTargetEst` enables the position and/or orientation filters when the UAV is performing a task selected in [`VTE_TASK_MASK`](../advanced_config/parameter_reference.md#VTE_TASK_MASK). Bit 0 activates precision landing, while bit 1 keeps the estimator running continuously for debugging; future task bits can enable additional mission profiles.
-2. **Initialization**: The position filter waits until at least one position-like observation (vision or GNSS) becomes available. In the common "GNSS first, vision later" case it starts from GNSS and keeps the bias at zero at first.
+2. **Initialization**: The position filter waits until at least one position-like observation (vision or GNSS) becomes available. Before the GNSS bias is trusted, the state starts from the best direct position source: trusted vision if it is already available, otherwise the active GNSS-relative source. In the common "GNSS first, vision later" case it therefore starts from GNSS and keeps the bias at zero at first.
 3. **Bias estimation**: The bias is computed as `pos_rel_gnss - pos_rel_vision`. This bias is needed because GNSS and vision can disagree by a nearly constant offset, and without storing that offset the vehicle can miss the target if vision is lost during descent.
 
   - The low-pass filter phase is skipped if vision becomes available before GNSS is active, or if vision has already been fused earlier in the current estimator run. This also means the low-pass filter is skipped if vision disappears and later comes back in the same run.
 
-  - If GNSS is already active and the first vision measurements may still be poor, VTEST low-pass filters the candidate bias. The LPF is updated at the vision rate. While the current GNSS-relative measurement stays valid, it is propagated forward with the UAV velocity estimate to match the vision timestamp. If that GNSS measurement is no longer valid, the averaging phase is stopped and the current LPF bias is used.
+  - If the bias can be trusted immediately, VTEST initializes both the relative position and the bias from the same GNSS/vision sample pair: `r = pos_rel_vision`, `b = pos_rel_gnss - pos_rel_vision`.
 
-  - The LPF only exits when two conditions are met: consecutive GNSS/vision bias samples stay within [`VTE_BIA_AVG_THR`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_THR), and a minimum elapsed time of `2 * tau` has passed for the LPF. If that does not happen in time, [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT) forces an exit. During that averaging phase GNSS remains the active position source and vision measurements are not fused yet.
+  - If GNSS is already active and the first vision measurements may still be poor, VTEST low-pass filters the candidate bias. The LPF is updated at the vision rate. While the current GNSS-relative measurement stays valid, it is propagated forward with the UAV velocity estimate to match the vision timestamp. If that GNSS measurement is no longer valid, the averaging phase is stopped, the current vision position becomes active, and the current LPF bias is used.
+
+  - The LPF only exits when two conditions are met: consecutive raw GNSS/vision bias samples stay within [`VTE_BIA_AVG_THR`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_THR), and a minimum elapsed time of `2 * tau` has passed for the LPF. If that does not happen in time, [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT) forces an exit. When that averaged bias is activated, the filter uses `b = b_filtered` and `r = pos_rel_gnss - b_filtered`. During that averaging phase GNSS remains the active position source and vision measurements are not fused yet.
 
   - In typical precision-landing setups the vehicle hovers within tens of metres from the pad for less than a minute. During that time the estimator assumes the GNSS-to-vision offset stays nearly constant. Once the bias has been set, corrected GNSS can keep the descent centred on the target even if the vision feed drops out for a while.
 4. **Prediction**: Predictions are performed at the rates commanded by [`VTE_POS_RATE`](../advanced_config/parameter_reference.md#VTE_POS_RATE) and [`VTE_YAW_RATE`](../advanced_config/parameter_reference.md#VTE_YAW_RATE) (default 50 Hz).

@@ -258,6 +258,18 @@ protected:
 	vte_test::ParamGuard _param_guard{};
 };
 
+TEST_F(VTEPositionTest, DoesNotFuseWhenVisionDisabled)
+{
+	// WHY: Fusion must stay off when the vision bit is not enabled in the aid mask.
+	// WHAT: Publish a valid vision sample with an empty aid mask and expect no estimator output.
+	publishVisionPos(matrix::Vector3f(1.f, -2.f, 3.f), vte_test::identityQuat(),
+			 kSmallVisionCov, vte_test::advanceMicroseconds(kStepUs));
+	_vte->update(matrix::Vector3f{});
+
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	EXPECT_FALSE(_vte_state_sub->update());
+}
+
 TEST_F(VTEPositionTest, InitRequiresVelocityEstimate)
 {
 	// WHY: Estimator must not initialize without a velocity estimate.
@@ -337,11 +349,19 @@ TEST_F(VTEPositionTest, InitialPositionUsesVisionFirstWhenBiasAveragingDisabled)
 
 	_vte->update(matrix::Vector3f{});
 
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto state = _vte_state_sub->get();
 	ASSERT_TRUE(_aid_fiducial_sub->update());
 	const auto aid = _aid_fiducial_sub->get();
 	EXPECT_NEAR(aid.innovation[0], 0.f, 0.5f);
 	EXPECT_NEAR(aid.innovation[1], 0.f, 0.5f);
 	EXPECT_NEAR(aid.innovation[2], 0.f, 0.5f);
+	EXPECT_NEAR(state.bias[0], -rel_pos(0), 0.1f);
+	EXPECT_NEAR(state.bias[1], -rel_pos(1), 0.1f);
+	EXPECT_NEAR(state.bias[2], (kUavAltM - kTargetAltM) - rel_pos(2), 0.1f);
+	EXPECT_NEAR(state.rel_pos[0] + state.bias[0], 0.f, 0.5f);
+	EXPECT_NEAR(state.rel_pos[1] + state.bias[1], 0.f, 0.5f);
+	EXPECT_NEAR(state.rel_pos[2] + state.bias[2], kUavAltM - kTargetAltM, 0.5f);
 
 	ASSERT_TRUE(_aid_gps_target_sub->update());
 	const auto aid_gps = _aid_gps_target_sub->get();
@@ -352,23 +372,24 @@ TEST_F(VTEPositionTest, RejectsOutlierNis)
 {
 	// WHY: NIS gating should reject large innovations.
 	// WHAT: Initialize with vision, then feed an outlier and expect REJECT_NIS.
-	enableMask({FusionMaskOption::VisionPos});
+	vision_target_est_position_s state_before{};
 
-	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
-	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vel_time);
-	const hrt_abstime init_time = vte_test::advanceMicroseconds(kStepUs);
+	enableMask({FusionMaskOption::VisionPos});
+	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vte_test::advanceMicroseconds(kStepUs));
+
 	publishVisionPos(matrix::Vector3f(0.f, 0.f, 0.f), vte_test::identityQuat(),
-			 kSmallVisionCov, init_time);
+			 kSmallVisionCov, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
-	const auto state_before = _vte_state_sub->get();
+	state_before = _vte_state_sub->get();
+	vte_test::flushSubscription(_aid_fiducial_sub);
 
 	setParamFloat("VTE_POS_NIS_THRE", 0.11f);
 	_vte->updateParamsPublic();
 
-	const hrt_abstime outlier_time = vte_test::advanceMicroseconds(kStepUs);
-	publishVisionPos(matrix::Vector3f(100.f, -100.f, 50.f), vte_test::identityQuat(), kSmallVisionCov, outlier_time);
+	publishVisionPos(matrix::Vector3f(100.f, -100.f, 50.f), vte_test::identityQuat(),
+			 kSmallVisionCov, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_aid_fiducial_sub->update());
@@ -486,6 +507,49 @@ TEST_F(VTEPositionTest, FusesMeasurementsInTimestampOrder)
 	EXPECT_NEAR(pred_state_gps, state_after_vision, 0.5f);
 }
 
+TEST_F(VTEPositionTest, BiasAveragingTimeoutZeroActivatesBiasImmediately)
+{
+	// WHY: A zero averaging timeout should immediately activate the bias.
+	// WHAT: Initialize from GNSS, then provide the first vision sample with averaging disabled and verify that
+	// the same update sets the bias and fuses vision.
+	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+
+	setParamFloat("VTE_BIA_AVG_TOUT", 0.f);
+	_vte->updateParamsPublic();
+
+	const matrix::Vector3f vel_ned(0.5f, -0.5f, 0.1f);
+	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
+	setLocalVelocity(vel_ned, vel_time);
+
+	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
+	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
+	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	vte_test::flushSubscription(_aid_fiducial_sub);
+	vte_test::flushSubscription(_aid_gps_mission_sub);
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	const matrix::Vector3f rel_pos(1.f, 2.f, 3.f);
+	const hrt_abstime gps_time = vte_test::advanceMicroseconds(kStepUs);
+	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, gps_time);
+	const hrt_abstime vision_time = vte_test::advanceMicroseconds(kStepUs);
+	publishVisionPos(rel_pos, vte_test::identityQuat(), kSmallVisionCov, vision_time);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_aid_fiducial_sub->update());
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_bias_init_status_sub->update());
+
+	const auto state = _vte_state_sub->get();
+
+	EXPECT_LT(state.bias[0], -0.5f);
+	EXPECT_LT(state.bias[1], -1.0f);
+	EXPECT_GT(state.bias[2], 5.0f);
+}
+
 TEST_F(VTEPositionTest, BiasAveragingDelaysVisionFusionUntilStable)
 {
 	// WHY: The first vision sample after GNSS can be noisy and should not set the GNSS bias immediately.
@@ -494,7 +558,7 @@ TEST_F(VTEPositionTest, BiasAveragingDelaysVisionFusionUntilStable)
 	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
 
 	setParamFloat("VTE_BIA_AVG_THR", 0.05f);
-	setParamFloat("VTE_BIA_AVG_TOUT", 1.0f);
+	setParamFloat("VTE_BIA_AVG_TOUT", 2.0f);
 	_vte->updateParamsPublic();
 
 	const matrix::Vector3f vel_ned(0.5f, -0.5f, 0.1f);
@@ -582,6 +646,32 @@ TEST_F(VTEPositionTest, BiasAveragingDelaysVisionFusionUntilStable)
 	publishVisionPos(rel_pos, vte_test::identityQuat(), kSmallVisionCov, vision_time_4);
 	_vte->update(matrix::Vector3f{});
 
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto still_waiting_for_consecutive_state = _vte_state_sub->get();
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	EXPECT_NEAR(still_waiting_for_consecutive_state.bias[0], 0.f, kTolerance);
+	EXPECT_NEAR(still_waiting_for_consecutive_state.bias[1], 0.f, kTolerance);
+	EXPECT_NEAR(still_waiting_for_consecutive_state.bias[2], 0.f, kTolerance);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator();
+	const hrt_abstime vision_time_5 = vte_test::nowUs();
+	publishVisionPos(rel_pos, vte_test::identityQuat(), kSmallVisionCov, vision_time_5);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto still_waiting_for_last_delta_state = _vte_state_sub->get();
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	EXPECT_NEAR(still_waiting_for_last_delta_state.bias[0], 0.f, kTolerance);
+	EXPECT_NEAR(still_waiting_for_last_delta_state.bias[1], 0.f, kTolerance);
+	EXPECT_NEAR(still_waiting_for_last_delta_state.bias[2], 0.f, kTolerance);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator();
+	const hrt_abstime vision_time_6 = vte_test::nowUs();
+	publishVisionPos(rel_pos, vte_test::identityQuat(), kSmallVisionCov, vision_time_6);
+	_vte->update(matrix::Vector3f{});
+
 	ASSERT_TRUE(_aid_fiducial_sub->update());
 	ASSERT_TRUE(_vte_state_sub->update());
 	const auto state = _vte_state_sub->get();
@@ -591,6 +681,142 @@ TEST_F(VTEPositionTest, BiasAveragingDelaysVisionFusionUntilStable)
 	EXPECT_NEAR(state.cov_bias[0], kDefaultBiasUnc, kTolerance);
 	EXPECT_NEAR(state.cov_bias[1], kDefaultBiasUnc, kTolerance);
 	EXPECT_NEAR(state.cov_bias[2], kDefaultBiasUnc, kTolerance);
+}
+
+TEST_F(VTEPositionTest, BiasAveragingUsesRawConsecutiveDeltaForStability)
+{
+	// WHY: Stability should reflect agreement between consecutive raw bias samples, not just closeness to the LPF output.
+	// WHAT: Feed alternating vision samples that remain close to the LPF but disagree with each other and
+	// verify averaging stays active until the required consecutive raw deltas are below threshold.
+	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+
+	setParamFloat("VTE_BIA_AVG_THR", 0.05f);
+	setParamFloat("VTE_BIA_AVG_TOUT", 1.0f);
+	_vte->updateParamsPublic();
+
+	const matrix::Vector3f vel_ned(0.5f, -0.5f, 0.1f);
+	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
+	setLocalVelocity(vel_ned, vel_time);
+
+	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
+	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
+	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	vte_test::flushSubscription(_aid_fiducial_sub);
+	vte_test::flushSubscription(_aid_gps_mission_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	const matrix::Vector3f rel_pos_first(1.00f, 2.f, 3.f);
+	const matrix::Vector3f rel_pos_second(1.04f, 2.f, 3.f);
+	const matrix::Vector3f rel_pos_third(0.96f, 2.f, 3.f);
+
+	const hrt_abstime gps_time_1 = vte_test::advanceMicroseconds(kStepUs);
+	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, gps_time_1);
+	const hrt_abstime vision_time_1 = vte_test::advanceMicroseconds(kStepUs);
+	publishVisionPos(rel_pos_first, vte_test::identityQuat(), kSmallVisionCov, vision_time_1);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	auto advanceEstimator = [&](hrt_abstime duration_us) {
+		constexpr hrt_abstime kKeepAliveStepUs = 50_ms;
+		hrt_abstime elapsed = 0;
+
+		while (elapsed < duration_us) {
+			const hrt_abstime remaining = duration_us - elapsed;
+			const hrt_abstime step = (remaining < kKeepAliveStepUs) ? remaining : kKeepAliveStepUs;
+			const hrt_abstime now = vte_test::advanceMicroseconds(step);
+			setLocalVelocity(vel_ned, now);
+			publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, now);
+			_vte->update(matrix::Vector3f{});
+			vte_test::flushSubscription(_vte_state_sub);
+			vte_test::flushSubscription(_aid_gps_mission_sub);
+			elapsed += step;
+		}
+	};
+
+	advanceEstimator(300_ms);
+	const hrt_abstime vision_time_2 = vte_test::nowUs();
+	publishVisionPos(rel_pos_second, vte_test::identityQuat(), kSmallVisionCov, vision_time_2);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator(310_ms);
+	const hrt_abstime vision_time_3 = vte_test::nowUs();
+	publishVisionPos(rel_pos_third, vte_test::identityQuat(), kSmallVisionCov, vision_time_3);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto still_averaging_state = _vte_state_sub->get();
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	EXPECT_NEAR(still_averaging_state.bias[0], 0.f, kTolerance);
+	EXPECT_NEAR(still_averaging_state.bias[1], 0.f, kTolerance);
+	EXPECT_NEAR(still_averaging_state.bias[2], 0.f, kTolerance);
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator(50_ms);
+	const hrt_abstime vision_time_4 = vte_test::nowUs();
+	publishVisionPos(rel_pos_third, vte_test::identityQuat(), kSmallVisionCov, vision_time_4);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator(50_ms);
+	const hrt_abstime vision_time_5 = vte_test::nowUs();
+	publishVisionPos(rel_pos_third, vte_test::identityQuat(), kSmallVisionCov, vision_time_5);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator(50_ms);
+	const hrt_abstime vision_time_6 = vte_test::nowUs();
+	publishVisionPos(rel_pos_third, vte_test::identityQuat(), kSmallVisionCov, vision_time_6);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator(50_ms);
+	const hrt_abstime vision_time_7 = vte_test::nowUs();
+	publishVisionPos(rel_pos_third, vte_test::identityQuat(), kSmallVisionCov, vision_time_7);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	advanceEstimator(50_ms);
+	const hrt_abstime vision_time_8 = vte_test::nowUs();
+	publishVisionPos(rel_pos_third, vte_test::identityQuat(), kSmallVisionCov, vision_time_8);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_aid_fiducial_sub->update());
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto state = _vte_state_sub->get();
+	const float altitude_bias = (kUavAltM - kTargetAltM) - rel_pos_third(2);
+	const matrix::Vector3f expected_bias(-rel_pos_third(0), -rel_pos_third(1), altitude_bias);
+	EXPECT_NEAR(state.bias[0], expected_bias(0), 0.1f);
+	EXPECT_NEAR(state.bias[1], expected_bias(1), 0.1f);
+	EXPECT_NEAR(state.bias[2], expected_bias(2), 0.1f);
 }
 
 TEST_F(VTEPositionTest, BiasAveragingPropagatesValidGnssUsingVelocity)
@@ -687,6 +913,8 @@ TEST_F(VTEPositionTest, BiasAveragingUsesTimeoutWhenSamplesDoNotStabilize)
 	vte_test::flushSubscription(_vte_state_sub);
 
 	vte_test::advanceMicroseconds(3_ms);
+	setParamFloat("VTE_POS_NIS_THRE", 0.11f);
+	_vte->updateParamsPublic();
 
 	const matrix::Vector3f rel_pos_second(4.f, -2.f, 6.f);
 	const hrt_abstime gps_time_2 = vte_test::advanceMicroseconds(kStepUs);
@@ -700,10 +928,84 @@ TEST_F(VTEPositionTest, BiasAveragingUsesTimeoutWhenSamplesDoNotStabilize)
 	const auto state = _vte_state_sub->get();
 	const float altitude_bias_first = (kUavAltM - kTargetAltM) - rel_pos_first(2);
 	const matrix::Vector3f expected_bias_first(-rel_pos_first(0), -rel_pos_first(1), altitude_bias_first);
+	const matrix::Vector3f expected_gnss_rel(0.f, 0.f, kUavAltM - kTargetAltM);
 
 	EXPECT_NEAR(state.bias[0], expected_bias_first(0), 0.3f);
 	EXPECT_NEAR(state.bias[1], expected_bias_first(1), 0.3f);
 	EXPECT_NEAR(state.bias[2], expected_bias_first(2), 0.3f);
+	EXPECT_NEAR(state.rel_pos[0] + state.bias[0], expected_gnss_rel(0), 0.3f);
+	EXPECT_NEAR(state.rel_pos[1] + state.bias[1], expected_gnss_rel(1), 0.3f);
+	EXPECT_NEAR(state.rel_pos[2] + state.bias[2], expected_gnss_rel(2), 0.3f);
+	EXPECT_NEAR(state.rel_pos[0], rel_pos_first(0), 0.3f);
+	EXPECT_NEAR(state.rel_pos[1], rel_pos_first(1), 0.3f);
+	EXPECT_NEAR(state.rel_pos[2], rel_pos_first(2), 0.3f);
+}
+
+TEST_F(VTEPositionTest, BiasAveragingFallsBackToVisionWhenGnssBecomesStale)
+{
+	// WHY: If the GNSS-relative sample expires during bias averaging, vision fusion should resume immediately.
+	// WHAT: Start averaging from GNSS, let the GNSS-relative sample go stale without refreshing it,
+	// then verify the estimator switches to the current vision position and fuses that sample.
+	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+
+	setParamFloat("VTE_BIA_AVG_THR", 0.05f);
+	setParamFloat("VTE_BIA_AVG_TOUT", 1.0f);
+	_vte->updateParamsPublic();
+
+	const matrix::Vector3f vel_ned(0.4f, -0.3f, 0.1f);
+	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
+	setLocalVelocity(vel_ned, vel_time);
+
+	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
+	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
+	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	vte_test::flushSubscription(_aid_fiducial_sub);
+	vte_test::flushSubscription(_aid_gps_mission_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	const matrix::Vector3f rel_pos(3.f, -2.f, 4.f);
+	const hrt_abstime gps_time_1 = vte_test::advanceMicroseconds(kStepUs);
+	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, gps_time_1);
+	const hrt_abstime vision_time_1 = vte_test::advanceMicroseconds(kStepUs);
+	publishVisionPos(rel_pos, vte_test::identityQuat(), kSmallVisionCov, vision_time_1);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	vte_test::flushSubscription(_bias_init_status_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	for (int i = 0; i < 3; ++i) {
+		const hrt_abstime now = vte_test::advanceMicroseconds(50_ms);
+		setLocalVelocity(vel_ned, now);
+		_vte->update(matrix::Vector3f{});
+		vte_test::flushSubscription(_vte_state_sub);
+	}
+
+	const hrt_abstime stale_vision_time = vte_test::advanceMicroseconds(kStepUs);
+	setLocalVelocity(vel_ned, stale_vision_time);
+	publishVisionPos(rel_pos, vte_test::identityQuat(), kSmallVisionCov, stale_vision_time);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_aid_fiducial_sub->update());
+	const auto aid = _aid_fiducial_sub->get();
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto state = _vte_state_sub->get();
+	const float altitude_bias = (kUavAltM - kTargetAltM) - rel_pos(2);
+	const matrix::Vector3f expected_bias(-rel_pos(0), -rel_pos(1), altitude_bias);
+
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status[1], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status[2], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_NEAR(state.rel_pos[0], rel_pos(0), 0.1f);
+	EXPECT_NEAR(state.rel_pos[1], rel_pos(1), 0.1f);
+	EXPECT_NEAR(state.rel_pos[2], rel_pos(2), 0.1f);
+	EXPECT_NEAR(state.bias[0], expected_bias(0), 0.1f);
+	EXPECT_NEAR(state.bias[1], expected_bias(1), 0.1f);
+	EXPECT_NEAR(state.bias[2], expected_bias(2), 0.1f);
 }
 
 TEST_F(VTEPositionTest, BiasSetImmediatelyWhenGnssArrivesAfterVisionTrusted)
@@ -1056,7 +1358,7 @@ TEST_F(VTEPositionTest, TargetGpsInterpolationUsesLeverArmCorrectedVelocity)
 	EXPECT_NEAR(aid.observation[0], expected_shift, 0.05f);
 }
 
-TEST_F(VTEPositionTest, StaleMeasurementsIgnored)
+TEST_F(VTEPositionTest, RejectsStaleMeasurement)
 {
 	// WHY: Old measurements must be dropped to avoid stale fusion.
 	// WHAT: Set a tiny timeout and ensure stale vision data is ignored.
@@ -1064,18 +1366,82 @@ TEST_F(VTEPositionTest, StaleMeasurementsIgnored)
 
 	const hrt_abstime meas_timeout = 1_ms;
 	_vte->set_meas_recent_timeout(meas_timeout);
-
-	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
-	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vel_time);
+	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vte_test::advanceMicroseconds(kStepUs));
 
 	const hrt_abstime stale_time = vte_test::nowUs() - (meas_timeout + 1_ms);
 	publishVisionPos(matrix::Vector3f(1.f, 1.f, 1.f), vte_test::identityQuat(),
 			 kSmallVisionCov, stale_time);
-
 	_vte->update(matrix::Vector3f{});
 
 	EXPECT_FALSE(_aid_fiducial_sub->update());
 	EXPECT_FALSE(_vte_state_sub->update());
+}
+
+TEST_F(VTEPositionTest, ResetsFilterOnStalePredictionGap)
+{
+	// WHY: A long scheduling gap should reset the filter instead of predicting across stale time.
+	// WHAT: Initialize once, wait past the allowed prediction gap, then verify a fresh measurement re-initializes cleanly.
+	const matrix::Vector3f initial_rel_pos(1.f, 0.5f, -2.f);
+	const matrix::Vector3f fresh_rel_pos(-0.5f, 1.25f, -1.5f);
+
+	enableMask({FusionMaskOption::VisionPos});
+	_vte->set_meas_updated_timeout(500_ms);
+	setLocalVelocity(matrix::Vector3f{}, vte_test::advanceMicroseconds(kStepUs));
+
+	publishVisionPos(initial_rel_pos, vte_test::identityQuat(), kSmallVisionCov,
+			 vte_test::advanceMicroseconds(kStepUs));
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto initial_state = _vte_state_sub->get();
+	EXPECT_NEAR(initial_state.rel_pos[0], initial_rel_pos(0), kTolerance);
+	EXPECT_NEAR(initial_state.rel_pos[1], initial_rel_pos(1), kTolerance);
+	EXPECT_NEAR(initial_state.rel_pos[2], initial_rel_pos(2), kTolerance);
+
+	vte_test::flushSubscription(_aid_fiducial_sub);
+	vte_test::flushSubscription(_vte_state_sub);
+
+	vte_test::advanceMicroseconds(120_ms);
+	_vte->update(matrix::Vector3f{});
+
+	EXPECT_FALSE(_aid_fiducial_sub->update());
+	EXPECT_FALSE(_vte_state_sub->update());
+
+	publishVisionPos(fresh_rel_pos, vte_test::identityQuat(), kSmallVisionCov,
+			 vte_test::advanceMicroseconds(kStepUs));
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_aid_fiducial_sub->update());
+	const auto aid = _aid_fiducial_sub->get();
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto state = _vte_state_sub->get();
+	EXPECT_NEAR(state.rel_pos[0], fresh_rel_pos(0), kTolerance);
+	EXPECT_NEAR(state.rel_pos[1], fresh_rel_pos(1), kTolerance);
+	EXPECT_NEAR(state.rel_pos[2], fresh_rel_pos(2), kTolerance);
+	EXPECT_NEAR(state.vel_uav[0], 0.f, kTolerance);
+	EXPECT_NEAR(state.vel_uav[1], 0.f, kTolerance);
+	EXPECT_NEAR(state.vel_uav[2], 0.f, kTolerance);
+}
+
+TEST_F(VTEPositionTest, TargetValidityTimeout)
+{
+	// WHY: Position validity must reflect the configured timeout.
+	// WHAT: Set timeout to zero and confirm the published relative position is invalid.
+	enableMask({FusionMaskOption::VisionPos});
+	_vte->set_target_valid_timeout(0);
+	setLocalVelocity(matrix::Vector3f{}, vte_test::advanceMicroseconds(kStepUs));
+
+	publishVisionPos(matrix::Vector3f(0.2f, -0.4f, -1.f), vte_test::identityQuat(),
+			 kSmallVisionCov, vte_test::advanceMicroseconds(kStepUs));
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto state = _vte_state_sub->get();
+	EXPECT_FALSE(state.rel_pos_valid);
+	EXPECT_FALSE(state.rel_vel_valid);
+	EXPECT_FALSE(_target_pose_sub->update());
 }
 
 #if defined(CONFIG_VTEST_MOVING)
