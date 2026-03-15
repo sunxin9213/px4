@@ -42,6 +42,7 @@
 #include <px4_platform_common/defines.h>
 
 #include <cmath>
+#include <cstdint>
 
 #include <lib/geo/geo.h>
 
@@ -127,7 +128,8 @@ void VTEPosition::resetFilter()
 {
 	_estimator_initialized = false;
 	_last_relative_meas_fused_time = 0;
-	_bias_set = false;
+	_bias.set = false;
+	resetBiasAveraging();
 	_mission_land_position.valid = false;
 
 	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
@@ -284,7 +286,7 @@ bool VTEPosition::performUpdateStep(const Vector3f &vehicle_acc_ned)
 		}
 	}
 
-	if (!_bias_set) {
+	if (!_bias.set) {
 		updateBiasIfObservable(fusion_mask, _obs_buffer);
 	}
 
@@ -551,13 +553,14 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 #endif // CONFIG_VTEST_MOVING
 
 	// Get the initial position based on the current valid observations
-	selectInitialPosition(fusion_mask, observations, initial_position);
+	const bool delay_bias_activation = shouldDelayBiasActivation(fusion_mask);
+	selectInitialPosition(fusion_mask, observations, initial_position, !delay_bias_activation);
 
 	// Compute initial bias if needed
-	if (shouldSetBias(fusion_mask)) {
+	if (shouldSetBias(fusion_mask) && !delay_bias_activation) {
 		PX4_DEBUG("VTE Position setting GNSS bias.");
 		initial_bias = _pos_rel_gnss.xyz - initial_position;
-		_bias_set = true;
+		_bias.set = true;
 	}
 
 #if defined(CONFIG_VTEST_MOVING)
@@ -605,10 +608,11 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 }
 
 void VTEPosition::selectInitialPosition(const ObsValidMaskU &fusion_mask,
-					const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position)
+					const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
+					const bool prefer_non_gps)
 {
 	// Non-GNSS observations must have priority as this function is also used to get the initial GNSS bias
-	if (fusion_mask.flags.fuse_vision) {
+	if (prefer_non_gps && fusion_mask.flags.fuse_vision) {
 		initial_position = observations[obsIndex(ObsType::Fiducial_marker)].meas_xyz;
 		return;
 	}
@@ -620,32 +624,188 @@ void VTEPosition::selectInitialPosition(const ObsValidMaskU &fusion_mask,
 
 	if (fusion_mask.flags.fuse_mission_pos) {
 		initial_position = observations[obsIndex(ObsType::Mission_gps_pos)].meas_xyz;
+		return;
 	}
+
+	if (!prefer_non_gps && fusion_mask.flags.fuse_vision) {
+		initial_position = observations[obsIndex(ObsType::Fiducial_marker)].meas_xyz;
+	}
+}
+
+bool VTEPosition::getOffsetUavVel(const hrt_abstime sample_time, Vector3f &uav_velocity_ned) const
+{
+	if (!_uav_gps_vel.valid || !isTimeDifferenceWithin(_uav_gps_vel.timestamp, sample_time, _meas_updated_timeout_us)) {
+		return false;
+	}
+
+	uav_velocity_ned = _uav_gps_vel.xyz;
+
+	if (_gps_pos_is_offset) {
+		if (!_velocity_offset_ned.valid
+		    || !isTimeDifferenceWithin(_velocity_offset_ned.timestamp, _uav_gps_vel.timestamp, _meas_updated_timeout_us)) {
+			return false;
+		}
+
+		uav_velocity_ned -= _velocity_offset_ned.xyz;
+	}
+
+	return true;
+}
+
+bool VTEPosition::selectBiasGnssSample(const hrt_abstime sample_time, Vector3f &gnss_sample)
+{
+	if (!_pos_rel_gnss.valid || !isMeasRecent(_pos_rel_gnss.timestamp)) {
+		return false;
+	}
+
+	gnss_sample = _pos_rel_gnss.xyz;
+
+	if (sample_time > _pos_rel_gnss.timestamp) {
+		Vector3f uav_velocity_ned{};
+		bool has_velocity_for_propagation = false;
+
+		if (_local_velocity.valid
+		    && isTimeDifferenceWithin(_local_velocity.timestamp, sample_time, _meas_updated_timeout_us)) {
+			uav_velocity_ned = _local_velocity.xyz;
+			has_velocity_for_propagation = true;
+
+		} else if (getOffsetUavVel(sample_time, uav_velocity_ned)) {
+			has_velocity_for_propagation = true;
+		}
+
+		if (has_velocity_for_propagation) {
+			const float dt = static_cast<float>(sample_time - _pos_rel_gnss.timestamp) * kMicrosecondsToSeconds;
+			gnss_sample -= uav_velocity_ned * dt;
+		}
+	}
+
+	return true;
 }
 
 void VTEPosition::updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 		const TargetObs observations[kObsTypeCount])
 {
-	if (!shouldSetBias(fusion_mask)) {
+	if (!hasNewNonGpsPositionSensorData(fusion_mask)) {
+		return;
+	}
+
+	const TargetObs &vision_obs = observations[obsIndex(ObsType::Fiducial_marker)];
+	const hrt_abstime sample_time = vision_obs.timestamp;
+
+	if (sample_time == 0) {
+		return;
+	}
+
+	Vector3f gnss_sample{};
+
+	if (!selectBiasGnssSample(sample_time, gnss_sample)) {
+		if (_bias.averaging_active && (_pos_rel_gnss.timestamp != 0)) {
+			PX4_INFO("GNSS unavailable, ending bias averaging with current LPF state.");
+			setBiasStateFromCurrentEstimate(_bias.initial_lpf.getState());
+		}
+
+		return;
+	}
+
+	Vector3f initial_position{};
+	selectInitialPosition(fusion_mask, observations, initial_position);
+
+	const Vector3f initial_bias = gnss_sample - initial_position;
+
+	if (!_bias.averaging_active && shouldDelayBiasActivation(fusion_mask)) {
+		PX4_INFO("Second relative position measurement available, averaging GNSS bias.");
+		startBiasAveraging(initial_bias, sample_time);
+		return;
+	}
+
+	if (_bias.averaging_active) {
+		if (!updateBiasAveraging(initial_bias, sample_time)) {
+			return;
+		}
+
+		PX4_INFO("GNSS bias averaging complete, setting position and bias.");
+		setBiasState(gnss_sample, _bias.initial_lpf.getState());
 		return;
 	}
 
 	PX4_INFO("Second relative position measurement available, setting position and bias.");
+	setBiasState(gnss_sample, initial_bias);
+}
 
-	// Get the initial position based on the current valid observations
-	Vector3f initial_position{};
-	selectInitialPosition(fusion_mask, observations, initial_position);
+void VTEPosition::startBiasAveraging(const Vector3f &bias_sample, const hrt_abstime sample_time)
+{
+	_bias.initial_lpf.reset(bias_sample);
+	_bias.averaging_active = true;
+	_bias.stable_delta_count = 0;
+	_bias.averaging_start_time = sample_time;
+	_bias.last_sample_time = sample_time;
 
-	// Compute the initial bias
-	const Vector3f initial_bias = _pos_rel_gnss.xyz - initial_position;
+	publishBiasInitStatus(bias_sample, bias_sample, 0.f, sample_time);
+}
 
-	// Reset filter's state and variance
+bool VTEPosition::updateBiasAveraging(const Vector3f &bias_sample, const hrt_abstime sample_time)
+{
+	if (!_bias.averaging_active) {
+		return false;
+	}
+
+	const Vector3f filtered_bias = _bias.initial_lpf.getState();
+	const float bias_delta = (bias_sample - filtered_bias).norm();
+
+	if (sample_time > _bias.last_sample_time) {
+		const float dt = static_cast<float>(sample_time - _bias.last_sample_time) * kMicrosecondsToSeconds;
+		_bias.initial_lpf.setParameters(dt, kInitialBiasLpfTimeConstantS);
+		_bias.initial_lpf.update(bias_sample);
+
+	} else {
+		_bias.initial_lpf.update(bias_sample);
+	}
+
+	_bias.last_sample_time = sample_time;
+
+	const Vector3f filtered_bias_logged = _bias.initial_lpf.getState();
+	const float delta_norm = (bias_sample - filtered_bias_logged).norm();
+	publishBiasInitStatus(bias_sample, filtered_bias_logged, delta_norm, sample_time);
+
+	if (bias_delta <= _bias_avg_stability_threshold) {
+		if (_bias.stable_delta_count < UINT8_MAX) {
+			++_bias.stable_delta_count;
+		}
+
+	} else {
+		_bias.stable_delta_count = 0;
+	}
+
+	const hrt_abstime min_averaging_time_us = static_cast<hrt_abstime>(
+				kInitialBiasLpfMinTimeFactor * kInitialBiasLpfTimeConstantS * 1e6f);
+	const bool min_time_elapsed = (sample_time >= _bias.averaging_start_time)
+				      && ((sample_time - _bias.averaging_start_time) >= min_averaging_time_us);
+	const bool stable = (_bias.stable_delta_count >= kRequiredStableBiasDeltas) && min_time_elapsed;
+	const bool timed_out = (sample_time >= _bias.averaging_start_time)
+			       && ((sample_time - _bias.averaging_start_time) >= _bias_avg_timeout_us);
+
+	return stable || timed_out;
+}
+
+void VTEPosition::resetBiasAveraging()
+{
+	_bias.averaging_active = false;
+	_bias.stable_delta_count = 0;
+	_bias.averaging_start_time = 0;
+	_bias.last_sample_time = 0;
+	_bias.initial_lpf.reset(Vector3f{});
+}
+
+void VTEPosition::setBiasState(const Vector3f &gnss_sample, const Vector3f &initial_bias)
+{
+	const Vector3f initial_position = gnss_sample - initial_bias;
+
 	const float pos_var = _param_vte_pos_unc_in.get();
 	const float bias_var = _param_vte_bias_unc_in.get();
 
 	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
 		KF_position &filter = _target_est_pos[axis];
-		matrix::Vector<float, vtest::State::size>  state = filter.getState();
+		matrix::Vector<float, vtest::State::size> state = filter.getState();
 		state(vtest::State::bias) = initial_bias(axis);
 		state(vtest::State::pos_rel) = initial_position(axis);
 		filter.setState(state);
@@ -665,7 +825,48 @@ void VTEPosition::updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 	PX4_DEBUG("GNSS bias init %.2f %.2f %.2f", (double)initial_bias(vtest::Axis::x),
 		  (double)initial_bias(vtest::Axis::y), (double)initial_bias(vtest::Axis::z));
 
-	_bias_set = true;
+	_bias.set = true;
+	resetBiasAveraging();
+}
+
+void VTEPosition::setBiasStateFromCurrentEstimate(const Vector3f &initial_bias)
+{
+	const float bias_var = _param_vte_bias_unc_in.get();
+
+	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
+		KF_position &filter = _target_est_pos[axis];
+		matrix::Vector<float, vtest::State::size> state = filter.getState();
+		state(vtest::State::bias) = initial_bias(axis);
+		filter.setState(state);
+
+		matrix::Vector<float, vtest::State::size> state_var = filter.getStateCovarianceDiag();
+		state_var(vtest::State::bias) = bias_var;
+		filter.setStateCovarianceDiag(state_var);
+
+		// Bias initialization is a state reset: restart OOSM history to avoid mixing pre/post-reset states.
+		filter.resetHistory();
+	}
+
+	PX4_DEBUG("GNSS bias init %.2f %.2f %.2f", (double)initial_bias(vtest::Axis::x),
+		  (double)initial_bias(vtest::Axis::y), (double)initial_bias(vtest::Axis::z));
+
+	_bias.set = true;
+	resetBiasAveraging();
+}
+
+void VTEPosition::publishBiasInitStatus(const Vector3f &raw_bias, const Vector3f &filtered_bias,
+					const float delta_norm, const hrt_abstime sample_time)
+{
+	vte_bias_init_status_s status{};
+	status.timestamp = sample_time;
+	status.raw_bias[0] = raw_bias(vtest::Axis::x);
+	status.raw_bias[1] = raw_bias(vtest::Axis::y);
+	status.raw_bias[2] = raw_bias(vtest::Axis::z);
+	status.filtered_bias[0] = filtered_bias(vtest::Axis::x);
+	status.filtered_bias[1] = filtered_bias(vtest::Axis::y);
+	status.filtered_bias[2] = filtered_bias(vtest::Axis::z);
+	status.delta_norm = delta_norm;
+	_vte_bias_init_status_pub.publish(status);
 }
 
 bool VTEPosition::fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned, ObsValidMaskU &fusion_mask,
@@ -700,7 +901,7 @@ bool VTEPosition::fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned
 		add_job(ObsType::Mission_gps_pos);
 	}
 
-	if (fusion_mask.flags.fuse_vision) {
+	if (fusion_mask.flags.fuse_vision && !_bias.averaging_active) {
 		add_job(ObsType::Fiducial_marker);
 	}
 
@@ -825,15 +1026,10 @@ bool VTEPosition::processObsVision(TargetObs &obs)
 /*Drone GNSS velocity observation: [vel_uav_x, vel_uav_y ,vel_uav_z]*/
 bool VTEPosition::processObsGNSSVelUav(TargetObs &obs) const
 {
-	Vector3f vel_uav_ned = _uav_gps_vel.xyz;
+	Vector3f vel_uav_ned{};
 
-	if (_gps_pos_is_offset) {
-		if (!_velocity_offset_ned.valid
-		    || !isTimeDifferenceWithin(_velocity_offset_ned.timestamp, _uav_gps_vel.timestamp, _meas_updated_timeout_us)) {
-			return false;
-		}
-
-		vel_uav_ned -= _velocity_offset_ned.xyz;
+	if (!getOffsetUavVel(_uav_gps_vel.timestamp, vel_uav_ned)) {
+		return false;
 	}
 
 	obs.meas_xyz = vel_uav_ned;
@@ -931,7 +1127,7 @@ bool VTEPosition::processObsGNSSPosMission(TargetObs &obs)
 	obs.meas_unc_xyz(vtest::Axis::y) = gps_unc_horizontal;
 	obs.meas_unc_xyz(vtest::Axis::z) = gps_unc_vertical;
 
-	if (_bias_set) {
+	if (_bias.set) {
 		obs.meas_h_xyz(vtest::Axis::x, vtest::State::bias) = 1;
 		obs.meas_h_xyz(vtest::Axis::y, vtest::State::bias) = 1;
 		obs.meas_h_xyz(vtest::Axis::z, vtest::State::bias) = 1;
@@ -949,6 +1145,7 @@ bool VTEPosition::processObsGNSSPosMission(TargetObs &obs)
 		_pos_rel_gnss.valid = (PX4_ISFINITE(gps_relative_pos(0)) && PX4_ISFINITE(gps_relative_pos(1))
 				       && PX4_ISFINITE(gps_relative_pos(2)));
 		_pos_rel_gnss.xyz = gps_relative_pos;
+
 	}
 
 	return true;
@@ -978,18 +1175,10 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_gnss, Targ
 	// Compensate UAV motion during the latency interval
 	static constexpr float kGnssSyncInterpolationMinTimeS = 0.1f;
 
-	if (dt_sync_s_abs > kGnssSyncInterpolationMinTimeS && _uav_gps_vel.valid
-	    && isTimeDifferenceWithin(_uav_gps_vel.timestamp, _uav_gps_position.timestamp, _meas_updated_timeout_us)) {
-		matrix::Vector3f uav_vel_ned = _uav_gps_vel.xyz;
+	Vector3f uav_vel_ned{};
 
-		if (_gps_pos_is_offset) {
-			if (!_velocity_offset_ned.valid
-			    || !isTimeDifferenceWithin(_velocity_offset_ned.timestamp, _uav_gps_vel.timestamp, _meas_updated_timeout_us)) {
-				return false;
-			}
-
-			uav_vel_ned -= _velocity_offset_ned.xyz;
-		}
+	if ((dt_sync_s_abs > kGnssSyncInterpolationMinTimeS)
+	    && getOffsetUavVel(_uav_gps_position.timestamp, uav_vel_ned)) {
 
 		const float delta_n = uav_vel_ned(vtest::Axis::x) * dt_sync_s;
 		const float delta_e = uav_vel_ned(vtest::Axis::y) * dt_sync_s;
@@ -1039,7 +1228,7 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_gnss, Targ
 	obs.meas_h_xyz(vtest::Axis::y, vtest::State::pos_rel) = 1;
 	obs.meas_h_xyz(vtest::Axis::z, vtest::State::pos_rel) = 1;
 
-	if (_bias_set) {
+	if (_bias.set) {
 		obs.meas_h_xyz(vtest::Axis::x, vtest::State::bias) = 1;
 		obs.meas_h_xyz(vtest::Axis::y, vtest::State::bias) = 1;
 		obs.meas_h_xyz(vtest::Axis::z, vtest::State::bias) = 1;
@@ -1435,6 +1624,8 @@ void VTEPosition::updateParams()
 	const float new_gps_pos_noise = _param_vte_gps_pos_noise.get();
 	const float new_ev_pos_noise = _param_vte_ev_pos_noise.get();
 	const float new_nis_threshold = _param_vte_pos_nis_thre.get();
+	const float new_bias_avg_threshold = _param_vte_bias_avg_thr.get();
+	const float new_bias_avg_timeout = _param_vte_bias_avg_tout.get();
 
 	if (PX4_ISFINITE(new_gps_pos_noise) && new_gps_pos_noise > kMinObservationNoise) {
 		_min_gps_pos_var = new_gps_pos_noise * new_gps_pos_noise;
@@ -1466,6 +1657,22 @@ void VTEPosition::updateParams()
 	} else {
 		PX4_WARN("VTE: VTE_POS_NIS_THRE %.1f <= %.1f, keeping previous value",
 			 (double)new_nis_threshold, (double)kMinNisThreshold);
+	}
+
+	if (PX4_ISFINITE(new_bias_avg_threshold) && new_bias_avg_threshold >= 0.f) {
+		_bias_avg_stability_threshold = new_bias_avg_threshold;
+
+	} else {
+		PX4_WARN("VTE: VTE_BIA_AVG_THR %.1f < 0, keeping previous value",
+			 (double)new_bias_avg_threshold);
+	}
+
+	if (PX4_ISFINITE(new_bias_avg_timeout) && new_bias_avg_timeout >= 0.f) {
+		_bias_avg_timeout_us = static_cast<uint32_t>(new_bias_avg_timeout * 1e6f);
+
+	} else {
+		PX4_WARN("VTE: VTE_BIA_AVG_TOUT %.1f < 0, keeping previous value",
+			 (double)new_bias_avg_timeout);
 	}
 
 #if defined(CONFIG_VTEST_MOVING)

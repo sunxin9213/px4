@@ -294,6 +294,7 @@ if(CONFIG_MODULES_VISION_TARGET_ESTIMATOR)
 		VisionTargetEstOrientation.msg
 		VteAidSource1d.msg
 		VteAidSource3d.msg
+		VteBiasInitStatus.msg
 		FiducialMarkerPosReport.msg
 		FiducialMarkerYawReport.msg
 		PrecLandStatus.msg)

@@ -46,6 +46,7 @@
 #include "KF_position.h"
 #include <containers/Array.hpp>
 #include <drivers/drv_hrt.h>
+#include <lib/mathlib/math/filter/AlphaFilter.hpp>
 #include <lib/perf/perf_counter.h>
 #include <matrix/math.hpp>
 #include <parameters/param.h>
@@ -58,6 +59,7 @@
 #include <uORB/topics/parameter_update.h>
 #include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/target_gnss.h>
+#include <uORB/topics/vte_bias_init_status.h>
 #include <uORB/topics/vision_target_est_position.h>
 #include <uORB/topics/vte_aid_source3d.h>
 #include <vtest_derivation/generated/state.h>
@@ -131,6 +133,7 @@ protected:
 	uORB::Publication<vte_aid_source3d_s> _vte_aid_gps_vel_target_pub{ORB_ID(vte_aid_gps_vel_target)};
 	uORB::Publication<vte_aid_source3d_s> _vte_aid_gps_vel_uav_pub{ORB_ID(vte_aid_gps_vel_uav)};
 	uORB::Publication<vte_aid_source3d_s> _vte_aid_fiducial_marker_pub{ORB_ID(vte_aid_fiducial_marker)};
+	uORB::Publication<vte_bias_init_status_s> _vte_bias_init_status_pub{ORB_ID(vte_bias_init_status)};
 
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 
@@ -223,16 +226,37 @@ private:
 		return gnss_bias_ready && hasNewNonGpsPositionSensorData(fusion_mask);
 	};
 
+	inline bool isBiasAveragingEnabled() const
+	{
+		return PX4_ISFINITE(_bias_avg_stability_threshold) && (_bias_avg_stability_threshold > 0.f)
+		       && (_bias_avg_timeout_us > 0);
+	}
+
+	inline bool shouldDelayBiasActivation(const ObsValidMaskU &fusion_mask) const
+	{
+		return shouldSetBias(fusion_mask) && (_last_relative_meas_fused_time == 0) && isBiasAveragingEnabled();
+	}
+
 	bool initializeEstimator(const ObsValidMaskU &fusion_mask,
 				 const TargetObs observations[kObsTypeCount]);
 	void updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 				    const TargetObs observations[kObsTypeCount]);
+	bool selectBiasGnssSample(hrt_abstime sample_time, matrix::Vector3f &gnss_sample);
 	void selectInitialPosition(const ObsValidMaskU &fusion_mask,
-				   const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position);
+				   const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
+				   bool prefer_non_gps = true);
 	bool fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned, ObsValidMaskU &fusion_mask,
 				    const TargetObs observations[kObsTypeCount]);
 	void processObservations(ObsValidMaskU &fusion_mask,
 				 TargetObs observations[kObsTypeCount]);
+	bool getOffsetUavVel(hrt_abstime sample_time, matrix::Vector3f &uav_velocity_ned) const;
+	void startBiasAveraging(const matrix::Vector3f &bias_sample, hrt_abstime sample_time);
+	bool updateBiasAveraging(const matrix::Vector3f &bias_sample, hrt_abstime sample_time);
+	void resetBiasAveraging();
+	void setBiasState(const matrix::Vector3f &gnss_sample, const matrix::Vector3f &initial_bias);
+	void setBiasStateFromCurrentEstimate(const matrix::Vector3f &initial_bias);
+	void publishBiasInitStatus(const matrix::Vector3f &raw_bias, const matrix::Vector3f &filtered_bias,
+				   float delta_norm, hrt_abstime sample_time);
 
 	bool isLatLonAltValid(double lat_deg, double lon_deg, float alt_m, const char *who = nullptr,
 			      hrt_abstime *warn_last = nullptr);
@@ -253,7 +277,7 @@ private:
 	bool isTargetGpsVelocityValid(const target_gnss_s &target_gnss);
 	bool processObsGNSSPosTarget(const target_gnss_s &target_gnss, TargetObs &obs);
 #if defined(CONFIG_VTEST_MOVING)
-	bool ProcessObsGNSSVelTarget(const target_gnss_s &target_gnss, TargetObs &obs) const;
+	bool processObsGNSSVelTarget(const target_gnss_s &target_gnss, TargetObs &obs) const;
 	void updateTargetGpsVelocity(const target_gnss_s &target_gnss);
 #endif // CONFIG_VTEST_MOVING
 
@@ -311,8 +335,17 @@ private:
 	param_t _param_mpc_z_v_auto_dn{PARAM_INVALID};
 #endif // CONFIG_VTEST_MOVING
 
+	struct BiasState {
+		bool set{false};
+		bool averaging_active{false};
+		uint8_t stable_delta_count{0};
+		hrt_abstime averaging_start_time{0};
+		hrt_abstime last_sample_time{0};
+		AlphaFilter<matrix::Vector3f> initial_lpf{};
+	};
+
 	bool _gps_pos_is_offset{false};
-	bool _bias_set{false};
+	BiasState _bias{};
 
 	uint64_t _last_relative_meas_fused_time{0};
 	bool _estimator_initialized{false};
@@ -337,6 +370,7 @@ private:
 	uint32_t _target_valid_timeout_us{2_s};
 	uint32_t _meas_recent_timeout_us{1_s};
 	uint32_t _meas_updated_timeout_us{100_ms};
+	uint32_t _bias_avg_timeout_us{1_s};
 	SensorFusionMaskU _vte_aid_mask{};
 	float _target_acc_unc{1.f};
 	float _bias_unc{0.05f};
@@ -346,12 +380,18 @@ private:
 	bool _ev_noise_md{false};
 	float _min_ev_pos_var{0.01f};
 	float _nis_threshold{kDefaultNisThreshold};
+	float _bias_avg_stability_threshold{0.3f};
+	static constexpr float kInitialBiasLpfTimeConstantS{0.3f};
+	static constexpr float kInitialBiasLpfMinTimeFactor{2.f};
+	static constexpr uint8_t kRequiredStableBiasDeltas{2};
 
 	DEFINE_PARAMETERS(
 		(ParamFloat<px4::params::VTE_ACC_D_UNC>) _param_vte_acc_d_unc,
 		(ParamFloat<px4::params::VTE_ACC_T_UNC>) _param_vte_acc_t_unc,
 		(ParamFloat<px4::params::VTE_BIAS_LIM>) _param_vte_bias_lim,
 		(ParamFloat<px4::params::VTE_BIAS_UNC>) _param_vte_bias_unc,
+		(ParamFloat<px4::params::VTE_BIA_AVG_THR>) _param_vte_bias_avg_thr,
+		(ParamFloat<px4::params::VTE_BIA_AVG_TOUT>) _param_vte_bias_avg_tout,
 		(ParamFloat<px4::params::VTE_POS_UNC_IN>) _param_vte_pos_unc_in,
 		(ParamFloat<px4::params::VTE_VEL_UNC_IN>) _param_vte_vel_unc_in,
 		(ParamFloat<px4::params::VTE_BIA_UNC_IN>) _param_vte_bias_unc_in,
