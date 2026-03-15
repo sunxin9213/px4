@@ -1,10 +1,11 @@
 # Vision Target Estimator (VTEST)
 
-The Vision Target Estimator (VTEST) fuses vision-based relative target measurements with absolute positioning sources (vehicle GNSS, a mission landing waypoint, and/or target-mounted GNSS). It runs alongside the primary vehicle estimator and publishes
+The Vision Target Estimator (VTEST) fuses vision-based relative target measurements with absolute positioning sources (vehicle GNSS, a mission landing waypoint, and/or target-mounted GNSS). It runs alongside the primary vehicle estimator and publishes:
 
 - `landing_target_pose` - relative and absolute target pose in NED for precision landing.
 - `vision_target_est_position` - the full position-state vector (with covariances) for logging and tuning.
 - `vision_target_est_orientation` - target yaw and yaw-rate estimates with associated uncertainty.
+- `vision_target_est_input` - downsampled NED acceleration and attitude quaternion used by the position prediction step.
 - `vte_bias_init_status` - raw and low-pass filtered GNSS/vision bias, plus the consecutive raw-bias delta norm, during the initial bias averaging phase.
 - `vte_aid_*` - innovation logs per sensor, used for observability checks and noise tuning.
 
@@ -51,7 +52,7 @@ VTEST is implemented as two tightly coupled, but independent, estimators managed
 - **Position filter (`VTEPosition`)** - three decoupled 1D Kalman filters (one per NED axis) that estimate relative position, vehicle velocity, and GNSS bias. The GNSS bias is the offset between GNSS-based target position and vision-based target position, so GNSS can still point to the target if vision is lost. When the firmware is built with `CONFIG_VTEST_MOVING`, target velocity and acceleration states are also estimated (experimental).
 - **Orientation filter (`VTEOrientation`)** - a planar yaw filter that estimates the target's heading and yaw rate.
 
-Both the position and the yaw filter run at a 50Hz rate commanded by `kPosUpdatePeriodUs = kYawUpdatePeriodUs = 20ms`; the work item adapts its scheduling to maintain these targets (and polls at a lower rate when no task is active). Each cycle it provides vehicle acceleration (downsampled and rotated to NED), attitude, local position, local velocity, and range-sensor updates, while also enforcing timeouts, parameter reloads, and task activation.
+Both filters run at a fixed 20 ms interval (`kPosUpdatePeriodUs = kYawUpdatePeriodUs`), so the target rate is 50 Hz. The position loop downsamples vehicle acceleration, rotates it into NED, forwards attitude/local position/local velocity/range data to `VTEPosition`, and publishes `vision_target_est_input`. The yaw loop forwards range data to `VTEOrientation`. The work item also enforces timeouts, parameter reloads, and task activation.
 
 > [!WARNING]
 > The moving-target mode `CONFIG_VTEST_MOVING=y` is experimental and has not yet been flight tested.
@@ -120,19 +121,19 @@ Vision and GNSS observations can arrive delayed due to transport and processing 
 ## Estimator Lifecycle
 
 1. **Task activation**: `VisionTargetEst` enables the position and/or orientation filters when the UAV is performing a task selected in [`VTE_TASK_MASK`](../advanced_config/parameter_reference.md#VTE_TASK_MASK). Bit 0 activates precision landing, while bit 1 keeps the estimator running continuously for debugging; future task bits can enable additional mission profiles.
-2. **Initialization**: The position filter waits until at least one position-like observation (vision or GNSS) becomes available. Before the GNSS bias is trusted, the state starts from the best direct position source: trusted vision if it is already available, otherwise the active GNSS-relative source. In the common "GNSS first, vision later" case it therefore starts from GNSS and keeps the bias at zero at first.
-3. **Bias estimation**: The bias is computed as `pos_rel_gnss - pos_rel_vision`. This bias is needed because GNSS and vision can disagree by a nearly constant offset, and without storing that offset the vehicle can miss the target if vision is lost during descent.
+2. **Initialization**: The position filter starts only after it has at least one position-like observation and a recent vehicle velocity estimate. This velocity is needed to initialize the `v^{uav}` state. The orientation filter starts on the first valid vision yaw sample and initializes yaw rate to zero. For the position state, VTEST uses the first source it can trust:
 
-  - The low-pass filter phase is skipped if vision becomes available before GNSS is active, or if vision has already been fused earlier in the current estimator run. This also means the low-pass filter is skipped if vision disappears and later comes back in the same run.
+    - If the GNSS bias is not observable yet (for example, only vision is available), it starts from the best direct position source: vision first, otherwise target GNSS or mission position.
+    - If GNSS and vision are both available and the bias can be trusted immediately, it initializes with `r = pos_rel_vision` and `b = pos_rel_gnss(t_vision) - pos_rel_vision`. If needed, the GNSS-relative sample is propagated to the vision timestamp using UAV velocity before the subtraction.
+    - If GNSS and vision are both available but the first bias pair is not yet trusted, it initializes from the GNSS-relative source and keeps `b = 0` until the low-pass filter finishes. Once that filtered bias is activated, the filter resets to `r = pos_rel_gnss(t_vision) - b_filtered`, `b = b_filtered`.
+3. **Bias estimation**: The bias becomes observable only when a GNSS-relative position source and vision are both available. VTEST forms raw samples as `b_raw = pos_rel_gnss(t_vision) - pos_rel_vision`; if the GNSS sample is older than the vision sample but still valid, it is propagated forward with the UAV velocity estimate before the subtraction. For the design details see [Bias initialization design](../advanced_features/vision_target_estimator_advanced.md#bias-initialization-design).
 
-  - If the bias can be trusted immediately, VTEST initializes both the relative position and the bias from the same GNSS/vision sample pair: `r = pos_rel_vision`, `b = pos_rel_gnss - pos_rel_vision`.
-
-  - If GNSS is already active and the first vision measurements may still be poor, VTEST low-pass filters the candidate bias. The LPF is updated at the vision rate. While the current GNSS-relative measurement stays valid, it is propagated forward with the UAV velocity estimate to match the vision timestamp. If that GNSS measurement is no longer valid, the averaging phase is stopped, the current vision position becomes active, and the current LPF bias is used.
-
-  - The LPF only exits when two conditions are met: consecutive raw GNSS/vision bias samples stay within [`VTE_BIA_AVG_THR`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_THR), and a minimum elapsed time of `2 * tau` has passed for the LPF. If that does not happen in time, [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT) forces an exit. When that averaged bias is activated, the filter uses `b = b_filtered` and `r = pos_rel_gnss - b_filtered`. During that averaging phase GNSS remains the active position source and vision measurements are not fused yet.
-
-  - In typical precision-landing setups the vehicle hovers within tens of metres from the pad for less than a minute. During that time the estimator assumes the GNSS-to-vision offset stays nearly constant. Once the bias has been set, corrected GNSS can keep the descent centred on the target even if the vision feed drops out for a while.
-4. **Prediction**: Predictions are performed at the rates commanded by [`VTE_POS_RATE`](../advanced_config/parameter_reference.md#VTE_POS_RATE) and [`VTE_YAW_RATE`](../advanced_config/parameter_reference.md#VTE_YAW_RATE) (default 50 Hz).
+    - The low-pass filter (LPF) phase is skipped when [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT)=0, or when vision has already been fused earlier in the same estimator run. In the latter case, the bias has already been initialized for that estimator run, so re-averaging after a short visual dropout would only delay vision re-entry without improving the estimate.
+    - When averaging is enabled, the low-pass filter is updated at the vision rate. GNSS remains the active position source during this phase, and vision samples update the low-pass filter but are not fused into the position state yet.
+    - The low-pass filter exits when either 5 consecutive raw-bias delta norms stay below [`VTE_BIA_AVG_THR`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_THR) and at least `2 * tau` has elapsed (`tau = 0.3 s`), or [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT) expires.
+    - When the averaged bias is activated, the filter uses `b = b_filtered` and resets the relative position to `r = pos_rel_gnss(t_vision) - b_filtered`.
+    - If GNSS goes stale while averaging, VTEST aborts the averaging phase, keeps the current filtered bias, switches the position state to the current vision measurement, and starts fusing vision immediately.
+4. **Prediction**: Predictions run whenever the fixed 20 ms scheduler interval elapses (50 Hz).
 5. **Update**: When new sensor observations are available, measurement handlers check the validity of the measurement (timestamp, value, and fusion requested in [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK)), process it, and populate observation buffers. The observations that pass the NIS gates defined by [`VTE_POS_NIS_THRE`](../advanced_config/parameter_reference.md#VTE_POS_NIS_THRE) and [`VTE_YAW_NIS_THRE`](../advanced_config/parameter_reference.md#VTE_YAW_NIS_THRE) are then fused.
 6. **Timeout handling** - if no position measurement is fused for [`VTE_BTOUT`](../advanced_config/parameter_reference.md#VTE_BTOUT), the filters are stopped; the published pose/yaw is flagged invalid once [`VTE_TGT_TOUT`](../advanced_config/parameter_reference.md#VTE_TGT_TOUT) elapses without fresh data.
 
@@ -144,10 +145,10 @@ All measurements are fused sequentially. For each observation `z` a one-row Jaco
 | --- | --- | --- | --- |
 | Target GNSS position | `target_gnss` | $z = r + b$ once the bias is observable, otherwise $z = r$ | The vehicle GNSS sample is interpolated to the target timestamp using the vehicle velocity so the two receivers share a common epoch. Requires [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 0. |
 | Mission landing waypoint | `position_setpoint_triplet` | $z = r$ | Provides a fallback absolute reference when target GNSS is unavailable. Enable [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 3 and avoid combining it with target GNSS because only one GNSS bias can be estimated. |
-| Vision pose | `fiducial_marker_pos_report` | $z = r$ after rotating the measurement (`rel_pos`) into NED using `q` | Uses the message variances, or scales with altitude when [`VTE_EV_NOISE_MD`](../advanced_config/parameter_reference.md#VTE_EV_NOISE_MD)=1. Recent vision fusions are required for EKF aiding. If GNSS is already active but the initial GNSS/vision bias is still being averaged, valid vision samples keep updating that LPF before they are fused. While the current GNSS-relative measurement stays valid, it is propagated with the UAV velocity estimate to match the vision timestamp. If vision was already fused earlier in the same estimator run, this averaging step is skipped. |
+| Vision pose | `fiducial_marker_pos_report` | $z = r$ after rotating the measurement (`rel_pos`) into NED using `q` | Uses the message variances, or scales with altitude when [`VTE_EV_NOISE_MD`](../advanced_config/parameter_reference.md#VTE_EV_NOISE_MD)=1. Recent vision fusions are required for EKF aiding. During the initial GNSS/vision bias averaging phase, valid vision samples update the bias low-pass filter but are not fused into the position state yet. |
 | Vehicle GNSS velocity | `sensor_gps` | $z = v^{uav}$ | Removes rotation-induced velocity using the EKF2 GPS offset (`EKF2_GPS_POS_*`). Enable [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 1. |
 | Target GNSS velocity (moving mode) | `target_gnss` | $z = v^{t}$ | Available only when `CONFIG_VTEST_MOVING=y` and [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 4 is set. |
-| Vision yaw | `fiducial_marker_yaw_report` | $z = \psi$ | Variance taken from the message or scaled with altitude via [`VTE_EVA_NOISE`](../advanced_config/parameter_reference.md#VTE_EVA_NOISE). |
+| Vision yaw | `fiducial_marker_yaw_report` | $z = \psi$ | Only source used by the orientation filter. Requires [`VTE_YAW_EN`](../advanced_config/parameter_reference.md#VTE_YAW_EN) and [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 2. Variance is taken from the message or scaled with altitude via [`VTE_EVA_NOISE`](../advanced_config/parameter_reference.md#VTE_EVA_NOISE). |
 
 All innovation data are published on dedicated topics (`vte_aid_gps_pos_target`, `vte_aid_fiducial_marker`, `vte_aid_ev_yaw`, etc.), making it easy to inspect residuals and test ratios in logs. Rejected measurements still emit innovation messages with `fused=false` so tuning sessions can identify time skew or noise mismatches.
 
@@ -169,7 +170,7 @@ Two time horizons guard incoming data: [`VTE_M_REC_TOUT`](../advanced_config/par
 
 ### Task selection
 
-[`VTE_TASK_MASK`](../advanced_config/parameter_reference.md#VTE_TASK_MASK)selects runtime tasks during which the estimators perform computations and estimate the state of the target.
+[`VTE_TASK_MASK`](../advanced_config/parameter_reference.md#VTE_TASK_MASK) selects runtime tasks during which the estimators perform computations and estimate the state of the target.
 
 | Bit | Value | Meaning |
 | --- | --- | --- |
@@ -191,11 +192,13 @@ Two time horizons guard incoming data: [`VTE_M_REC_TOUT`](../advanced_config/par
 | 3 | `8` | Mission landing waypoint |
 | 4 | `16` | Target GNSS velocity (moving mode only) |
 
+Bit 2 also enables processing of `fiducial_marker_yaw_report` in the orientation filter.
+
 ### Noise and gating
 
 - Adjust [`VTE_POS_UNC_IN`](../advanced_config/parameter_reference.md#VTE_POS_UNC_IN), [`VTE_VEL_UNC_IN`](../advanced_config/parameter_reference.md#VTE_VEL_UNC_IN), [`VTE_BIA_UNC_IN`](../advanced_config/parameter_reference.md#VTE_BIA_UNC_IN), [`VTE_ACC_UNC_IN`](../advanced_config/parameter_reference.md#VTE_ACC_UNC_IN) to reflect initial uncertainty. Larger numbers slow initial convergence but reduce the chance of aggressive transients.
 - [`VTE_ACC_D_UNC`](../advanced_config/parameter_reference.md#VTE_ACC_D_UNC), [`VTE_ACC_T_UNC`](../advanced_config/parameter_reference.md#VTE_ACC_T_UNC), [`VTE_BIAS_UNC`](../advanced_config/parameter_reference.md#VTE_BIAS_UNC) - process noise for vehicle acceleration, target acceleration, and GNSS bias. Increase [`VTE_ACC_D_UNC`](../advanced_config/parameter_reference.md#VTE_ACC_D_UNC) if the estimator lags behind real motion, and raise [`VTE_BIAS_UNC`](../advanced_config/parameter_reference.md#VTE_BIAS_UNC) if GNSS bias corrections should respond more quickly. In moving-target builds, use [`VTE_ACC_T_UNC`](../advanced_config/parameter_reference.md#VTE_ACC_T_UNC) to match expected target manoeuvrability.
-- [`VTE_BIA_AVG_THR`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_THR), [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT) - control the first GNSS/vision bias averaging step. The LPF exit requires both consecutive agreement inside the threshold and a minimum elapsed LPF time of `2 * tau`; the timeout is the fallback if that stability condition is not reached.
+- [`VTE_BIA_AVG_THR`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_THR), [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT) - control the first GNSS/vision bias averaging step. Stability requires 5 consecutive raw-bias delta norms below the threshold and at least `2 * tau` of low-pass filter runtime (`tau = 0.3 s`); the timeout is the fallback exit. Set [`VTE_BIA_AVG_TOUT`](../advanced_config/parameter_reference.md#VTE_BIA_AVG_TOUT)=0 to skip averaging and activate the bias immediately.
 - [`VTE_POS_NIS_THRE`](../advanced_config/parameter_reference.md#VTE_POS_NIS_THRE), [`VTE_YAW_NIS_THRE`](../advanced_config/parameter_reference.md#VTE_YAW_NIS_THRE) - chi-squared thresholds (e.g. 3.84 corresponds to $95\%$ confidence).
 - Measurement variance floors: [`VTE_GPS_P_NOISE`](../advanced_config/parameter_reference.md#VTE_GPS_P_NOISE), [`VTE_GPS_V_NOISE`](../advanced_config/parameter_reference.md#VTE_GPS_V_NOISE), [`VTE_EVP_NOISE`](../advanced_config/parameter_reference.md#VTE_EVP_NOISE), [`VTE_EVA_NOISE`](../advanced_config/parameter_reference.md#VTE_EVA_NOISE). Parameter updates below the hard-coded `kMinObservationNoise = 1e-2` (see `src/modules/vision_target_estimator/common.h`) are rejected to keep the Kalman gains bounded.
 - [`VTE_EV_NOISE_MD`](../advanced_config/parameter_reference.md#VTE_EV_NOISE_MD) - when set to 1 the estimator ignores variances from the vision message and scales from parameters using range data.
@@ -272,14 +275,20 @@ Run the SITL world `gazebo-classic_iris_irlock` to simulate precision landing us
 
 ## Generated SymForce Functions
 
-`src/modules/vision_target_estimator/Position/vtest_derivation/derivation.py` contains the symbolic model. During the build:
+The symbolic models live in:
 
-- Pre-generated Jacobians under `vtest_derivation/generated` are copied into the build tree by default.
-- Setting `VTEST_SYMFORCE_GEN=ON` (and having SymForce available) regenerates the functions at configure time.
-- When both `CONFIG_VTEST_MOVING` and SymForce are enabled, the moving-target Jacobians are generated on the fly so that a 5-state model is available.
+- `src/modules/vision_target_estimator/Position/vtest_derivation/derivation.py` for the position filter
+- `src/modules/vision_target_estimator/Orientation/vtest_derivation/derivation.py` for the yaw filter
+
+During the build:
+
+- By default, CMake copies the committed pre-generated files into the build tree: `Position/vtest_derivation/generated` (or `generated_moving` when `CONFIG_VTEST_MOVING=y`) and `Orientation/vtest_derivation/generated`.
+- Setting `VTEST_SYMFORCE_GEN=ON` and having SymForce available regenerates both the position and orientation files at configure time.
 - Developers can refresh the committed reference outputs with `-DVTEST_UPDATE_COMMITTED_DERIVATION=ON`.
 
-The generated files (`predictState.h`, `predictCov.h`, `computeInnovCov.h`, `getTransitionMatrix.h`, `state.h`) are included through the build directory and must not be edited manually. See the [Vision Target Estimator deep dive](../advanced_features/vision_target_estimator_advanced.md#regenerating-the-symbolic-model) for regeneration prerequisites and troubleshooting tips.
+The position filter uses generated `state.h`, `predictState.h`, `predictCov.h`, `computeInnovCov.h`, `getTransitionMatrix.h`, and `applyCorrection.h`. The orientation filter uses generated `predictState.h`, `predictCov.h`, and `getTransitionMatrix.h`; innovation computation and correction remain hand-written in `Orientation/KF_orientation.cpp` so yaw innovations and corrected states can be wrapped to $[-\pi, \pi]$.
+
+These generated files are included from the build directory and must not be edited manually. See the [Vision Target Estimator deep dive](../advanced_features/vision_target_estimator_advanced.md#regenerating-the-symbolic-model) for regeneration prerequisites and troubleshooting tips.
 
 ## Monitoring
 
@@ -288,6 +297,8 @@ For a detailed log analysis guidance, see the [Vision Target Estimator deep dive
 - `landing_target_pose.rel_pos_valid` and `.abs_pos_valid` indicate whether recent measurements support relative and absolute positioning.
 - `vision_target_est_position` exposes every state component (relative position, vehicle velocity, GNSS bias, and optional target motion) together with diagonal covariance entries.
 - `vision_target_est_orientation` provides yaw, yaw-rate, and their variances.
+- `vision_target_est_input` records the downsampled NED acceleration and attitude quaternion actually fed to the position prediction step.
+- `vte_bias_init_status` shows raw and filtered GNSS/vision bias while the initial averaging phase is active.
 - Innovations published on `vte_aid_*` topics include the raw measurement, innovation, innovation variance, and chi-squared test ratio for post-flight analysis.
 
 ## Operational Notes
