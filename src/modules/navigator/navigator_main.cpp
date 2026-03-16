@@ -80,7 +80,10 @@ Navigator::Navigator() :
 #endif //CONFIG_MODE_NAVIGATOR_VTOL_TAKEOFF
 	_land(this),
 	_precland(this),
-	_rtl(this)
+	_rtl(this),
+#if CONFIG_NAVIGATOR_ADSB
+	_detect_and_avoid(this)
+#endif // CONFIG_NAVIGATOR_ADSB
 {
 	/* Create a list of our possible navigation types */
 	_navigation_mode_array[0] = &_mission;
@@ -114,6 +117,10 @@ Navigator::Navigator() :
 	_distance_sensor_mode_change_request_pub.get().request_on_off = distance_sensor_mode_change_request_s::REQUEST_OFF;
 	_distance_sensor_mode_change_request_pub.update();
 
+#if CONFIG_NAVIGATOR_ADSB
+	_detect_and_avoid.on_activation();
+#endif // CONFIG_NAVIGATOR_ADSB
+
 	reset_triplets();
 }
 
@@ -123,6 +130,9 @@ Navigator::~Navigator()
 	orb_unsubscribe(_local_pos_sub);
 	orb_unsubscribe(_mission_sub);
 	orb_unsubscribe(_vehicle_status_sub);
+#if CONFIG_NAVIGATOR_ADSB
+	_detect_and_avoid.on_inactivation();
+#endif // CONFIG_NAVIGATOR_ADSB
 }
 
 void Navigator::params_update()
@@ -142,11 +152,6 @@ void Navigator::params_update()
 	}
 
 	_mission.set_command_timeout(_param_mis_command_tout.get());
-#if CONFIG_NAVIGATOR_ADSB
-	_adsb_conflict.set_conflict_detection_params(_param_nav_traff_a_hor_ct.get(),
-			_param_nav_traff_a_ver.get(),
-			_param_nav_traff_collision_time.get(), _param_nav_traff_avoid.get());
-#endif // CONFIG_NAVIGATOR_ADSB
 }
 
 void Navigator::run()
@@ -1257,64 +1262,29 @@ void Navigator::load_fence_from_file(const char *filename)
 }
 
 #if CONFIG_NAVIGATOR_ADSB
-void Navigator::take_traffic_conflict_action()
+void Navigator::update_topics()
 {
-
-	vehicle_command_s vehicle_command{};
-
-	switch (_adsb_conflict._conflict_detection_params.traffic_avoidance_mode) {
-
-	case 2: {
-			_rtl.set_return_alt_min(true);
-			vehicle_command.command = vehicle_command_s::VEHICLE_CMD_NAV_RETURN_TO_LAUNCH;
-			publish_vehicle_command(vehicle_command);
-			break;
-		}
-
-	case 3: {
-			vehicle_command.command = vehicle_command_s::VEHICLE_CMD_NAV_LAND;
-			publish_vehicle_command(vehicle_command);
-			break;
-
-		}
-
-	case 4: {
-
-			vehicle_command.command = vehicle_command_s::VEHICLE_CMD_NAV_LOITER_UNLIM;
-			publish_vehicle_command(vehicle_command);
-			break;
-
-		}
+	if (_global_pos_sub.updated()) {
+		_global_pos_sub.copy(&_global_pos);
 	}
+
+	if (_land_detected_sub.updated()) {
+		_land_detected_sub.copy(&_land_detected);
+	}
+
+	orb_copy(ORB_ID(vehicle_local_position), _local_pos_sub, &_local_pos);
+	orb_copy(ORB_ID(vehicle_status), _vehicle_status_sub, &_vstatus);
 }
 
-void Navigator::run_fake_traffic()
+void Navigator::run_fake_traffic(uint8_t mode)
 {
-	_adsb_conflict.run_fake_traffic(get_global_position()->lat, get_global_position()->lon,
-					get_global_position()->alt);
+	_detect_and_avoid.run_fake_traffic(mode, get_global_position()->lat, get_global_position()->lon,
+					   get_global_position()->alt);
 }
 
 void Navigator::check_traffic()
 {
-	if (_traffic_sub.updated()) {
-		_traffic_sub.copy(&_adsb_conflict._transponder_report);
-
-		uint16_t required_flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
-					  transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING |
-					  transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY | transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE;
-
-		if ((_adsb_conflict._transponder_report.flags & required_flags) == required_flags) {
-
-			_adsb_conflict.detect_traffic_conflict(get_global_position()->lat, get_global_position()->lon,
-							       get_global_position()->alt, _local_pos.vx, _local_pos.vy, _local_pos.vz);
-
-			if (_adsb_conflict.handle_traffic_conflict()) {
-				take_traffic_conflict_action();
-			}
-		}
-	}
-
-	_adsb_conflict.remove_expired_conflicts();
+	_detect_and_avoid.on_active();
 }
 #endif // CONFIG_NAVIGATOR_ADSB
 
@@ -1362,8 +1332,27 @@ int Navigator::custom_command(int argc, char *argv[])
 #if CONFIG_NAVIGATOR_ADSB
 
 	} else if (!strcmp(argv[0], "fake_traffic")) {
+		uint8_t mode = 0;
 
-		get_instance<Navigator>(desc)->run_fake_traffic();
+		if (argc > 1) {
+			if (!strcmp(argv[1], "unique_ids")) {
+				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS);
+
+			} else if (!strcmp(argv[1], "escalation")) {
+				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION);
+
+			} else if (!strcmp(argv[1], "spam_same")) {
+				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME);
+
+			} else if (!strcmp(argv[1], "spam_new")) {
+				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW);
+
+			} else if (!strcmp(argv[1], "flags")) {
+				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS);
+			}
+		}
+
+		get_instance()->run_fake_traffic(mode);
 
 		return 0;
 #endif // CONFIG_NAVIGATOR_ADSB
@@ -1718,7 +1707,7 @@ controller.
 	PRINT_MODULE_USAGE_NAME("navigator", "controller");
 	PRINT_MODULE_USAGE_COMMAND("start");
 	PRINT_MODULE_USAGE_COMMAND_DESCR("fencefile", "load a geofence file from SD card, stored at etc/geofence.txt");
-	PRINT_MODULE_USAGE_COMMAND_DESCR("fake_traffic", "publishes 24 fake transponder_report_s uORB messages");
+	PRINT_MODULE_USAGE_COMMAND_DESCR("fake_traffic", "publishes synthetic traffic. Optional modes: unique_ids, escalation, spam_same, spam_new, flags");
 	PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 
 	return 0;

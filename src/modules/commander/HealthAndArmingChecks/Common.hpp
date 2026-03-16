@@ -335,6 +335,7 @@ private:
 	FRIEND_TEST(ReporterTest, arming_checks_mode_category2);
 	FRIEND_TEST(ReporterTest, reporting);
 	FRIEND_TEST(ReporterTest, reporting_multiple);
+	FRIEND_TEST(ReporterTest, daaCheckIgnoresStaleConflict);
 
 	/**
 	 * Reset current results.
