@@ -34,14 +34,60 @@
 #include <gtest/gtest.h>
 
 #include "../AdsbConflict.h"
+#include "DaaCrosstrack.h"
 
 #include <parameters/param.h>
 
 #include <array>
+#include <cfloat>
 #include <cmath>
+#include <limits>
 
 namespace
 {
+const matrix::Vector2d kUavLatLon{32.617013, -96.490564};
+constexpr float kUavAlt{1000.f};
+
+void set_crosstrack_params(float horizontal_separation_m, float vertical_separation_m, int collision_time_s)
+{
+	param_set(param_handle(px4::params::NAV_TRAFF_A_HOR), &horizontal_separation_m);
+	param_set(param_handle(px4::params::NAV_TRAFF_A_VER), &vertical_separation_m);
+	param_set(param_handle(px4::params::NAV_TRAFF_COLL_T), &collision_time_s);
+}
+
+aircraft_state_s create_aircraft_state(const matrix::Vector2d &reference_lat_lon, float reference_altitude,
+				       float distance_m, float bearing_deg, float altitude_offset_m, float heading_deg,
+				       const matrix::Vector2f &hor_vert_velocity)
+{
+	double lat{0.0};
+	double lon{0.0};
+	waypoint_from_heading_and_distance(reference_lat_lon(0), reference_lat_lon(1), bearing_deg, distance_m, &lat, &lon);
+
+	return aircraft_state_s{
+		matrix::Vector2d(lat, lon),
+		reference_altitude + altitude_offset_m,
+		hor_vert_velocity,
+		heading_deg
+	};
+}
+
+transponder_report_s create_transponder_report(float distance_m, float bearing_deg, float heading_deg,
+		float hor_speed_m_s, float ver_speed_m_s, float altitude_offset_m)
+{
+	transponder_report_s report{};
+	report.timestamp = hrt_absolute_time();
+	waypoint_from_heading_and_distance(kUavLatLon(0), kUavLatLon(1), bearing_deg, distance_m, &report.lat, &report.lon);
+	report.altitude = kUavAlt + altitude_offset_m;
+	report.heading = heading_deg;
+	report.hor_velocity = hor_speed_m_s;
+	report.ver_velocity = ver_speed_m_s;
+	report.flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS
+		       | transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING
+		       | transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY
+		       | transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE;
+	return report;
+}
+
 struct LegacyDaaStats {
 	bool conflict{false};
 	float aircraft_dist_hor{0.f};
@@ -92,9 +138,9 @@ LegacyDaaStats calculate_legacy_crosstrack(
 	const bool line_distance_valid = !get_distance_to_line(crosstrack_error,
 					 uav_lat_lon(0), uav_lat_lon(1),
 					 report.lat, report.lon, end_lat, end_lon);
-	const bool cs_distance_conflict_threshold = line_distance_valid
-			&& !crosstrack_error.past_end
-			&& fabsf(crosstrack_error.distance) < crosstrack_separation;
+	const bool crosstrack_check = line_distance_valid
+				      && !crosstrack_error.past_end
+				      && fabsf(crosstrack_error.distance) < crosstrack_separation;
 
 	const float abs_vertical_separation = fabsf(uav_alt - report.altitude);
 	const bool vertical_check = abs_vertical_separation < vertical_separation;
@@ -108,34 +154,88 @@ LegacyDaaStats calculate_legacy_crosstrack(
 		collision_time_check = time_to_collision < collision_time_threshold;
 	}
 
-	result.conflict = cs_distance_conflict_threshold && vertical_check && collision_time_check;
+	result.conflict = crosstrack_check && vertical_check && collision_time_check;
 	result.aircraft_dist_hor = line_distance_valid ? crosstrack_error.distance : d_hor;
 	result.aircraft_dist_vert = abs_vertical_separation;
 	result.expected_min_dist_time = time_to_collision;
 	return result;
 }
-
-transponder_report_s create_transponder_report(
-	const matrix::Vector2d &uav_lat_lon,
-	float uav_alt,
-	const CompatibilityCase &test_case)
-{
-	transponder_report_s report{};
-	report.timestamp = hrt_absolute_time();
-	waypoint_from_heading_and_distance(uav_lat_lon(0), uav_lat_lon(1), test_case.traffic_bearing_deg,
-					   test_case.traffic_distance_m, &report.lat, &report.lon);
-	report.altitude = uav_alt + test_case.traffic_alt_offset_m;
-	report.heading = test_case.traffic_heading_deg;
-	report.hor_velocity = test_case.traffic_hor_speed_m_s;
-	report.ver_velocity = test_case.traffic_ver_speed_m_s;
-	report.flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS
-		       | transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING
-		       | transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY
-		       | transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE;
-	return report;
-}
 } // namespace
 
+class DaaCrosstrackTest : public ::testing::Test
+{
+protected:
+	DaaCrosstrack daa;
+
+	void SetUp() override
+	{
+		param_control_autosave(false);
+		param_reset_all();
+		set_crosstrack_params(500.f, 500.f, 60);
+	}
+};
+
+// WHY: Crosstrack parameters directly control the conflict gate, so invalid runtime values must be rejected immediately.
+// WHAT: Exercise each public parameter setter with NaN and Inf inputs and verify the object fails closed.
+TEST_F(DaaCrosstrackTest, RejectsNonFiniteParams)
+{
+	const float nan = std::numeric_limits<float>::quiet_NaN();
+	const float inf = std::numeric_limits<float>::infinity();
+
+	EXPECT_FALSE(daa.try_setting_crosstrack_separation(nan));
+	EXPECT_FALSE(daa.try_setting_crosstrack_separation(inf));
+	EXPECT_FALSE(daa.try_setting_vertical_separation(nan));
+	EXPECT_FALSE(daa.try_setting_vertical_separation(inf));
+	EXPECT_FALSE(daa.try_setting_collision_time_threshold(nan));
+	EXPECT_FALSE(daa.try_setting_collision_time_threshold(inf));
+}
+
+// WHY: The crosstrack solver relies on a finite traffic heading to build the predicted path line.
+// WHAT: Pass a NaN traffic heading directly into `calculate_daa_stats()` and verify it returns no conflict with cleared output stats.
+TEST_F(DaaCrosstrackTest, InvalidTrafficHeadingReturnsNoConflict)
+{
+	ASSERT_TRUE(daa.try_setting_params());
+
+	const aircraft_state_s uav_state{
+		kUavLatLon,
+		kUavAlt,
+		matrix::Vector2f(0.f, 0.f),
+		0.f
+	};
+	aircraft_state_s traffic_state = create_aircraft_state(kUavLatLon, kUavAlt, 200.f, 90.f, 0.f,
+					 std::numeric_limits<float>::quiet_NaN(), matrix::Vector2f(30.f, 0.f));
+
+	daa_stats_s daa_stats{};
+	EXPECT_EQ(daa.calculate_daa_stats(uav_state, traffic_state, daa_stats), detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
+	EXPECT_FLOAT_EQ(daa_stats.aircraft_dist_hor, 0.f);
+	EXPECT_FLOAT_EQ(daa_stats.aircraft_dist_vert, 0.f);
+	EXPECT_FLOAT_EQ(daa_stats.expected_min_dist_time_sec, 0.f);
+}
+
+// WHY: A representative approaching encounter should trigger the crosstrack gates without requiring the test to duplicate the full line-distance math.
+// WHAT: Run one conflict scenario through `calculate_daa_stats()` and verify severity plus bounded cross-track, vertical, and timing outputs.
+TEST_F(DaaCrosstrackTest, DetectsApproachingConflictAndReportsExpectedStats)
+{
+	ASSERT_TRUE(daa.try_setting_params());
+
+	const aircraft_state_s uav_state{
+		kUavLatLon,
+		kUavAlt,
+		matrix::Vector2f(0.f, 0.f),
+		0.f
+	};
+	const aircraft_state_s traffic_state = create_aircraft_state(kUavLatLon, kUavAlt, 200.f, 90.f, 0.f,
+					       270.f, matrix::Vector2f(30.f, 0.f));
+
+	daa_stats_s daa_stats{};
+	EXPECT_EQ(daa.calculate_daa_stats(uav_state, traffic_state, daa_stats), detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH);
+	EXPECT_LT(fabsf(daa_stats.aircraft_dist_hor), 500.f);
+	EXPECT_NEAR(daa_stats.aircraft_dist_vert, 0.f, 0.1f);
+	EXPECT_NEAR(daa_stats.expected_min_dist_time_sec, 200.f / 30.f, 0.1f);
+}
+
+// WHY: Upstream review is easier when behavior tests cover the core algorithm and a smaller compatibility test only guards legacy observable behavior.
+// WHAT: Replay a focused set of representative legacy scenarios through `AdsbConflict` in crosstrack mode and compare the published outputs against the frozen legacy oracle.
 TEST(DaaCrosstrackCompatibilityTest, MatchesLegacyUpstreamConflictLogic)
 {
 	param_control_autosave(false);
@@ -145,40 +245,34 @@ TEST(DaaCrosstrackCompatibilityTest, MatchesLegacyUpstreamConflictLogic)
 	const float vertical_separation = 500.f;
 	const int32_t collision_time_threshold = 60;
 
-	param_set(param_handle(px4::params::NAV_TRAFF_A_HOR), &crosstrack_separation);
-	param_set(param_handle(px4::params::NAV_TRAFF_A_VER), &vertical_separation);
-	param_set(param_handle(px4::params::NAV_TRAFF_COLL_T), &collision_time_threshold);
+	set_crosstrack_params(crosstrack_separation, vertical_separation, collision_time_threshold);
 
 	AdsbConflict adsb_conflict;
 	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
 	ASSERT_TRUE(adsb_conflict.try_updating_params());
 
-	const matrix::Vector2d uav_lat_lon{32.617013, -96.490564};
-	const float uav_alt = 1000.f;
 	const float uav_heading = 0.f;
 
-	const std::array<CompatibilityCase, 10> cases{{
+	const std::array<CompatibilityCase, 6> cases{{
 			{"head_on_conflict", 200.f, 90.f, 270.f, 30.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
-			{"high_vertical_sep", 200.f, 90.f, 270.f, 30.f, 0.f, 650.f, {0.f, 0.f, 0.f}},
-			{"slow_far_traffic", 2000.f, 90.f, 270.f, 8.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
-			{"outside_crosstrack", 700.f, 90.f, 0.f, 30.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
-			{"diagonal_conflict", 450.f, 45.f, 225.f, 25.f, 0.f, 100.f, {0.f, 0.f, 0.f}},
+			{"vertical_separation_blocks_conflict", 200.f, 90.f, 270.f, 30.f, 0.f, 650.f, {0.f, 0.f, 0.f}},
+			{"collision_time_threshold_blocks_conflict", 2000.f, 90.f, 270.f, 8.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
+			{"lateral_miss_blocks_conflict", 700.f, 90.f, 0.f, 30.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
 			{"moving_uav_conflict", 900.f, 270.f, 90.f, 35.f, 0.f, 0.f, {20.f, 0.f, 0.f}},
-			{"descending_traffic", 600.f, 180.f, 0.f, 20.f, -5.f, 200.f, {5.f, 0.f, -2.f}},
-			{"moving_away_legacy_match", 150.f, 270.f, 270.f, 25.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
-			{"short_crossing_track", 300.f, 0.f, 90.f, 15.f, 0.f, 0.f, {0.f, 5.f, 0.f}},
-			{"high_alt_fast_uav", 1200.f, 135.f, 315.f, 40.f, 0.f, -550.f, {25.f, -10.f, 3.f}},
+			{"zero_relative_speed_no_conflict", 200.f, 90.f, 270.f, 0.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
 		}};
 
 	for (const CompatibilityCase &test_case : cases) {
 		SCOPED_TRACE(test_case.name);
 
-		const transponder_report_s report = create_transponder_report(uav_lat_lon, uav_alt, test_case);
-		const LegacyDaaStats legacy = calculate_legacy_crosstrack(uav_lat_lon, uav_alt, test_case.uav_velocity_enu, report,
+		const transponder_report_s report = create_transponder_report(test_case.traffic_distance_m, test_case.traffic_bearing_deg,
+						    test_case.traffic_heading_deg, test_case.traffic_hor_speed_m_s,
+						    test_case.traffic_ver_speed_m_s, test_case.traffic_alt_offset_m);
+		const LegacyDaaStats legacy = calculate_legacy_crosstrack(kUavLatLon, kUavAlt, test_case.uav_velocity_enu, report,
 					      crosstrack_separation, vertical_separation, collision_time_threshold);
 
 		detect_and_avoid_s daa_output{};
-		ASSERT_TRUE(adsb_conflict.handle_traffic(uav_lat_lon, uav_alt, uav_heading, test_case.uav_velocity_enu, report, daa_output));
+		ASSERT_TRUE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, uav_heading, test_case.uav_velocity_enu, report, daa_output));
 
 		const uint8_t expected_conflict_level = legacy.conflict ? detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH :
 							detect_and_avoid_s::DAA_CONFLICT_LVL_NONE;

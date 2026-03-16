@@ -1185,27 +1185,23 @@ void DetectAndAvoid::publish_action_command(const DAA_ACTION requested_action)
 			vcmd.param2 = PX4_CUSTOM_MAIN_MODE_AUTO;
 			vcmd.param3 = PX4_CUSTOM_SUB_MODE_AUTO_LOITER;
 			break;
-
 		}
 
 	case DAA_ACTION::RETURN_MODE: {
 			_navigator->get_rtl()->set_return_alt_min(true);
 			vcmd.command = vehicle_command_s::VEHICLE_CMD_NAV_RETURN_TO_LAUNCH;
 			break;
-
 		}
 
 	case DAA_ACTION::LAND_MODE: {
 			vcmd.command = vehicle_command_s::VEHICLE_CMD_NAV_LAND;
 			break;
-
 		}
 
 	case DAA_ACTION::TERMINATE: {
 			vcmd.param1 = 1;
 			vcmd.command = vehicle_command_s::VEHICLE_CMD_DO_FLIGHTTERMINATION;
 			break;
-
 		}
 
 	default:

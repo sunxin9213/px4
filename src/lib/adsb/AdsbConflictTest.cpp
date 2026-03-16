@@ -2,313 +2,203 @@
 
 #include "AdsbConflict.h"
 
-#include "AdsbConflictTest.h"
+#include <parameters/param.h>
 
-class TestAdsbConflict : public AdsbConflict
+#include <cmath>
+#include <limits>
+
+namespace
 {
-public:
-	TestAdsbConflict() : AdsbConflict() {}
-	~TestAdsbConflict() = default;
+const matrix::Vector2d kUavLatLon{32.617013, -96.490564};
+constexpr float kUavAlt{1000.f};
+constexpr float kUavHeading{0.f};
+const matrix::Vector3f kStationaryUavVel{0.f, 0.f, 0.f};
 
-	void set_traffic_buffer(const traffic_buffer_s &traffic_buffer)
-	{
-		_traffic_buffer = traffic_buffer;
-	}
+void set_f3442_params(float nmac_radius, float nmac_height, float wc_radius, float wc_height,
+		      int nmac_latency_s, int wc_latency_s)
+{
+	param_set(param_handle(px4::params::F34_LVL_CRIT_RAD), &nmac_radius);
+	param_set(param_handle(px4::params::F34_LVL_CRIT_HGT), &nmac_height);
+	param_set(param_handle(px4::params::F34_LVL_HIGH_RAD), &wc_radius);
+	param_set(param_handle(px4::params::F34_LVL_HIGH_HGT), &wc_height);
+	param_set(param_handle(px4::params::F34_LVL_MED_TIME), &nmac_latency_s);
+	param_set(param_handle(px4::params::F34_LVL_LOW_TIME), &wc_latency_s);
+}
 
-	void set_conflict(bool &conflict_detected)
+void set_crosstrack_params(float horizontal_separation_m, float vertical_separation_m, int collision_time_s)
+{
+	param_set(param_handle(px4::params::NAV_TRAFF_A_HOR), &horizontal_separation_m);
+	param_set(param_handle(px4::params::NAV_TRAFF_A_VER), &vertical_separation_m);
+	param_set(param_handle(px4::params::NAV_TRAFF_COLL_T), &collision_time_s);
+}
+
+transponder_report_s create_relative_report(float distance_m, float bearing_deg, float altitude_offset_m,
+		float heading_deg, float hor_speed_m_s, float ver_speed_m_s)
+{
+	transponder_report_s report{};
+	report.timestamp = hrt_absolute_time();
+	waypoint_from_heading_and_distance(kUavLatLon(0), kUavLatLon(1), bearing_deg, distance_m, &report.lat, &report.lon);
+	report.altitude = kUavAlt + altitude_offset_m;
+	report.heading = heading_deg;
+	report.hor_velocity = hor_speed_m_s;
+	report.ver_velocity = ver_speed_m_s;
+	return report;
+}
+} // namespace
+
+class AdsbConflictTest : public ::testing::Test
+{
+protected:
+	void SetUp() override
 	{
-		_conflict_detected = conflict_detected;
+		param_control_autosave(false);
+		param_reset_all();
+		set_f3442_params(20.f, 10.f, 100.f, 50.f, 30, 40);
+		set_crosstrack_params(500.f, 500.f, 60);
 	}
 };
 
-
-TEST_F(AdsbConflictTest, detectTrafficConflict)
+// WHY: Standard selection is the top-level safety switch for the ADS-B conflict library.
+// WHAT: Accept the supported standards and reject an unknown value before any conflict calculations run.
+TEST_F(AdsbConflictTest, RejectsUnknownDaaStandard)
 {
-	int collision_time_threshold = 60;
+	AdsbConflict adsb_conflict;
 
-	float crosstrack_separation = 500.0f;
-	float vertical_separation = 500.0f;
-
-	double lat_now = 32.617013;
-	double lon_now = -96.490564;
-	float alt_now = 1000.0f;
-
-	float vx_now = 0.0f;
-	float vy_now = 0.0f;
-	float vz_now = 0.0f;
-
-	uint32_t traffic_dataset_size = sizeof(traffic_dataset) / sizeof(traffic_dataset[0]);
-
-	TestAdsbConflict 	adsb_conflict;
-
-	adsb_conflict.set_conflict_detection_params(crosstrack_separation, vertical_separation, collision_time_threshold, 1);
-
-	for (uint32_t i = 0; i < traffic_dataset_size; i++) {
-
-		struct traffic_data_s traffic = traffic_dataset[i];
-
-		// GIVEN traffic dataset (which should result in conflict)
-		adsb_conflict._transponder_report.lat = traffic.lat_traffic;
-		adsb_conflict._transponder_report.lon = traffic.lon_traffic;
-		adsb_conflict._transponder_report.altitude = traffic.alt_traffic;
-		adsb_conflict._transponder_report.heading = traffic.heading_traffic;
-		adsb_conflict._transponder_report.hor_velocity = traffic.vxy_traffic;
-		adsb_conflict._transponder_report.ver_velocity = traffic.vz_traffic;
-
-		// WHEN detect traffic conflict is called
-		adsb_conflict.detect_traffic_conflict(lat_now, lon_now, alt_now, vx_now, vy_now, vz_now);
-
-		// THEN expect conflict to be detected
-		EXPECT_TRUE(adsb_conflict._conflict_detected == traffic.in_conflict);
-	}
+	EXPECT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
+	EXPECT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
+	EXPECT_FALSE(adsb_conflict.try_setting_DAA_standard(99));
 }
 
-
-TEST_F(AdsbConflictTest, trafficAlerts)
+// WHY: The library normalizes raw transponder and ownship data before delegating to a DAA standard.
+// WHAT: Convert representative traffic and ownship inputs and verify the packed aircraft state matches the expected geometry and speed conventions.
+TEST_F(AdsbConflictTest, ConvertsTrafficAndOwnshipState)
 {
-	struct	traffic_buffer_s used_buffer;
-	used_buffer.icao_address.push_back(2345);
-	used_buffer.icao_address.push_back(1234);
-	used_buffer.icao_address.push_back(1897);
-	used_buffer.icao_address.push_back(0567);
-	used_buffer.icao_address.push_back(8685);
-	used_buffer.icao_address.push_back(5000);
+	AdsbConflict adsb_conflict;
 
-	used_buffer.timestamp.push_back(3_s);
-	used_buffer.timestamp.push_back(800_s);
-	used_buffer.timestamp.push_back(100_s);
-	used_buffer.timestamp.push_back(20000_s);
-	used_buffer.timestamp.push_back(6000_s);
-	used_buffer.timestamp.push_back(6587_s);
+	transponder_report_s report{};
+	report.lat = 46.52342;
+	report.lon = 6.524234;
+	report.altitude = 432.1f;
+	report.heading = 87.f;
+	report.hor_velocity = 23.f;
+	report.ver_velocity = -4.f;
 
-	struct	traffic_buffer_s full_buffer;
-	full_buffer.icao_address.push_back(2345);
-	full_buffer.icao_address.push_back(1234);
-	full_buffer.icao_address.push_back(1897);
-	full_buffer.icao_address.push_back(0567);
-	full_buffer.icao_address.push_back(8685);
-	full_buffer.icao_address.push_back(5000);
-	full_buffer.icao_address.push_back(0000);
-	full_buffer.icao_address.push_back(2);
-	full_buffer.icao_address.push_back(589742397);
-	full_buffer.icao_address.push_back(99999);
+	aircraft_state_s traffic_state{};
+	adsb_conflict.transponder_report_to_aircraft_state(report, traffic_state);
+	EXPECT_DOUBLE_EQ(traffic_state.lat_lon(0), report.lat);
+	EXPECT_DOUBLE_EQ(traffic_state.lat_lon(1), report.lon);
+	EXPECT_FLOAT_EQ(traffic_state.altitude, report.altitude);
+	EXPECT_FLOAT_EQ(traffic_state.heading, report.heading);
+	EXPECT_FLOAT_EQ(traffic_state.hor_vert_velocity(0), report.hor_velocity);
+	EXPECT_FLOAT_EQ(traffic_state.hor_vert_velocity(1), report.ver_velocity);
 
-	full_buffer.timestamp.push_back(1_s);
-	full_buffer.timestamp.push_back(800_s);
-	full_buffer.timestamp.push_back(100_s);
-	full_buffer.timestamp.push_back(20000_s);
-	full_buffer.timestamp.push_back(6000_s);
-	full_buffer.timestamp.push_back(19000_s);
-	full_buffer.timestamp.push_back(5000_s);
-	full_buffer.timestamp.push_back(2_s);
-	full_buffer.timestamp.push_back(1000_s);
-	full_buffer.timestamp.push_back(58943_s);
-
-	struct traffic_buffer_s empty_buffer = {};
-
-	TestAdsbConflict 	adsb_conflict;
-
-	// GIVEN used buffer
-	adsb_conflict.set_traffic_buffer(used_buffer);
-
-	// WHEN no conflict detected
-	bool conflict_detected  = false;
-	hrt_abstime now = 0_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 00001;
-	adsb_conflict.get_traffic_state(now);
-
-	// THEN expect no conflict
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::NO_CONFLICT);
-
-	// GIVEN conflict detected
-	conflict_detected  = true;
-	now = 1_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 9876;
-	adsb_conflict.get_traffic_state(now);
-
-	// THEN expect conflict to be added to buffer
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::ADD_CONFLICT);
-
-	// GIVEN empty buffer
-	adsb_conflict.set_traffic_buffer(empty_buffer);
-
-	// WHEN conflict detected
-	conflict_detected  = true;
-	now = 0_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 9876;
-	adsb_conflict.get_traffic_state(now);
-
-	// THEN expect conflict to be added to buffer
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::ADD_CONFLICT);
-
-	// GIVEN full buffer
-	adsb_conflict.set_traffic_buffer(full_buffer);
-
-	// WHEN conflict detected
-	conflict_detected  = true;
-	now = 1_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 7777;
-	adsb_conflict.get_traffic_state(now);
-
-	// THEN expect buffer full
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::BUFFER_FULL);
-
-	// WHEN conflict set to false again
-	conflict_detected  = false;
-	now = 2_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 7777;
-	adsb_conflict.get_traffic_state(now);
-
-	// THEN expect no conflict message
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::NO_CONFLICT);
-
-	// WHEN existing conflict is set to false
-	conflict_detected  = false;
-	now = 3_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 8685;
-	adsb_conflict.get_traffic_state(now);
-
-	// THEN expect conflict to be removed from buffer
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::REMOVE_OLD_CONFLICT);
-
-	// GIVEN used buffer
-	adsb_conflict.set_traffic_buffer(used_buffer);
-
-	// WHEN conflict is set to false again
-	conflict_detected  = false;
-	now = 0_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 8685;
-	adsb_conflict.get_traffic_state(now);
-
-	// THEN expect conflict to be removed from buffer
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::REMOVE_OLD_CONFLICT);
+	aircraft_state_s uav_state{};
+	adsb_conflict.uav_state_to_aircraft_state(matrix::Vector2d(46.6, 6.6), 500.f, 135.f,
+			matrix::Vector3f(3.f, 4.f, -2.f), uav_state);
+	EXPECT_DOUBLE_EQ(uav_state.lat_lon(0), 46.6);
+	EXPECT_DOUBLE_EQ(uav_state.lat_lon(1), 6.6);
+	EXPECT_FLOAT_EQ(uav_state.altitude, 500.f);
+	EXPECT_FLOAT_EQ(uav_state.heading, 135.f);
+	EXPECT_FLOAT_EQ(uav_state.hor_vert_velocity(0), 5.f);
+	EXPECT_FLOAT_EQ(uav_state.hor_vert_velocity(1), 2.f);
 }
 
-TEST_F(AdsbConflictTest, trafficReminder)
+// WHY: Input validation must fail closed so NaNs and infinities never reach the conflict algorithms.
+// WHAT: Feed non-finite coordinates and velocities into `handle_traffic()` and verify the library rejects them.
+TEST_F(AdsbConflictTest, RejectsNonFiniteCoordinatesAndVelocities)
 {
-	struct	traffic_buffer_s used_buffer;
-	used_buffer.icao_address.push_back(2345);
-	used_buffer.icao_address.push_back(1234);
-	used_buffer.icao_address.push_back(1897);
-	used_buffer.icao_address.push_back(0567);
-	used_buffer.icao_address.push_back(8685);
-	used_buffer.icao_address.push_back(5000);
+	AdsbConflict adsb_conflict;
+	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
 
-	used_buffer.timestamp.push_back(3_s);
-	used_buffer.timestamp.push_back(80_s);
-	used_buffer.timestamp.push_back(10_s);
-	used_buffer.timestamp.push_back(1000_s);
-	used_buffer.timestamp.push_back(100_s);
-	used_buffer.timestamp.push_back(187_s);
+	detect_and_avoid_s daa_output{};
+	transponder_report_s report = create_relative_report(200.f, 90.f, 0.f, 0.f, 30.f, 0.f);
+	const float nan = std::numeric_limits<float>::quiet_NaN();
 
-	struct	traffic_buffer_s full_buffer;
-	full_buffer.icao_address.push_back(2345);
-	full_buffer.icao_address.push_back(1234);
-	full_buffer.icao_address.push_back(1897);
-	full_buffer.icao_address.push_back(0567);
-	full_buffer.icao_address.push_back(8685);
-	full_buffer.icao_address.push_back(5000);
-	full_buffer.icao_address.push_back(0000);
-	full_buffer.icao_address.push_back(2);
-	full_buffer.icao_address.push_back(589742397);
-	full_buffer.icao_address.push_back(99999);
+	EXPECT_FALSE(adsb_conflict.handle_traffic(matrix::Vector2d(nan, kUavLatLon(1)), kUavAlt, kUavHeading,
+			kStationaryUavVel, report, daa_output));
+	EXPECT_FALSE(adsb_conflict.handle_traffic(matrix::Vector2d(kUavLatLon(0), nan), kUavAlt, kUavHeading,
+			kStationaryUavVel, report, daa_output));
 
-	full_buffer.timestamp.push_back(1_s);
-	full_buffer.timestamp.push_back(80_s);
-	full_buffer.timestamp.push_back(10_s);
-	full_buffer.timestamp.push_back(1000_s);
-	full_buffer.timestamp.push_back(100_s);
-	full_buffer.timestamp.push_back(900_s);
-	full_buffer.timestamp.push_back(500_s);
-	full_buffer.timestamp.push_back(2_s);
-	full_buffer.timestamp.push_back(100_s);
-	full_buffer.timestamp.push_back(5843_s);
+	report.lat = nan;
+	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
 
-	TestAdsbConflict 	adsb_conflict;
+	report = create_relative_report(200.f, 90.f, 0.f, 0.f, 30.f, 0.f);
+	report.hor_velocity = std::numeric_limits<float>::infinity();
+	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
 
-	// GIVEN buffer with 8685 at t=100
-	adsb_conflict.set_traffic_buffer(used_buffer);
+	report = create_relative_report(200.f, 90.f, 0.f, 0.f, 30.f, 0.f);
+	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading,
+			matrix::Vector3f(0.f, nan, 0.f), report, daa_output));
+}
 
-	// WHEN conflict detected at t=200
-	bool conflict_detected  = true;
-	hrt_abstime now = 200_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 8685;
-	adsb_conflict.get_traffic_state(now);
+// WHY: Crosstrack mode depends on finite headings, and the wrapper must block invalid values before delegating.
+// WHAT: Select crosstrack mode, inject NaN headings on both the traffic and ownship sides, and verify `handle_traffic()` fails closed.
+TEST_F(AdsbConflictTest, CrosstrackRejectsNonFiniteHeadings)
+{
+	AdsbConflict adsb_conflict;
+	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
 
-	// THEN expect conflict reminder
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::REMIND_CONFLICT);
+	detect_and_avoid_s daa_output{};
+	transponder_report_s report = create_relative_report(200.f, 90.f, 0.f, 270.f, 30.f, 0.f);
+	const float nan = std::numeric_limits<float>::quiet_NaN();
 
-	// WHEN INSTEAD conflict is detected only 1s later
-	conflict_detected  = true;
-	now = 201_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 8685;
-	adsb_conflict.get_traffic_state(now);
+	report.heading = nan;
+	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
 
-	// THEN do not sent conflict notification again
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::NO_CONFLICT);
+	report.heading = 270.f;
+	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, nan, kStationaryUavVel, report, daa_output));
+}
 
-	// GIVEN full buffer with 8685 at t=100
-	adsb_conflict.set_traffic_buffer(full_buffer);
+// WHY: `try_updating_params()` is the last line of defense against invalid runtime tuning.
+// WHAT: Select each supported standard, validate a good parameter set, then break a required parameter and confirm the update is rejected.
+TEST_F(AdsbConflictTest, UsesSelectedStandardForParamValidation)
+{
+	AdsbConflict adsb_conflict;
 
-	// WHEN conflict detected at t=400
-	conflict_detected  = true;
-	now = 400_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 8685;
-	adsb_conflict.get_traffic_state(now);
+	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
+	EXPECT_TRUE(adsb_conflict.try_updating_params());
+	set_f3442_params(-1.f, 10.f, 100.f, 50.f, 30, 40);
+	EXPECT_FALSE(adsb_conflict.try_updating_params());
 
-	// THEN expect conflict reminder
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::REMIND_CONFLICT);
+	set_f3442_params(20.f, 10.f, 100.f, 50.f, 30, 40);
+	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
+	EXPECT_TRUE(adsb_conflict.try_updating_params());
+	set_crosstrack_params(-1.f, 500.f, 60);
+	EXPECT_FALSE(adsb_conflict.try_updating_params());
+}
 
-	// WHEN INSTEAD conflict is detected only 1s later
-	conflict_detected  = true;
-	now = 401_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 8685;
-	adsb_conflict.get_traffic_state(now);
+// WHY: The F3442 path is expected to preserve measured geometry while returning the correct severity level.
+// WHAT: Run a near-collision scenario through `handle_traffic()` with the F3442 standard and verify level, distance, and prediction outputs.
+TEST_F(AdsbConflictTest, F3442ConflictOutputMatchesExpectedStats)
+{
+	AdsbConflict adsb_conflict;
+	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
+	ASSERT_TRUE(adsb_conflict.try_updating_params());
 
-	// THEN do not sent conflict notification again
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::NO_CONFLICT);
+	detect_and_avoid_s daa_output{};
+	const transponder_report_s report = create_relative_report(19.f, 90.f, 9.f, 0.f, 5.f, 0.f);
 
-	// WHEN conflict is set to false
-	conflict_detected  = false;
-	now = 600_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 8685;
-	adsb_conflict.get_traffic_state(now);
+	ASSERT_TRUE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
+	EXPECT_EQ(daa_output.conflict_level, detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL);
+	EXPECT_NEAR(daa_output.aircraft_dist_hor, 19.f, 0.5f);
+	EXPECT_NEAR(daa_output.aircraft_dist_vert, 9.f, 0.1f);
+	EXPECT_FLOAT_EQ(daa_output.expected_min_dist_time, 0.f);
+}
 
-	// THEN expect conflict to be removed from buffer
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::REMOVE_OLD_CONFLICT);
+// WHY: The crosstrack path has different semantics than F3442 and must still expose the threshold data that justifies a conflict decision.
+// WHAT: Run a representative approaching conflict through crosstrack mode and verify the wrapper reports a high conflict with bounded cross-track, vertical, and timing outputs.
+TEST_F(AdsbConflictTest, CrosstrackConflictOutputMatchesExpectedThresholds)
+{
+	AdsbConflict adsb_conflict;
+	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
+	ASSERT_TRUE(adsb_conflict.try_updating_params());
 
-	// WHEN new conflict is detected
-	conflict_detected  = true;
-	now = 700_s;
-	adsb_conflict.set_conflict(conflict_detected);
-	adsb_conflict._transponder_report.icao_address = 7777;
-	adsb_conflict.get_traffic_state(now);
+	detect_and_avoid_s daa_output{};
+	const transponder_report_s report = create_relative_report(200.f, 90.f, 0.f, 270.f, 30.f, 0.f);
 
-	// THEN expect new conflict to be added to buffer
-	printf("adsb_conflict._traffic_state %d \n", (int)adsb_conflict._traffic_state);
-	EXPECT_TRUE(adsb_conflict._traffic_state == TRAFFIC_STATE::ADD_CONFLICT);
+	ASSERT_TRUE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
+	EXPECT_EQ(daa_output.conflict_level, detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH);
+	EXPECT_LT(fabsf(daa_output.aircraft_dist_hor), 500.f);
+	EXPECT_NEAR(daa_output.aircraft_dist_vert, 0.f, 0.1f);
+	EXPECT_NEAR(daa_output.expected_min_dist_time, 200.f / 30.f, 0.1f);
 }

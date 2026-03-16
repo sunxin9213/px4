@@ -290,6 +290,8 @@ TEST_F(ReporterTest, reporting_multiple)
 	}
 }
 
+// WHY: Commander must not block arming on a DetectAndAvoid sample that has already aged past the configured stale timeout.
+// WHAT: First publish a fresh blocking conflict and verify the DAA arming event is emitted, then republish the same conflict as stale and confirm arming is allowed without re-emitting that event.
 TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 {
 	param_control_autosave(false);
@@ -309,6 +311,10 @@ TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 
 	failsafe_flags_s failsafe_flags{};
 	Report reporter{failsafe_flags, 0_s};
+	uORB::Subscription event_sub{ORB_ID(event)};
+	event_s event{};
+
+	while (event_sub.update(&event)) {}
 
 	detect_and_avoid_most_urgent_s daa_status{};
 	daa_status.timestamp = hrt_absolute_time();
@@ -323,6 +329,16 @@ TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 	reporter.report(false);
 	EXPECT_FALSE(reporter.canArm(vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION));
 
+	bool saw_daa_conflict_event = false;
+
+	while (event_sub.update(&event)) {
+		if (event.id == events::ID("check_daa_conflict")) {
+			saw_daa_conflict_event = true;
+		}
+	}
+
+	EXPECT_TRUE(saw_daa_conflict_event);
+
 	daa_status.timestamp = hrt_absolute_time() - 2_s;
 	daa_pub.publish(daa_status);
 
@@ -331,4 +347,14 @@ TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 	reporter.finalize();
 	reporter.report(false);
 	EXPECT_TRUE(reporter.canArm(vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION));
+
+	saw_daa_conflict_event = false;
+
+	while (event_sub.update(&event)) {
+		if (event.id == events::ID("check_daa_conflict")) {
+			saw_daa_conflict_event = true;
+		}
+	}
+
+	EXPECT_FALSE(saw_daa_conflict_event);
 }

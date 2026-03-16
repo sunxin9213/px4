@@ -34,6 +34,7 @@
 #include <gtest/gtest.h>
 #include <cstring>
 #include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -100,10 +101,12 @@ protected:
 		param_control_autosave(false);
 		param_reset_all();
 		set_DFLT_daa_params(); // NMAC: (150, 30), WC: (600, 80), Aug-WC: 30s, Aug-NMAC: 30s
+		navigator = std::make_unique<Navigator>();
 	}
 
 	void TearDown() override
 	{
+		navigator.reset();
 		transponder_report_s tr{};
 		_traffic_pub.publish(tr);
 	}
@@ -121,6 +124,7 @@ public:
 	uORB::Publication<vehicle_local_position_s>		_vehicle_local_position_pub{ORB_ID(vehicle_local_position)};
 	uORB::Publication<vehicle_land_detected_s>		_vehicle_land_detected_pub{ORB_ID(vehicle_land_detected)};
 	uORB::Publication<parameter_update_s>		_parameter_update_pub{ORB_ID(parameter_update)};
+	std::unique_ptr<Navigator> navigator{};
 
 	struct breach_distances_s {
 		float nmac_hor;
@@ -328,7 +332,7 @@ public:
 		bool terminate_allowed;
 	};
 
-	void check_eval_conflict_escalation_action(Navigator *navigator, expected_outcome_s &expected_outcome,
+	void check_eval_conflict_escalation_action(Navigator *navigator_instance, expected_outcome_s &expected_outcome,
 			DAA_ACTION action)
 	{
 
@@ -337,31 +341,32 @@ public:
 		for (size_t i = 0; i < sizeof(states_enable_hold); ++i) {
 			const uint8_t nav_state = states_enable_hold[i];
 			publish_vehicle_status(nav_state, arming_state);
-			navigator->update_topics();
-			ASSERT_TRUE(navigator->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
+			navigator_instance->update_topics();
+			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.hold_allowed);
 		}
 
 		for (size_t i = 0; i < sizeof(states_enable_rtl); ++i) {
 			const uint8_t nav_state = states_enable_rtl[i];
 			publish_vehicle_status(nav_state, arming_state);
-			navigator->update_topics();
-			ASSERT_TRUE(navigator->get_detect_and_avoid()->eval_conflict_escalation_action(action) == expected_outcome.rtl_allowed);
+			navigator_instance->update_topics();
+			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
+				    expected_outcome.rtl_allowed);
 		}
 
 		for (size_t i = 0; i < sizeof(states_enable_land); ++i) {
 			const uint8_t nav_state = states_enable_land[i];
 			publish_vehicle_status(nav_state, arming_state);
-			navigator->update_topics();
-			ASSERT_TRUE(navigator->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
+			navigator_instance->update_topics();
+			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.land_allowed);
 		}
 
 		for (size_t i = 0; i < sizeof(states_enable_termination); ++i) {
 			const uint8_t nav_state = states_enable_termination[i];
 			publish_vehicle_status(nav_state, arming_state);
-			navigator->update_topics();
-			ASSERT_TRUE(navigator->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
+			navigator_instance->update_topics();
+			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.terminate_allowed);
 		}
 
@@ -369,8 +374,8 @@ public:
 		for (size_t i = 0; i < sizeof(states_never_enable); ++i) {
 			const uint8_t nav_state = states_never_enable[i];
 			publish_vehicle_status(nav_state, arming_state);
-			navigator->update_topics();
-			ASSERT_FALSE(navigator->get_detect_and_avoid()->eval_conflict_escalation_action(action));
+			navigator_instance->update_topics();
+			ASSERT_FALSE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action));
 		}
 	};
 
@@ -430,35 +435,18 @@ public:
 		while (_detect_and_avoid_most_urgent_sub.update()) {}
 	}
 
+	void recreate_navigator()
+	{
+		navigator.reset();
+		navigator = std::make_unique<Navigator>();
+	}
 };
-
-/* Relevant params */
-// (ParamFloat<px4::params::DAA_DFLT_VEL>) _param_daa_dflt_vel,
-// (ParamInt<px4::params::DAA_EN_DFLT_VEL>) _param_daa_en_dflt_vel,
-// (ParamInt<px4::params::DAA_STANDARD>) _param_daa_standard,
-// (ParamInt<px4::params::DAA_NOTIF_STATE>) _param_daa_notif_state,
-// (ParamInt<px4::params::DAA_TRAFF_TOUT>) _param_daa_traff_tout,
-// (ParamInt<px4::params::DAA_LVL_LOW_ACT>) _param_daa_lvl_low_act,
-// (ParamInt<px4::params::DAA_LVL_MED_ACT>) _param_daa_lvl_med_act,
-// (ParamInt<px4::params::DAA_LVL_HIGH_ACT>) _param_daa_lvl_high_act,
-// (ParamInt<px4::params::DAA_LVL_CRIT_ACT>) _param_daa_lvl_crit_act,
-// (ParamInt<px4::params::ADSB_ICAO_ID>) _vehicle_adsb_icao
-// 	(ParamInt<px4::params::ADSB_ICAO_ID_2>)		_vehicle_adsb_icao_2,
-
-
-// (ParamFloat<px4::params::F34_LVL_CRIT_RAD>) _param_f34_lvl_critical_rad,
-// (ParamFloat<px4::params::F34_LVL_CRIT_HGT>) _param_f34_lvl_critical_hgt,
-// (ParamFloat<px4::params::F34_LVL_HIGH_RAD>) _param_f34_lvl_high_rad,
-// (ParamFloat<px4::params::F34_LVL_HIGH_HGT>) _param_f34_lvl_high_hgt,
-// (ParamInt<px4::params::F34_LVL_MED_TIME>) _param_f34_lvl_medium_time,
-// (ParamInt<px4::params::F34_LVL_LOW_TIME>) _param_f34_lvl_low_time
 
 // WHY: Activation and deactivation gate all DetectAndAvoid processing and must fail closed on bad configuration.
 // WHAT: Verify successful startup with default params, then check disabled and invalid parameter sets leave the module inactive.
 TEST_F(DetectAndAvoidTest, OnActivation)
 {
 	// Navigator init call DAA on activation
-	Navigator *navigator = new Navigator();
 
 	/* Init sucess with default params, deactivation sucess */
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
@@ -499,14 +487,12 @@ TEST_F(DetectAndAvoidTest, OnActivation)
 	EXPECT_FALSE(navigator->get_detect_and_avoid()->is_activated());
 
 	param_reset_all();
-	delete navigator;
 }
 
 // WHY: The optional default vertical traffic speed directly changes F3442 conflict classification.
 // WHAT: Run the same traffic scenario with the fallback velocity enabled and disabled and compare the reported conflict level.
 TEST_F(DetectAndAvoidTest, DefaultVelocity)
 {
-	Navigator *navigator = new Navigator();
 
 	/* Position is not important, we place the traffic relative to the drone */
 	const double lat_uav = 46.52342;
@@ -562,14 +548,12 @@ TEST_F(DetectAndAvoidTest, DefaultVelocity)
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	EXPECT_TRUE(conflict.conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_MEDIUM);
 
-	delete navigator;
 }
 
 // WHY: The nominal flow needs to cover self-detection, conflict prioritization, de-escalation, and final buffer cleanup.
 // WHAT: Inject ownship traffic plus multiple external conflicts of different severities and verify the most urgent conflict evolves correctly.
 TEST_F(DetectAndAvoidTest, BasicBehavior)
 {
-	Navigator *navigator = new Navigator();
 
 	/* Position is not important, we place the traffic relative to the drone */
 	const double lat_uav = 46.52342;
@@ -735,7 +719,6 @@ TEST_F(DetectAndAvoidTest, BasicBehavior)
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	EXPECT_TRUE(conflict.conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
 
-	delete navigator;
 }
 
 
@@ -747,8 +730,8 @@ TEST_F(DetectAndAvoidTest, DisabledHigherPriorityConflictFallsBackToEnabledZone)
 	const int high_action = static_cast<int>(DAA_ACTION::LAND_MODE);
 	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action);
 	param_set(param_handle(px4::params::DAA_LVL_HIGH_ACT), &high_action);
+	recreate_navigator();
 
-	Navigator *navigator = new Navigator();
 
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
@@ -778,14 +761,12 @@ TEST_F(DetectAndAvoidTest, DisabledHigherPriorityConflictFallsBackToEnabledZone)
 	ASSERT_TRUE(_vehicle_command_sub.update());
 	EXPECT_EQ(_vehicle_command_sub.get().command, vehicle_command_s::VEHICLE_CMD_NAV_LAND);
 
-	delete navigator;
 }
 
 // WHY: Resetting the module must clear buffered conflicts so stale traffic cannot survive a reactivation.
 // WHAT: Create a critical conflict, reactivate the module, then verify a later low-priority conflict is treated as the only remaining traffic.
 TEST_F(DetectAndAvoidTest, ResetClearsTrafficBuffer)
 {
-	Navigator *navigator = new Navigator();
 
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
@@ -832,14 +813,12 @@ TEST_F(DetectAndAvoidTest, ResetClearsTrafficBuffer)
 	EXPECT_EQ(conflict.unique_id.id, low_traffic_icao);
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_LOW);
 
-	delete navigator;
 }
 
 // WHY: The traffic subscription is queued, and dropping earlier reports would let a later low-priority message hide a real hazard.
 // WHAT: Publish two reports back to back in one cycle and verify the critical one is still selected as most urgent.
 TEST_F(DetectAndAvoidTest, ProcessesAllQueuedTrafficReports)
 {
-	Navigator *navigator = new Navigator();
 
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
@@ -875,14 +854,12 @@ TEST_F(DetectAndAvoidTest, ProcessesAllQueuedTrafficReports)
 	EXPECT_EQ(conflict.unique_id.id, critical_traffic_icao);
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
 
-	delete navigator;
 }
 
 // WHY: Zero latitude is a valid coordinate and must not be rejected as an uninitialized value.
 // WHAT: Publish traffic on the equator and verify it still produces a conflict.
 TEST_F(DetectAndAvoidTest, AcceptsTrafficOnZeroLatitude)
 {
-	Navigator *navigator = new Navigator();
 
 	const double lat_uav = 0.0;
 	const double lon_uav = 1.0;
@@ -906,14 +883,12 @@ TEST_F(DetectAndAvoidTest, AcceptsTrafficOnZeroLatitude)
 	EXPECT_EQ(conflict.unique_id.id, traffic_icao);
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
 
-	delete navigator;
 }
 
 // WHY: Runtime parameter changes must stop and restart DAA cleanly so operators never see stale outputs and re-enabling works without a reboot.
 // WHAT: Create a conflict, disable the module and verify the cleared publication, then re-enable it and confirm traffic processing resumes.
 TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 {
-	Navigator *navigator = new Navigator();
 
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
@@ -972,14 +947,12 @@ TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
 
-	delete navigator;
 }
 
 // WHY: Invalid traffic altitude should be rejected before any DAA math runs to avoid propagating NaNs through conflict evaluation.
 // WHAT: Publish a report with a NaN altitude and verify that no detect_and_avoid sample is published and no conflict is buffered.
 TEST_F(DetectAndAvoidTest, RejectsNonFiniteTrafficAltitude)
 {
-	Navigator *navigator = new Navigator();
 
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
@@ -1004,7 +977,6 @@ TEST_F(DetectAndAvoidTest, RejectsNonFiniteTrafficAltitude)
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_NONE);
 
-	delete navigator;
 }
 
 // WHY: Crosstrack mode depends on a finite traffic heading and must fail closed if the heading value is NaN or Inf.
@@ -1013,8 +985,8 @@ TEST_F(DetectAndAvoidTest, CrosstrackRejectsNonFiniteTrafficHeading)
 {
 	const int crosstrack_standard = detect_and_avoid_s::DAA_STANDARD_CROSSTRACK;
 	param_set(param_handle(px4::params::DAA_STANDARD), &crosstrack_standard);
+	recreate_navigator();
 
-	Navigator *navigator = new Navigator();
 
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
@@ -1046,15 +1018,12 @@ TEST_F(DetectAndAvoidTest, CrosstrackRejectsNonFiniteTrafficHeading)
 		EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_NONE);
 	}
 
-	delete navigator;
 }
 
 // WHY: DAA must stop exposing buffered conflicts once the uav's position or velocity timestamps go stale.
 // WHAT: Create an active conflict, then republish uav's state with old timestamps and verify the conflict buffer and most-urgent topic reset to no-conflict.
 TEST_F(DetectAndAvoidTest, ClearsConflictStateWhenOwnshipDataGoesStale)
 {
-	Navigator *navigator = new Navigator();
-
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
 	const float alt_uav = 400.f;
@@ -1094,16 +1063,12 @@ TEST_F(DetectAndAvoidTest, ClearsConflictStateWhenOwnshipDataGoesStale)
 	const detect_and_avoid_most_urgent_s &status = _detect_and_avoid_most_urgent_sub.get();
 	EXPECT_FALSE(status.has_action);
 	EXPECT_EQ(status.conflict_level, DAA_CONFLICT_LVL_NONE);
-
-	delete navigator;
 }
 
 // WHY: Numeric collisions between ID encodings must not merge unrelated aircraft into one buffer slot.
 // WHAT: Use an ICAO and a callsign that encode to the same integer and verify their conflicts remain independent across updates and removals.
 TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 {
-	Navigator *navigator = new Navigator();
-
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
 	const float alt_uav = 400.f;
@@ -1176,16 +1141,12 @@ TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 	const detect_and_avoid_most_urgent_s &callsign_status = _detect_and_avoid_most_urgent_sub.get();
 	EXPECT_EQ(callsign_status.unique_id, colliding_unique_id);
 	EXPECT_EQ(callsign_status.unique_id_encoding, detect_and_avoid_most_urgent_s::UNIQUE_ID_ENCODING_ADSB_CALLSIGN);
-
-	delete navigator;
 }
 
 // WHY: De-escalating the primary conflict should not also emit a secondary-traffic notification for the same update.
 // WHAT: Lower the most urgent conflict while another traffic item remains active and verify only the main-status log is emitted.
 TEST_F(DetectAndAvoidTest, MostUrgentDeescalationDoesNotSendSecondaryNotification)
 {
-	Navigator *navigator = new Navigator();
-
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
 	const float alt_uav = 400.f;
@@ -1231,16 +1192,12 @@ TEST_F(DetectAndAvoidTest, MostUrgentDeescalationDoesNotSendSecondaryNotificatio
 	const std::vector<std::string> logs = drain_mavlink_logs();
 	EXPECT_EQ(count_logs_with_prefix(logs, "DAA_M"), 1u);
 	EXPECT_EQ(count_logs_with_prefix(logs, "DAA_S"), 0u);
-
-	delete navigator;
 }
 
 // WHY: Secondary traffic still needs explicit operator feedback when its conflict resolves.
 // WHAT: Resolve a non-primary conflict and verify the secondary solved notification is emitted while the primary conflict remains active.
 TEST_F(DetectAndAvoidTest, SecondaryConflictResolutionSendsSecondaryNotification)
 {
-	Navigator *navigator = new Navigator();
-
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
 	const float alt_uav = 400.f;
@@ -1287,16 +1244,12 @@ TEST_F(DetectAndAvoidTest, SecondaryConflictResolutionSendsSecondaryNotification
 	const std::vector<std::string> logs = drain_mavlink_logs();
 	EXPECT_EQ(count_logs_with_prefix(logs, "DAA_S"), 1u);
 	EXPECT_TRUE(any_log_contains(logs, "solved"));
-
-	delete navigator;
 }
 
 // WHY: Buffer-full conditions can repeat quickly, so ignored-traffic warnings must be rate-limited to stay actionable.
 // WHAT: Fill the buffer, inject the same ignored traffic twice in quick succession, and verify only the first attempt logs an ignore warning.
 TEST_F(DetectAndAvoidTest, IgnoredTrafficNotificationIsThrottled)
 {
-	Navigator *navigator = new Navigator();
-
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
 	const float alt_uav = 400.f;
@@ -1340,8 +1293,6 @@ TEST_F(DetectAndAvoidTest, IgnoredTrafficNotificationIsThrottled)
 
 	const std::vector<std::string> second_logs = drain_mavlink_logs();
 	EXPECT_FALSE(any_log_contains(second_logs, "ignored"));
-
-	delete navigator;
 }
 
 
@@ -1367,8 +1318,6 @@ TEST_F(DetectAndAvoidTest, BufferFull)
 		Resolve traff 4: --> New state: [7]
 		Resolve traff 7: --> New state: []
 	*/
-
-	Navigator *navigator = new Navigator();
 
 	/* Position is not important, we place the traffic relative to the drone */
 	const double lat_uav = 46.52342;
@@ -1474,7 +1423,6 @@ TEST_F(DetectAndAvoidTest, BufferFull)
 	// const uint8_t prio_8_conflict_level = detect_and_avoid_s::DAA_CONFLICT_LVL_NONE;
 	const float prio_8_no_conflict_distance = breach_dist.aug_wc_hor + 1;
 	const float prio_8_no_conflict_alt_diff = breach_dist.aug_wc_vert + 1;
-
 
 	/* Fill buffer with priority 6, 5, 4, 3, 2 */
 	PX4_DEBUG("---- F_TEST DAA: Prio 6, 2F1BF1 Aug WC conflict");
@@ -1691,15 +1639,12 @@ TEST_F(DetectAndAvoidTest, BufferFull)
 
 	check_highest_conflict(conflict.conflict_level,
 			       navigator->get_detect_and_avoid()->conflict_lvl_requires_action(conflict.conflict_level));
-
-	delete navigator;
 }
 
 // WHY: Ownship reports must never enter the avoidance buffer regardless of whether identity comes from ICAO, callsign, or UAS ID.
 // WHAT: Configure each self identifier format and verify DetectAndAvoid recognizes and suppresses matching traffic.
 TEST_F(DetectAndAvoidTest, SelfDetection)
 {
-
 	/*
 		Method used to set call sign parameters:
 			1. Start with callsign
@@ -1714,7 +1659,6 @@ TEST_F(DetectAndAvoidTest, SelfDetection)
 
 	*/
 
-	Navigator *navigator = new Navigator();
 	/* Init sucess with default params, deactivation sucess */
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
 
@@ -1808,8 +1752,6 @@ TEST_F(DetectAndAvoidTest, SelfDetection)
 	tr_no_id.callsign[sizeof(tr.callsign) - 1] = 0;
 	tr_no_id.flags = 0;
 	EXPECT_FALSE(navigator->get_detect_and_avoid()->get_unique_id(tr_no_id, unique_id));
-
-	delete navigator;
 }
 
 
@@ -1828,8 +1770,6 @@ TEST_F(DetectAndAvoidTest, ReversibleCallsign)
 	*/
 
 	/* Test callsign conversions, expected input:  char[9] callsign	# The callsign, 8+null */
-
-	Navigator *navigator = new Navigator();
 
 	/* Init sucess with default params, deactivation sucess */
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
@@ -1866,8 +1806,6 @@ TEST_F(DetectAndAvoidTest, ReversibleCallsign)
 	generat_random_callsign(callsign_non_null, 8);
 	callsign_non_null[8] = 1;
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->callsign_to_uint64(callsign_non_null) == 0);
-
-	delete navigator;
 }
 
 // WHY: Reduced UAS-ID packing must preserve the exact GUID tail bytes used as the unique identifier.
@@ -1885,7 +1823,6 @@ TEST_F(DetectAndAvoidTest, ReversibleUasId)
 
 	/* Test callsign conversions, expected input:  char[9] callsign	# The callsign, 8+null */
 
-	Navigator *navigator = new Navigator();
 
 	/* Init sucess with default params, deactivation sucess */
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
@@ -1932,16 +1869,12 @@ TEST_F(DetectAndAvoidTest, ReversibleUasId)
 	for (int k = 0; k < ID_ENCODING_NB_BYTES; ++k) {
 		EXPECT_TRUE(0 == zero_recovered[k]);
 	}
-
-	delete navigator;
 }
 
 // WHY: Automatic DAA actions must only escalate when they are stronger than the current navigator state permits.
 // WHAT: Evaluate each requested action across representative navigation states and verify the expected escalation decisions.
 TEST_F(DetectAndAvoidTest, ActionPriorities)
 {
-	Navigator *navigator = new Navigator();
-
 	/* Init sucess with default params, deactivation sucess */
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
 
@@ -1955,32 +1888,18 @@ TEST_F(DetectAndAvoidTest, ActionPriorities)
 	// DAA_ACTION act_max = DAA_ACTION::MAX_ACTION_VALUE;
 
 	expected_outcome_s expected_all_false{false, false, false, false};
-	check_eval_conflict_escalation_action(navigator, expected_all_false, act_disabled);
-	check_eval_conflict_escalation_action(navigator, expected_all_false, act_warn);
+	check_eval_conflict_escalation_action(navigator.get(), expected_all_false, act_disabled);
+	check_eval_conflict_escalation_action(navigator.get(), expected_all_false, act_warn);
 
 	expected_outcome_s expected_hold{true, false, false, false};
-	check_eval_conflict_escalation_action(navigator, expected_hold, act_hold);
+	check_eval_conflict_escalation_action(navigator.get(), expected_hold, act_hold);
 
 	expected_outcome_s expected_return{true, true, false, false};
-	check_eval_conflict_escalation_action(navigator, expected_return, act_return_mode);
+	check_eval_conflict_escalation_action(navigator.get(), expected_return, act_return_mode);
 
 	expected_outcome_s expected_land{true, true, true, false};
-	check_eval_conflict_escalation_action(navigator, expected_land, act_land);
+	check_eval_conflict_escalation_action(navigator.get(), expected_land, act_land);
 
 	expected_outcome_s expected_termination{true, true, true, true};
-	check_eval_conflict_escalation_action(navigator, expected_termination, act_terminate);
-
+	check_eval_conflict_escalation_action(navigator.get(), expected_termination, act_terminate);
 }
-
-
-/* Un-comment to force a test failure to see debug prints */
-// TEST_F(DetectAndAvoidTest, mustFail)
-// {
-// 	/* Test */
-// 	EXPECT_TRUE(false);
-// }
-
-// Example ICAOs and corresponding uints
-// 5207278 --> 4F74EE | 12251828 --> BAF2B4 | 3318901 --> 32A475 | 3582087 --> 36A887 | 10955720 --> A72BC8 | 3087345 --> 2F1BF1 | 7277595 --> 6F0C1B
-// 13262155 --> CA5D4B | 4869285 --> 4A4CA5 | 10854231 --> A59F57 | 4694757 --> 47A2E5 | 5247243 --> 50110B | 5114386 --> 4E0A12 | 6850262 --> 6886D6
-// 4064825 --> 3E0639 | 13530056 --> CE73C8 | 1734227 --> 1A7653 | 9882899 --> 96CD13 | 3692949 --> 385995
