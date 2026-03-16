@@ -294,6 +294,7 @@ TEST_F(ReporterTest, reporting_multiple)
 // WHAT: First publish a fresh blocking conflict and verify the DAA arming event is emitted, then republish the same conflict as stale and confirm arming is allowed without re-emitting that event.
 TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 {
+	// GIVEN: DAA arming checks are enabled with a short stale-data timeout.
 	param_control_autosave(false);
 	param_reset_all();
 
@@ -316,6 +317,7 @@ TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 
 	while (event_sub.update(&event)) {}
 
+	// WHEN: A fresh most-urgent DAA conflict that requires action is published.
 	detect_and_avoid_most_urgent_s daa_status{};
 	daa_status.timestamp = hrt_absolute_time();
 	daa_status.has_action = true;
@@ -339,6 +341,7 @@ TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 
 	EXPECT_TRUE(saw_daa_conflict_event);
 
+	// WHEN: The same conflict sample is republished with a stale timestamp.
 	daa_status.timestamp = hrt_absolute_time() - 2_s;
 	daa_pub.publish(daa_status);
 
@@ -356,5 +359,6 @@ TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 		}
 	}
 
+	// THEN: Stale DAA data no longer blocks arming or re-emits the conflict event.
 	EXPECT_FALSE(saw_daa_conflict_event);
 }

@@ -62,10 +62,14 @@ protected:
 // WHAT: Accept the supported standards and reject an unknown value before any conflict calculations run.
 TEST_F(AdsbConflictTest, RejectsUnknownDaaStandard)
 {
+	// GIVEN: A fresh ADS-B conflict wrapper before any standard is selected.
 	AdsbConflict adsb_conflict;
 
+	// WHEN: The caller selects each supported standard and then an unknown one.
 	EXPECT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
 	EXPECT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
+
+	// THEN: Only the supported standards are accepted.
 	EXPECT_FALSE(adsb_conflict.try_setting_DAA_standard(99));
 }
 
@@ -73,6 +77,7 @@ TEST_F(AdsbConflictTest, RejectsUnknownDaaStandard)
 // WHAT: Convert representative traffic and ownship inputs and verify the packed aircraft state matches the expected geometry and speed conventions.
 TEST_F(AdsbConflictTest, ConvertsTrafficAndOwnshipState)
 {
+	// GIVEN: Representative traffic and ownship inputs in their raw public formats.
 	AdsbConflict adsb_conflict;
 
 	transponder_report_s report{};
@@ -83,8 +88,11 @@ TEST_F(AdsbConflictTest, ConvertsTrafficAndOwnshipState)
 	report.hor_velocity = 23.f;
 	report.ver_velocity = -4.f;
 
+	// WHEN: The wrapper converts the traffic report into its normalized aircraft state.
 	aircraft_state_s traffic_state{};
 	adsb_conflict.transponder_report_to_aircraft_state(report, traffic_state);
+
+	// THEN: The traffic geometry and velocity fields are preserved exactly.
 	EXPECT_DOUBLE_EQ(traffic_state.lat_lon(0), report.lat);
 	EXPECT_DOUBLE_EQ(traffic_state.lat_lon(1), report.lon);
 	EXPECT_FLOAT_EQ(traffic_state.altitude, report.altitude);
@@ -92,9 +100,12 @@ TEST_F(AdsbConflictTest, ConvertsTrafficAndOwnshipState)
 	EXPECT_FLOAT_EQ(traffic_state.hor_vert_velocity(0), report.hor_velocity);
 	EXPECT_FLOAT_EQ(traffic_state.hor_vert_velocity(1), report.ver_velocity);
 
+	// WHEN: Ownship state is converted from local velocity components.
 	aircraft_state_s uav_state{};
 	adsb_conflict.uav_state_to_aircraft_state(matrix::Vector2d(46.6, 6.6), 500.f, 135.f,
 			matrix::Vector3f(3.f, 4.f, -2.f), uav_state);
+
+	// THEN: Horizontal speed is packed as magnitude and vertical speed follows DAA sign conventions.
 	EXPECT_DOUBLE_EQ(uav_state.lat_lon(0), 46.6);
 	EXPECT_DOUBLE_EQ(uav_state.lat_lon(1), 6.6);
 	EXPECT_FLOAT_EQ(uav_state.altitude, 500.f);
@@ -107,6 +118,7 @@ TEST_F(AdsbConflictTest, ConvertsTrafficAndOwnshipState)
 // WHAT: Feed non-finite coordinates and velocities into `handle_traffic()` and verify the library rejects them.
 TEST_F(AdsbConflictTest, RejectsNonFiniteCoordinatesAndVelocities)
 {
+	// GIVEN: F3442 mode with an otherwise valid traffic encounter.
 	AdsbConflict adsb_conflict;
 	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
 
@@ -114,19 +126,24 @@ TEST_F(AdsbConflictTest, RejectsNonFiniteCoordinatesAndVelocities)
 	transponder_report_s report = create_relative_report(200.f, 90.f, 0.f, 0.f, 30.f, 0.f);
 	const float nan = std::numeric_limits<float>::quiet_NaN();
 
+	// WHEN: Any ownship coordinate becomes non-finite.
 	EXPECT_FALSE(adsb_conflict.handle_traffic(matrix::Vector2d(nan, kUavLatLon(1)), kUavAlt, kUavHeading,
 			kStationaryUavVel, report, daa_output));
 	EXPECT_FALSE(adsb_conflict.handle_traffic(matrix::Vector2d(kUavLatLon(0), nan), kUavAlt, kUavHeading,
 			kStationaryUavVel, report, daa_output));
 
+	// WHEN: The traffic position becomes non-finite.
 	report.lat = nan;
 	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
 
+	// WHEN: Either aircraft advertises a non-finite velocity.
 	report = create_relative_report(200.f, 90.f, 0.f, 0.f, 30.f, 0.f);
 	report.hor_velocity = std::numeric_limits<float>::infinity();
 	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
 
 	report = create_relative_report(200.f, 90.f, 0.f, 0.f, 30.f, 0.f);
+
+	// THEN: The wrapper fails closed and never publishes conflict output.
 	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading,
 			matrix::Vector3f(0.f, nan, 0.f), report, daa_output));
 }
@@ -135,6 +152,7 @@ TEST_F(AdsbConflictTest, RejectsNonFiniteCoordinatesAndVelocities)
 // WHAT: Select crosstrack mode, inject NaN headings on both the traffic and ownship sides, and verify `handle_traffic()` fails closed.
 TEST_F(AdsbConflictTest, CrosstrackRejectsNonFiniteHeadings)
 {
+	// GIVEN: Crosstrack mode with a valid approaching encounter.
 	AdsbConflict adsb_conflict;
 	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
 
@@ -142,10 +160,14 @@ TEST_F(AdsbConflictTest, CrosstrackRejectsNonFiniteHeadings)
 	transponder_report_s report = create_relative_report(200.f, 90.f, 0.f, 270.f, 30.f, 0.f);
 	const float nan = std::numeric_limits<float>::quiet_NaN();
 
+	// WHEN: The traffic heading is non-finite.
 	report.heading = nan;
 	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
 
+	// WHEN: The ownship heading is non-finite.
 	report.heading = 270.f;
+
+	// THEN: Crosstrack processing rejects the encounter.
 	EXPECT_FALSE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, nan, kStationaryUavVel, report, daa_output));
 }
 
@@ -153,17 +175,22 @@ TEST_F(AdsbConflictTest, CrosstrackRejectsNonFiniteHeadings)
 // WHAT: Select each supported standard, validate a good parameter set, then break a required parameter and confirm the update is rejected.
 TEST_F(AdsbConflictTest, UsesSelectedStandardForParamValidation)
 {
+	// GIVEN: A wrapper that can switch between F3442 and crosstrack validation rules.
 	AdsbConflict adsb_conflict;
 
+	// WHEN: F3442 is selected with valid parameters, then a required bound is made invalid.
 	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
 	EXPECT_TRUE(adsb_conflict.try_updating_params());
 	set_f3442_params(-1.f, 10.f, 100.f, 50.f, 30, 40);
 	EXPECT_FALSE(adsb_conflict.try_updating_params());
 
+	// WHEN: Crosstrack is selected with valid parameters, then a required bound is made invalid.
 	set_f3442_params(20.f, 10.f, 100.f, 50.f, 30, 40);
 	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
 	EXPECT_TRUE(adsb_conflict.try_updating_params());
 	set_crosstrack_params(-1.f, 500.f, 60);
+
+	// THEN: Each standard validates against its own parameter set.
 	EXPECT_FALSE(adsb_conflict.try_updating_params());
 }
 
@@ -171,6 +198,7 @@ TEST_F(AdsbConflictTest, UsesSelectedStandardForParamValidation)
 // WHAT: Run a near-collision scenario through `handle_traffic()` with the F3442 standard and verify level, distance, and prediction outputs.
 TEST_F(AdsbConflictTest, F3442ConflictOutputMatchesExpectedStats)
 {
+	// GIVEN: F3442 mode with valid parameters and a near-collision encounter.
 	AdsbConflict adsb_conflict;
 	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_F3442));
 	ASSERT_TRUE(adsb_conflict.try_updating_params());
@@ -178,7 +206,10 @@ TEST_F(AdsbConflictTest, F3442ConflictOutputMatchesExpectedStats)
 	detect_and_avoid_s daa_output{};
 	const transponder_report_s report = create_relative_report(19.f, 90.f, 9.f, 0.f, 5.f, 0.f);
 
+	// WHEN: The wrapper evaluates the encounter.
 	ASSERT_TRUE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
+
+	// THEN: It reports the expected severity, geometry, and zero-time minimum distance.
 	EXPECT_EQ(daa_output.conflict_level, detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL);
 	EXPECT_NEAR(daa_output.aircraft_dist_hor, 19.f, 0.5f);
 	EXPECT_NEAR(daa_output.aircraft_dist_vert, 9.f, 0.1f);
@@ -189,6 +220,7 @@ TEST_F(AdsbConflictTest, F3442ConflictOutputMatchesExpectedStats)
 // WHAT: Run a representative approaching conflict through crosstrack mode and verify the wrapper reports a high conflict with bounded cross-track, vertical, and timing outputs.
 TEST_F(AdsbConflictTest, CrosstrackConflictOutputMatchesExpectedThresholds)
 {
+	// GIVEN: Crosstrack mode with valid parameters and an approaching traffic encounter.
 	AdsbConflict adsb_conflict;
 	ASSERT_TRUE(adsb_conflict.try_setting_DAA_standard(detect_and_avoid_s::DAA_STANDARD_CROSSTRACK));
 	ASSERT_TRUE(adsb_conflict.try_updating_params());
@@ -196,7 +228,10 @@ TEST_F(AdsbConflictTest, CrosstrackConflictOutputMatchesExpectedThresholds)
 	detect_and_avoid_s daa_output{};
 	const transponder_report_s report = create_relative_report(200.f, 90.f, 0.f, 270.f, 30.f, 0.f);
 
+	// WHEN: The wrapper evaluates the encounter.
 	ASSERT_TRUE(adsb_conflict.handle_traffic(kUavLatLon, kUavAlt, kUavHeading, kStationaryUavVel, report, daa_output));
+
+	// THEN: It exposes the expected high-severity crosstrack metrics.
 	EXPECT_EQ(daa_output.conflict_level, detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH);
 	EXPECT_LT(fabsf(daa_output.aircraft_dist_hor), 500.f);
 	EXPECT_NEAR(daa_output.aircraft_dist_vert, 0.f, 0.1f);

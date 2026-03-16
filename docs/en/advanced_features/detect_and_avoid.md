@@ -249,7 +249,30 @@ Example:
 navigator fake_traffic escalation
 ```
 
-The synthetic traffic generator publishes `transponder_report` samples around the current vehicle position to exercise warning, prioritization, and ID-handling behavior.
+Run these scenarios with a valid vehicle position, because the synthetic reports are generated around the current ownship latitude, longitude, and altitude.
+
+The synthetic traffic generator publishes `transponder_report` samples around the current vehicle position to exercise warning, prioritization, ID handling, and buffer management behavior.
+
+Scenario guide:
+
+- `unique_ids`: Publishes three short approach sequences that all move from about `1500 m` to `200 m`, but each sequence removes one identifier source. The first traffic uses a valid ICAO address, the second removes ICAO so DAA must fall back to the ADS-B callsign, and the third removes ICAO plus a valid callsign so DAA must fall back to UAS ID. Use this to verify identifier priority and confirm that repeated updates for the same aircraft keep the same buffer entry.
+- `escalation`: Publishes one aircraft roughly once per second while its range decreases from about `3000 m` to `100 m`. Use this to watch conflict levels rise, confirm when the most urgent conflict changes, and verify that the configured action thresholds trigger at the expected ranges.
+- `spam_same`: Publishes the same aircraft `40` times at `10 Hz` while keeping it at about `200 m`. Use this to confirm that repeated updates from one target refresh the existing conflict instead of generating repeated "new traffic" behavior or excessive notifications.
+- `spam_new`: Publishes `30` different ICAO identities, one per second, with random distances between about `100 m` and `1500 m`. Because DAA keeps only a fixed-size active-conflict buffer, this scenario is useful for checking prioritization, least-urgent eviction, and ignored-traffic throttling once the buffer fills.
+- `flags`: Publishes one aircraft with valid position, altitude, heading, and callsign, but with the velocity-valid flag intentionally cleared. In `F3442` mode the report is still accepted because only coordinates and altitude are mandatory; the missing traffic velocity is treated as zero, and if [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL) is enabled the vertical speed is replaced by [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL). In `Crosstrack` mode the same report is rejected because velocity is required there.
+
+What to watch while running a scenario:
+
+- `detect_and_avoid`: per-traffic conflict output for each traffic item that is currently relevant to DAA processing.
+- `detect_and_avoid_most_urgent`: the single conflict that currently drives the main DAA status and any automatic action decision.
+- MAVLink log and events: new conflict, escalation, reduction, ignored traffic, and stale or evicted traffic messages.
+
+Useful shell commands:
+
+```sh
+listener detect_and_avoid
+listener detect_and_avoid_most_urgent
+```
 
 ## Current Limitations
 

@@ -53,11 +53,9 @@ struct aircraft_state_s {
 };
 
 struct daa_stats_s {
-
 	float aircraft_dist_hor;
 	float aircraft_dist_vert;
 	float expected_min_dist_time_sec;
-
 };
 
 /* Helper functions to ensure inputs are valid */

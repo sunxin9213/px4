@@ -58,7 +58,6 @@ using namespace time_literals;
 #if defined(DEBUG_BUILD)
 void DetectAndAvoid::debug_print_buffer_status()
 {
-
 	char unique_id_str[UTM_GUID_MSG_LENGTH];
 	convert_unique_id_to_string(_most_urgent_conflict.unique_id, unique_id_str, sizeof(unique_id_str));
 
@@ -79,12 +78,10 @@ void DetectAndAvoid::debug_print_buffer_status()
 		  _most_urgent_conflict.conflict_level,
 		  aircraft_dist,
 		  time_since_last_comm);
-
 }
 
 void DetectAndAvoid::debug_print_conflict_info(const conflict_info_s &conflict)
 {
-
 	char unique_id_str[UTM_GUID_MSG_LENGTH];
 	convert_unique_id_to_string(conflict.unique_id, unique_id_str, sizeof(unique_id_str));
 
@@ -101,7 +98,6 @@ void DetectAndAvoid::debug_print_conflict_info(const conflict_info_s &conflict)
 
 void DetectAndAvoid::debug_print_transponder_report(const transponder_report_s &transponder_report)
 {
-
 	const int traffic_direction = math::degrees(transponder_report.heading) + 180;
 
 	// Unique ID conversions
@@ -144,14 +140,12 @@ void DetectAndAvoid::debug_print_transponder_report(const transponder_report_s &
 		  traffic_direction,
 		  (double)transponder_report.hor_velocity,
 		  (double)transponder_report.ver_velocity);
-
 }
 #endif
 
 bool DetectAndAvoid::must_notify(const uint8_t current_conflict_level, const hrt_abstime time_last_notified,
 				 const hrt_abstime interval, const uint8_t previous_conflict_level)
 {
-
 	const bool current_lvl_requires_warning = conflict_lvl_requires_warning(current_conflict_level);
 	const bool time_to_notify = (time_last_notified == 0) || ((hrt_absolute_time() - time_last_notified) > interval);
 
@@ -178,7 +172,6 @@ bool DetectAndAvoid::conflict_lvl_requires_action(const uint8_t conflict_level)
 
 void DetectAndAvoid::notify_traffic_ignored(const conflict_info_s &conflict_info, const IGNORE_TRAFFIC_CAUSE cause)
 {
-
 	char unique_id_str[UTM_GUID_MSG_LENGTH];
 	convert_unique_id_to_string(conflict_info.unique_id, unique_id_str, sizeof(unique_id_str));
 
@@ -222,13 +215,11 @@ void DetectAndAvoid::notify_traffic_removed(const conflict_info_s &conflict_info
 	events::send<uint64_t, uint8_t, uint8_t, float>(events::ID("navigator_traffic_remove"), events::Log::Warning,
 			"DAA: removed",
 			conflict_info.unique_id.id, static_cast<uint8_t>(cause), conflict_info.conflict_level, time_since_last_comm);
-
 }
 
 bool DetectAndAvoid::mavlink_log_conflict_by_level(const uint8_t conflict_level,
 		const char message_buffer[MAX_LOG_MSG_SIZE], events::Log &log_level)
 {
-
 	switch (conflict_level) {
 	case detect_and_avoid_s::DAA_CONFLICT_LVL_NONE: {
 			return false;
@@ -261,13 +252,11 @@ bool DetectAndAvoid::mavlink_log_conflict_by_level(const uint8_t conflict_level,
 	}
 
 	return true; // Mavlink message sent
-
 }
 
 void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_info,
 		const uint8_t previous_conflict_level)
 {
-
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(conflict_info.aircraft_dist));
 	const uint8_t conflict_level = conflict_info.conflict_level;
 
@@ -343,7 +332,6 @@ void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_inf
 
 void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, const uint8_t previous_conflict_level)
 {
-
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(conflict_info.aircraft_dist));
 	const uint8_t conflict_level = conflict_info.conflict_level;
 
@@ -404,7 +392,6 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 			events::send(events::ID("navigator_traffic_all_conflict_solved"), events::Log::Warning,
 				     "DAA all conflicts solved");
 
-
 		} else {
 
 			mavlink_log_info(&_mavlink_log_pub,
@@ -422,7 +409,6 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 					events::Log::Warning,
 					"DAA: reduction",
 					conflict_info.unique_id.id, conflict_info.conflict_level, aircraft_dist);
-
 		}
 	}
 }
@@ -430,7 +416,6 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 
 void DetectAndAvoid::notify_new_conflict(const conflict_info_s &conflict_info)
 {
-
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(conflict_info.aircraft_dist));
 	const uint8_t conflict_level = conflict_info.conflict_level;
 
@@ -462,7 +447,6 @@ void DetectAndAvoid::notify_new_conflict(const conflict_info_s &conflict_info)
 
 void DetectAndAvoid::notify_continue_mission()
 {
-
 	mavlink_log_warning(&_mavlink_log_pub, "DAA Red and prev act hold, continue mission\t");
 
 	events::send(events::ID("navigator_traffic_act_continue_mission"), events::Log::Warning,
@@ -471,7 +455,6 @@ void DetectAndAvoid::notify_continue_mission()
 
 void DetectAndAvoid::notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause)
 {
-
 	switch (cause) {
 
 	case NOTIFY_LANDED_ACT_CAUSE::CONFLICT_AND_ARMED: {
@@ -500,7 +483,6 @@ void DetectAndAvoid::notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause
 
 void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, const DAA_ACTION action)
 {
-
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(conflict_info.aircraft_dist));
 	const uint8_t conflict_level = conflict_info.conflict_level;
 

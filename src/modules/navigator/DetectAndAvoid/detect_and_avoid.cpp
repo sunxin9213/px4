@@ -195,7 +195,6 @@ void DetectAndAvoid::on_activation()
 
 bool DetectAndAvoid::has_elapsed(hrt_abstime &last_time, const hrt_abstime interval)
 {
-
 	if (hrt_elapsed_time(&last_time) > interval) {
 		last_time = hrt_absolute_time();
 		return true;
@@ -247,7 +246,6 @@ void DetectAndAvoid::on_active()
 
 void DetectAndAvoid::publish_most_urgent_conflict()
 {
-
 	detect_and_avoid_most_urgent_s daa_status;
 
 	daa_status.timestamp = hrt_absolute_time();
@@ -259,12 +257,10 @@ void DetectAndAvoid::publish_most_urgent_conflict()
 	daa_status.aircraft_dist = _most_urgent_conflict.aircraft_dist;
 
 	_detect_and_avoid_most_urgent_pub.publish(daa_status);
-
 }
 
 bool DetectAndAvoid::try_removing_stale_conflicts()
 {
-
 	if (!has_elapsed(_time_last_buffer_clean, REMOVE_STALE_CONFLICTS_TIME)) {
 		return false;
 	}
@@ -286,7 +282,6 @@ void DetectAndAvoid::reset_most_urgent_conflict()
 
 void DetectAndAvoid::update_most_urgent_conflict()
 {
-
 	if (is_buffer_empty()) {
 		// Happens all conflicts are resolved
 		PX4_DEBUG("DAA: update_most_urgent_conflict empty buffer.");
@@ -309,8 +304,6 @@ void DetectAndAvoid::update_most_urgent_conflict()
 
 bool DetectAndAvoid::eval_conflict_escalation_action(const DAA_ACTION requested_action)
 {
-
-
 	if (requested_action <= DAA_ACTION::WARN_ONLY) {
 		PX4_DEBUG("DAA: Escalation to Warn, no action published");
 		return false;
@@ -343,7 +336,6 @@ void DetectAndAvoid::publish_and_notify_action(const DAA_ACTION requested_action
 
 void DetectAndAvoid::evaluate_and_publish_action()
 {
-
 	if (_most_urgent_conflict.conflict_level == _prev_most_urgent_conflict_level) {
 		return; // No change in conflict level, early return
 	}
@@ -650,7 +642,6 @@ bool DetectAndAvoid::is_uas_id_valid(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH])
 
 void DetectAndAvoid::convert_unique_id_to_string(const unique_id_s &unique_id, char *buffer, size_t buffer_size)
 {
-
 	if (buffer == nullptr || buffer_size == 0) { return; }
 
 	memset(buffer, 0, buffer_size); // Clear buffer
@@ -711,7 +702,6 @@ uint64_t DetectAndAvoid::callsign_to_uint64(const char callsign[CALLSIGN_LENGTH]
 // Converts a uint64_t back to a callsign
 void DetectAndAvoid::convert_uint64_callsign_to_str(uint64_t value, char callsign[CALLSIGN_LENGTH])
 {
-
 	const int max_chars = CALLSIGN_LENGTH - 1;
 
 	if (value == 0) {
@@ -739,7 +729,6 @@ void DetectAndAvoid::convert_uint64_callsign_to_str(uint64_t value, char callsig
 
 uint64_t DetectAndAvoid::last_uas_id_bytes_to_uint64(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH])
 {
-
 	if (uas_id == nullptr) {
 		return 0;
 	}
@@ -753,21 +742,17 @@ uint64_t DetectAndAvoid::last_uas_id_bytes_to_uint64(const uint8_t uas_id[PX4_GU
 	}
 
 	return uas_id_int;
-
 }
 
 void DetectAndAvoid::uint64_to_last_uas_id_bytes(const uint64_t uas_id_int, uint8_t uas_id[ID_ENCODING_NB_BYTES])
 {
-
 	for (int i = 0; i < ID_ENCODING_NB_BYTES; ++i) {
 		uas_id[i] = (uas_id_int >> (i * 8)) & 0xFF;
 	}
-
 }
 
 void DetectAndAvoid::convert_uas_id_uint64_to_str(const uint64_t uas_id_int, char uas_id_char_arr[UTM_GUID_MSG_LENGTH])
 {
-
 	if (uas_id_char_arr == nullptr) {
 		return;
 	}
@@ -799,7 +784,6 @@ void DetectAndAvoid::convert_uas_id_uint64_to_str(const uint64_t uas_id_int, cha
 	uas_id_char_arr[UTM_GUID_MSG_LENGTH - 1] = '\0';
 }
 
-
 void DetectAndAvoid::convert_icao_uint32_to_hex_str(uint64_t value, char *buffer, size_t bufferSize)
 {
 	// Ensure the buffer is large enough for 8 hex digits plus the null terminator
@@ -810,7 +794,6 @@ void DetectAndAvoid::convert_icao_uint32_to_hex_str(uint64_t value, char *buffer
 	// Format the value into the buffer as a hexadecimal string
 	snprintf(buffer, bufferSize, "%06lX", static_cast<unsigned long>(value));
 }
-
 
 bool DetectAndAvoid::analyse_transponder_report(transponder_report_s &transponder_report,
 		detect_and_avoid_s &daa_output)
@@ -918,12 +901,10 @@ bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transpon
 	}
 
 	return true;
-
 }
 
 bool DetectAndAvoid::transponder_flags_valid(const uint16_t flags)
 {
-
 	const uint8_t daa_standard = _param_daa_standard.get();
 	uint16_t required_flags;
 
@@ -956,14 +937,12 @@ bool DetectAndAvoid::transponder_flags_valid(const uint16_t flags)
 void DetectAndAvoid::process_daa_output(const detect_and_avoid_s &daa_output, const unique_id_s &unique_id,
 					const uint64_t timestamp, conflict_info_s &current_conflict)
 {
-
 	current_conflict.unique_id = unique_id;
 	current_conflict.latest_update_timestamp = timestamp;
 	current_conflict.conflict_level = daa_output.conflict_level;
 	current_conflict.aircraft_dist = sqrtf(daa_output.aircraft_dist_hor * daa_output.aircraft_dist_hor +
 					       daa_output.aircraft_dist_vert * daa_output.aircraft_dist_vert);
 }
-
 
 // Return true if buffer changed
 bool DetectAndAvoid::handle_existing_conflict(const conflict_info_s &current_conflict, const int current_conflict_idx)
@@ -995,7 +974,6 @@ bool DetectAndAvoid::handle_existing_conflict(const conflict_info_s &current_con
 // Return true if buffer changed
 bool DetectAndAvoid::handle_new_conflict(const conflict_info_s &current_conflict)
 {
-
 	if (!is_buffer_full()) {
 		if (!try_adding_conflict_to_buffer(current_conflict)) {
 			PX4_ERR("DAA: failed to add traffic in buffer");
@@ -1080,7 +1058,6 @@ bool DetectAndAvoid::find_most_urgent_conflict(conflict_info_s &most_urgent_conf
 	return true;
 }
 
-
 bool DetectAndAvoid::get_least_urgent_conflict(conflict_info_s &least_urgent_conflict, int &least_urgent_conflict_idx)
 {
 	if (is_buffer_empty()) {
@@ -1099,7 +1076,6 @@ bool DetectAndAvoid::get_least_urgent_conflict(conflict_info_s &least_urgent_con
 
 	return true;
 }
-
 
 DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict_level)
 {
@@ -1164,12 +1140,10 @@ DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict
 	}
 
 	return DAA_ACTION::DISABLED;
-
 }
 
 void DetectAndAvoid::publish_action_command(const DAA_ACTION requested_action)
 {
-
 	vehicle_command_s vcmd = {};
 
 	switch (requested_action) {
@@ -1213,7 +1187,6 @@ void DetectAndAvoid::publish_action_command(const DAA_ACTION requested_action)
 
 DAA_ACTION DetectAndAvoid::nav_state_to_equivalent_daa_action(const uint8_t nav_state)
 {
-
 	// Init to the highest priority action, so no action will be triggered automatically by DAA if nav state unknown.
 	// Therefore, if the nav state is un-known, do not perform automated action.
 	DAA_ACTION return_action = DAA_ACTION::MAX_ACTION_VALUE;
@@ -1326,7 +1299,6 @@ bool DetectAndAvoid::stale_conflicts_removed()
 	return nb_conflicts_removed > 0;
 }
 
-
 bool DetectAndAvoid::try_updating_conflict_in_buffer(const int conflict_idx, const conflict_info_s &conflict)
 {
 
@@ -1346,7 +1318,6 @@ bool DetectAndAvoid::try_updating_conflict_in_buffer(const int conflict_idx, con
 	return true;
 
 }
-
 
 bool DetectAndAvoid::try_removing_conflict_from_buffer(const int conflict_idx, conflict_info_s &removed_conflict)
 {
@@ -1370,7 +1341,6 @@ bool DetectAndAvoid::try_removing_conflict_from_buffer(const int conflict_idx, c
 	return true;
 
 }
-
 
 bool DetectAndAvoid::try_adding_conflict_to_buffer(const conflict_info_s &conflict)
 {
@@ -1398,7 +1368,6 @@ int DetectAndAvoid::find_unique_id_in_buffer(const unique_id_s &target_unique_id
 	return -1;
 }
 
-
 bool DetectAndAvoid::is_conflict_less_important(const conflict_info_s &new_conflict,
 		const conflict_info_s &base_conflict)
 {
@@ -1423,11 +1392,9 @@ bool DetectAndAvoid::same_unique_id(const unique_id_s &lhs, const unique_id_s &r
 	return lhs.encoding == rhs.encoding && lhs.id == rhs.id;
 }
 
-
 // Assumes items is not nullptr and n is the number of elements in items
 int DetectAndAvoid::find_conflict_idx_in_buffer(bool (*compFunc)(const conflict_info_s &, const conflict_info_s &))
 {
-
 	const int buff_size = static_cast<int>(_traffic_buffer.size());
 
 	if (buff_size == 0) { return -1; } // Early return if buffer is empty

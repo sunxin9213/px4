@@ -179,14 +179,18 @@ protected:
 // WHAT: Exercise each public parameter setter with NaN and Inf inputs and verify the object fails closed.
 TEST_F(DaaCrosstrackTest, RejectsNonFiniteParams)
 {
+	// GIVEN: Non-finite values for every public crosstrack tuning input.
 	const float nan = std::numeric_limits<float>::quiet_NaN();
 	const float inf = std::numeric_limits<float>::infinity();
 
+	// WHEN: Each setter is asked to accept NaN or Inf.
 	EXPECT_FALSE(daa.try_setting_crosstrack_separation(nan));
 	EXPECT_FALSE(daa.try_setting_crosstrack_separation(inf));
 	EXPECT_FALSE(daa.try_setting_vertical_separation(nan));
 	EXPECT_FALSE(daa.try_setting_vertical_separation(inf));
 	EXPECT_FALSE(daa.try_setting_collision_time_threshold(nan));
+
+	// THEN: The crosstrack object rejects all non-finite runtime parameters.
 	EXPECT_FALSE(daa.try_setting_collision_time_threshold(inf));
 }
 
@@ -194,6 +198,7 @@ TEST_F(DaaCrosstrackTest, RejectsNonFiniteParams)
 // WHAT: Pass a NaN traffic heading directly into `calculate_daa_stats()` and verify it returns no conflict with cleared output stats.
 TEST_F(DaaCrosstrackTest, InvalidTrafficHeadingReturnsNoConflict)
 {
+	// GIVEN: Valid crosstrack parameters and a traffic encounter with a NaN heading.
 	ASSERT_TRUE(daa.try_setting_params());
 
 	const aircraft_state_s uav_state{
@@ -205,8 +210,11 @@ TEST_F(DaaCrosstrackTest, InvalidTrafficHeadingReturnsNoConflict)
 	aircraft_state_s traffic_state = create_aircraft_state(kUavLatLon, kUavAlt, 200.f, 90.f, 0.f,
 					 std::numeric_limits<float>::quiet_NaN(), matrix::Vector2f(30.f, 0.f));
 
+	// WHEN: The crosstrack implementation evaluates that encounter.
 	daa_stats_s daa_stats{};
 	EXPECT_EQ(daa.calculate_daa_stats(uav_state, traffic_state, daa_stats), detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
+
+	// THEN: It fails closed and clears all reported stats.
 	EXPECT_FLOAT_EQ(daa_stats.aircraft_dist_hor, 0.f);
 	EXPECT_FLOAT_EQ(daa_stats.aircraft_dist_vert, 0.f);
 	EXPECT_FLOAT_EQ(daa_stats.expected_min_dist_time_sec, 0.f);
@@ -216,6 +224,7 @@ TEST_F(DaaCrosstrackTest, InvalidTrafficHeadingReturnsNoConflict)
 // WHAT: Run one conflict scenario through `calculate_daa_stats()` and verify severity plus bounded cross-track, vertical, and timing outputs.
 TEST_F(DaaCrosstrackTest, DetectsApproachingConflictAndReportsExpectedStats)
 {
+	// GIVEN: Valid crosstrack parameters and an approaching head-on encounter.
 	ASSERT_TRUE(daa.try_setting_params());
 
 	const aircraft_state_s uav_state{
@@ -227,8 +236,11 @@ TEST_F(DaaCrosstrackTest, DetectsApproachingConflictAndReportsExpectedStats)
 	const aircraft_state_s traffic_state = create_aircraft_state(kUavLatLon, kUavAlt, 200.f, 90.f, 0.f,
 					       270.f, matrix::Vector2f(30.f, 0.f));
 
+	// WHEN: The crosstrack implementation evaluates the encounter.
 	daa_stats_s daa_stats{};
 	EXPECT_EQ(daa.calculate_daa_stats(uav_state, traffic_state, daa_stats), detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH);
+
+	// THEN: It reports a high conflict with the expected cross-track, vertical, and timing outputs.
 	EXPECT_LT(fabsf(daa_stats.aircraft_dist_hor), 500.f);
 	EXPECT_NEAR(daa_stats.aircraft_dist_vert, 0.f, 0.1f);
 	EXPECT_NEAR(daa_stats.expected_min_dist_time_sec, 200.f / 30.f, 0.1f);
@@ -238,6 +250,7 @@ TEST_F(DaaCrosstrackTest, DetectsApproachingConflictAndReportsExpectedStats)
 // WHAT: Replay a focused set of representative legacy scenarios through `AdsbConflict` in crosstrack mode and compare the published outputs against the frozen legacy oracle.
 TEST(DaaCrosstrackCompatibilityTest, MatchesLegacyUpstreamConflictLogic)
 {
+	// GIVEN: Crosstrack mode configured to match the frozen upstream legacy behavior.
 	param_control_autosave(false);
 	param_reset_all();
 
@@ -262,6 +275,7 @@ TEST(DaaCrosstrackCompatibilityTest, MatchesLegacyUpstreamConflictLogic)
 			{"zero_relative_speed_no_conflict", 200.f, 90.f, 270.f, 0.f, 0.f, 0.f, {0.f, 0.f, 0.f}},
 		}};
 
+	// WHEN: Each representative scenario is replayed through both the legacy oracle and the wrapper.
 	for (const CompatibilityCase &test_case : cases) {
 		SCOPED_TRACE(test_case.name);
 
@@ -277,6 +291,7 @@ TEST(DaaCrosstrackCompatibilityTest, MatchesLegacyUpstreamConflictLogic)
 		const uint8_t expected_conflict_level = legacy.conflict ? detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH :
 							detect_and_avoid_s::DAA_CONFLICT_LVL_NONE;
 
+		// THEN: The published severity and stats remain compatible with the legacy implementation.
 		EXPECT_EQ(daa_output.conflict_level, expected_conflict_level);
 		EXPECT_NEAR(daa_output.aircraft_dist_hor, legacy.aircraft_dist_hor, 1e-3f);
 		EXPECT_NEAR(daa_output.aircraft_dist_vert, legacy.aircraft_dist_vert, 1e-3f);

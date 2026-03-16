@@ -51,7 +51,6 @@
 
 #include <uORB/uORB.h>
 
-
 // Run cmd: navigator fake_traffic unique_ids
 void DetectAndAvoid::fake_traffic_test_unique_ids(double &lat_uav, double &lon_uav, float &alt_uav)
 {
@@ -120,7 +119,6 @@ void DetectAndAvoid::fake_traffic_test_unique_ids(double &lat_uav, double &lon_u
 	fake_traffic(0, "", close_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
 		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
 		     alt_uav);
-
 }
 
 // Run cmd: navigator fake_traffic escalation
@@ -142,7 +140,6 @@ void DetectAndAvoid::fake_traffic_test_conflict_escalation(double &lat_uav, doub
 // Run cmd: navigator fake_traffic spam_same
 void DetectAndAvoid::fake_traffic_test_spam_same(double &lat_uav, double &lon_uav, float &alt_uav)
 {
-
 	float distance = 200;
 
 	for (int i = 0; i < 40; i++) {
@@ -156,7 +153,6 @@ void DetectAndAvoid::fake_traffic_test_spam_same(double &lat_uav, double &lon_ua
 // Run cmd: navigator fake_traffic spam_new
 void DetectAndAvoid::fake_traffic_test_spam_new(double &lat_uav, double &lon_uav, float &alt_uav)
 {
-
 	/*
 		Random ICAOs generated from
 		for (let i = 0; i < numberOfICAOs; i++) {
@@ -226,7 +222,6 @@ void DetectAndAvoid::fake_traffic_test_invalid_flags(double &lat_uav, double &lo
 void DetectAndAvoid::run_fake_traffic(const uint8_t mode, double &lat_uav, double &lon_uav,
 				      float &alt_uav)
 {
-
 	switch (mode) {
 	case FAKE_TRAFF_MODE::UNIQUE_IDS :
 		PX4_DEBUG("---------------- FAKE TRAFFIC UNIQUE ID ----------- \n");
@@ -315,5 +310,4 @@ void DetectAndAvoid::fake_traffic(uint32_t icao_address, const char *callsign, f
 
 	PX4_DEBUG("Publish fake traffic");
 	_fake_traffic_pub.publish(tr);
-
 }

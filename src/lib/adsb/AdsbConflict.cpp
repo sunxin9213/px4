@@ -46,12 +46,10 @@ AdsbConflict::AdsbConflict() {}
 void AdsbConflict::transponder_report_to_aircraft_state(const transponder_report_s &transponder_report,
 		aircraft_state_s &traffic_state)
 {
-
 	traffic_state.lat_lon = matrix::Vector2d(transponder_report.lat, transponder_report.lon);
 	traffic_state.altitude = transponder_report.altitude;
 	traffic_state.heading = transponder_report.heading;
 	traffic_state.hor_vert_velocity = matrix::Vector2f(transponder_report.hor_velocity, transponder_report.ver_velocity);
-
 }
 
 void AdsbConflict::uav_state_to_aircraft_state(const matrix::Vector2d &uav_lat_lon, const float uav_alt,
@@ -73,7 +71,6 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 				  const float uav_heading,
 				  const matrix::Vector3f &uav_vel_ENU, const transponder_report_s &transponder_report, detect_and_avoid_s &daa_output)
 {
-
 	// Check input data not NAN
 	if (!(PX4_ISFINITE(transponder_report.lat) && PX4_ISFINITE(transponder_report.lon)
 	      && PX4_ISFINITE(uav_lat_lon(0)) && PX4_ISFINITE(uav_lat_lon(1)))) {
@@ -115,7 +112,6 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 	daa_output.expected_min_dist_time = daa_stats.expected_min_dist_time_sec;
 
 	return true;
-
 }
 
 /**
@@ -153,7 +149,6 @@ bool AdsbConflict::try_setting_DAA_standard(const uint8_t standard)
 
 	PX4_DEBUG("DAA: Invalid Standard.");
 	return false;
-
 };
 
 
