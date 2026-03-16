@@ -69,6 +69,7 @@ PARAM_DEFINE_INT32(DAA_NOTIF_STATE, 20);
  * @min 1
  * @max 120
  * @unit s
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(DAA_TRAFF_TOUT, 20);
@@ -96,6 +97,7 @@ PARAM_DEFINE_INT32(DAA_STANDARD, 1);
  * @unit m/s
  * @min 0
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_FLOAT(DAA_DFLT_VEL, 10);
@@ -107,6 +109,7 @@ PARAM_DEFINE_FLOAT(DAA_DFLT_VEL, 10);
  * @min 0
  * @max 1
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(DAA_EN_DFLT_VEL, 1);
@@ -128,6 +131,7 @@ PARAM_DEFINE_INT32(DAA_EN_DFLT_VEL, 1);
  * @min 0
  * @max 5
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(DAA_LVL_LOW_ACT, 1);
@@ -150,6 +154,7 @@ PARAM_DEFINE_INT32(DAA_LVL_LOW_ACT, 1);
  * @min 0
  * @max 5
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(DAA_LVL_MED_ACT, 1);
@@ -172,6 +177,7 @@ PARAM_DEFINE_INT32(DAA_LVL_MED_ACT, 1);
  * @min 0
  * @max 5
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(DAA_LVL_HIGH_ACT, 1);
@@ -194,6 +200,7 @@ PARAM_DEFINE_INT32(DAA_LVL_HIGH_ACT, 1);
  * @min 0
  * @max 5
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(DAA_LVL_CRIT_ACT, 1);
@@ -209,6 +216,7 @@ PARAM_DEFINE_INT32(DAA_LVL_CRIT_ACT, 1);
  * @unit m
  * @min 10
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_FLOAT(F34_LVL_CRIT_RAD, 77);
@@ -224,6 +232,7 @@ PARAM_DEFINE_FLOAT(F34_LVL_CRIT_RAD, 77);
  * @unit m
  * @min 10
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_FLOAT(F34_LVL_CRIT_HGT, 16);
@@ -239,6 +248,7 @@ PARAM_DEFINE_FLOAT(F34_LVL_CRIT_HGT, 16);
  * @unit m
  * @min 10
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_FLOAT(F34_LVL_HIGH_RAD, 305);
@@ -254,6 +264,7 @@ PARAM_DEFINE_FLOAT(F34_LVL_HIGH_RAD, 305);
  * @unit m
  * @min 10
  *
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_FLOAT(F34_LVL_HIGH_HGT, 39);
@@ -269,6 +280,7 @@ PARAM_DEFINE_FLOAT(F34_LVL_HIGH_HGT, 39);
  *
  * @unit s
  * @min 0
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(F34_LVL_MED_TIME, 33);
@@ -284,6 +296,7 @@ PARAM_DEFINE_INT32(F34_LVL_MED_TIME, 33);
  *
  * @unit s
  * @min 0
+ * @reboot_required true
  * @group DAA
  */
 PARAM_DEFINE_INT32(F34_LVL_LOW_TIME, 33);

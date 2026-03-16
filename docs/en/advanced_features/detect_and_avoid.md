@@ -143,6 +143,7 @@ Action behavior:
 
 - DAA only sends an automatic action when the requested action is more severe than the current navigator state.
 - DAA continues to publish status updates even when no automatic action is sent.
+- Automatic actions are one-shot per conflict escalation. If the same conflict stays at the same level, DAA does not retry the same mode-change command again.
 - Conflict de-escalation is conservative. DAA does not automatically resume the mission after a hold is cleared.
 - `OFFBOARD` is handled conservatively: DAA does not inject an automatic mode change there, so arming and operating procedures need to account for that.
 

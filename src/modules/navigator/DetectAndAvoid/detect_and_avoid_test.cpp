@@ -497,15 +497,36 @@ TEST_F(DetectAndAvoidTest, OnActivation)
 	param_reset_all();
 }
 
+// WHY: ICAO identifiers are vehicle-specific, so the default configuration must not suppress unrelated traffic.
+// WHAT: Read the default primary and secondary ICAO parameters and verify both are disabled by default.
+TEST_F(DetectAndAvoidTest, PrimaryAndSecondaryIcaoDefaultsDisabled)
+{
+	int32_t primary_icao = 0;
+	ASSERT_EQ(param_get(param_handle(px4::params::ADSB_ICAO_ID), &primary_icao), 0);
+	EXPECT_EQ(primary_icao, -1);
+
+	int32_t secondary_icao = 0;
+	ASSERT_EQ(param_get(param_handle(px4::params::ADSB_ICAO_ID_2), &secondary_icao), 0);
+	EXPECT_EQ(secondary_icao, -1);
+}
+
 // WHY: The optional default vertical traffic speed directly changes F3442 conflict classification.
 // WHAT: Run the same traffic scenario with the fallback velocity enabled and disabled and compare the reported conflict level.
 TEST_F(DetectAndAvoidTest, DefaultVelocity)
 {
-	// GIVEN: Ownship is initialized and traffic is expressed relative to it.
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
 	const float alt_uav = 400.f;
 	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float traffic_hor_vel = 10000000.f;
+	const float traffic_ver_vel = 10000000.f;
+	const float alt_diff_out_of_conflict = 1000.f; // Outside all conflict zones if default vertical speed is used.
+	conflict_info_s conflict;
+
+	// WHEN: Default traffic vertical velocity handling is enabled before activation.
+	const int daa_en_dflt_vel = 1;
+	param_set(param_handle(px4::params::DAA_EN_DFLT_VEL), &daa_en_dflt_vel);
+	recreate_navigator();
 
 	// GIVEN: The vehicle is armed, airborne, and in mission mode.
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
@@ -522,16 +543,6 @@ TEST_F(DetectAndAvoidTest, DefaultVelocity)
 	EXPECT_EQ(navigator->get_global_position()->lon, lon_uav);
 	EXPECT_EQ(navigator->get_global_position()->alt, alt_uav);
 
-	// GIVEN: Traffic is vertically far away but advertises extreme speed.
-	const float traffic_hor_vel = 10000000.f;
-	const float traffic_ver_vel = 10000000.f;
-
-	const float alt_diff_out_of_conflict = 1000.f; // Outside all conflict zones if default vertical speed is used.
-	conflict_info_s conflict;
-
-	// WHEN: Default traffic vertical velocity handling is enabled.
-	const int daa_en_dflt_vel = 1;
-	param_set(param_handle(px4::params::DAA_EN_DFLT_VEL), &daa_en_dflt_vel);
 	PX4_DEBUG("F_TEST DAA: Default vel enabled.");
 	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", 10, 0.0f, 0.0f, alt_diff_out_of_conflict,
 			traffic_hor_vel,
@@ -544,10 +555,14 @@ TEST_F(DetectAndAvoidTest, DefaultVelocity)
 	// THEN: The encounter stays out of conflict.
 	EXPECT_TRUE(conflict.conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
 
-	// WHEN: Default traffic vertical velocity handling is disabled.
+	// WHEN: Default traffic vertical velocity handling is disabled before re-activation.
 	PX4_DEBUG("F_TEST DAA: Default vel disabled.");
 	const int daa_disable_dflt_vel = 0;
 	param_set(param_handle(px4::params::DAA_EN_DFLT_VEL), &daa_disable_dflt_vel);
+	recreate_navigator();
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	navigator->update_topics();
+
 	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", 10, 0.0f, 0.0f, alt_diff_out_of_conflict,
 			traffic_hor_vel,
 			traffic_ver_vel,
@@ -604,6 +619,9 @@ TEST_F(DetectAndAvoidTest, BasicBehavior)
 
 	const uint32_t own_icao_2 = 9882899;
 	param_set(param_handle(px4::params::ADSB_ICAO_ID_2), &own_icao_2);
+	recreate_navigator();
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	navigator->update_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -970,6 +988,71 @@ TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 
 	// THEN: Disabling clears the published state and re-enabling restores normal processing.
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+}
+
+// WHY: Conflict-shaping parameters are reboot-required, so an active DAA instance must keep using the latched values until the next activation.
+// WHAT: Start with a critical conflict that commands hold, change the critical action to warn-only at runtime, verify the active instance still reports an action, then recreate navigator and confirm the warn-only setting applies.
+TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
+{
+	const int critical_action_hold = static_cast<int>(DAA_ACTION::POSITION_HOLD_MODE);
+	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action_hold);
+	recreate_navigator();
+
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	navigator->update_topics();
+	drain_detect_and_avoid_most_urgent_topic();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+
+	const float critical_distance = breach_dist.nmac_hor - 1.f;
+	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+
+	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
+			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	px4_usleep(10000);
+	navigator->check_traffic();
+
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
+	ASSERT_TRUE(_vehicle_command_sub.update());
+	EXPECT_EQ(_vehicle_command_sub.get().command, vehicle_command_s::VEHICLE_CMD_DO_SET_MODE);
+
+	const int critical_action_warn = static_cast<int>(DAA_ACTION::WARN_ONLY);
+	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action_warn);
+	publish_parameter_update();
+	drain_detect_and_avoid_most_urgent_topic();
+
+	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
+			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	px4_usleep(10000);
+	navigator->check_traffic();
+
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
+
+	recreate_navigator();
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	navigator->update_topics();
+	drain_detect_and_avoid_most_urgent_topic();
+
+	while (_vehicle_command_sub.update()) {}
+
+	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
+			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	px4_usleep(10000);
+	navigator->check_traffic();
+
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.get().has_action);
+	EXPECT_FALSE(_vehicle_command_sub.update());
 }
 
 // WHY: Invalid traffic altitude should be rejected before any DAA math runs to avoid propagating NaNs through conflict evaluation.
@@ -1723,6 +1806,8 @@ TEST_F(DetectAndAvoidTest, SelfDetection)
 
 	// GIVEN: Random ADS-B callsigns will be configured as ownship identifiers.
 	char callsign[9];
+	transponder_report_s tr{};
+	unique_id_s unique_id;
 
 	// WHEN: Callsign identifiers are written into the self-identification parameters.
 	for (int i = 0; i < 30; ++i) {
@@ -1735,13 +1820,11 @@ TEST_F(DetectAndAvoidTest, SelfDetection)
 
 		navigator->get_detect_and_avoid()->updateParams();
 
-		transponder_report_s tr{};
 		tr.icao_address = 0; // Invalid ICAO
 		strncpy(&tr.callsign[0], callsign, sizeof(tr.callsign) - 1);
 		tr.callsign[sizeof(tr.callsign) - 1] = 0;
 		tr.flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_CALLSIGN;
 
-		unique_id_s unique_id;
 		navigator->get_detect_and_avoid()->get_unique_id(tr, unique_id);
 
 		// THEN: Matching callsigns are recognized as self-detections.
@@ -1752,16 +1835,20 @@ TEST_F(DetectAndAvoidTest, SelfDetection)
 
 	// WHEN: The primary ICAO address is configured as ownship.
 	const uint32_t own_icao = 6593425;
+	tr.icao_address = own_icao;
+	navigator->get_detect_and_avoid()->get_unique_id(tr, unique_id);
+
+	// THEN: With the default disabled primary ICAO parameter, real traffic is not treated as ownship.
+	EXPECT_FALSE(navigator->get_detect_and_avoid()->is_self_detection(unique_id));
+
 	param_set(param_handle(px4::params::ADSB_ICAO_ID), &own_icao);
 	navigator->get_detect_and_avoid()->updateParams();
 
-	transponder_report_s tr{};
 	tr.icao_address = own_icao;
 	strncpy(&tr.callsign[0], callsign, sizeof(tr.callsign) - 1);
 	tr.callsign[sizeof(tr.callsign) - 1] = 0;
 	tr.flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_CALLSIGN;
 
-	unique_id_s unique_id;
 	navigator->get_detect_and_avoid()->get_unique_id(tr, unique_id);
 
 	// THEN: Matching primary ICAO traffic is treated as self-detection.

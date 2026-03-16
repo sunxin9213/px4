@@ -191,6 +191,8 @@ private:
 	/* Actionavation */
 	void failed_activation();
 	bool _is_activated{false};
+	bool _daa_enabled{false};
+	int32_t _daa_notif_state_s{20};
 
 	/* Handle traffic buffer */
 	bool try_removing_stale_conflicts();
@@ -300,6 +302,7 @@ private:
 	/* Parameters */
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 	void check_param_change();
+	void update_runtime_control_params();
 	bool try_setting_lib_params() {return _adsb_traffic.try_updating_params();};
 
 	DEFINE_PARAMETERS(
@@ -313,6 +316,7 @@ private:
 		(ParamInt<px4::params::DAA_LVL_MED_ACT>) _param_daa_lvl_med_act,
 		(ParamInt<px4::params::DAA_LVL_HIGH_ACT>) _param_daa_lvl_high_act,
 		(ParamInt<px4::params::DAA_LVL_CRIT_ACT>) _param_daa_lvl_crit_act,
+		(ParamInt<px4::params::NAV_TRAFF_AVOID>) _param_nav_traff_avoid,
 		(ParamInt<px4::params::ADSB_ICAO_ID>)		_vehicle_adsb_icao,
 		(ParamInt<px4::params::ADSB_ICAO_ID_2>)		_vehicle_adsb_icao_2,
 		(ParamInt<px4::params::ADSB_CALLSIGN_1>)		_vehicle_adsb_callsign_1,

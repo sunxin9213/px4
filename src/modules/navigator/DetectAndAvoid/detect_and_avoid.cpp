@@ -92,9 +92,9 @@ void DetectAndAvoid::check_param_change()
 	PX4_DEBUG("DAA: Param update.");
 	parameter_update_s pupdate;
 	_parameter_update_sub.copy(&pupdate);
-	updateParams();
+	update_runtime_control_params();
 
-	if (!_param_daa_en.get()) {
+	if (!_daa_enabled) {
 		PX4_INFO("DAA: module disabled");
 		reset();
 		publish_most_urgent_conflict();
@@ -105,23 +105,25 @@ void DetectAndAvoid::check_param_change()
 		on_activation();
 		return;
 	}
-
-	if (!_adsb_traffic.try_setting_DAA_standard(_param_daa_standard.get())) {
-		PX4_ERR("DAA: Failed to update DAA standard, module disabled");
-		reset();
-		publish_most_urgent_conflict();
-		return;
-	}
-
-	if (!try_setting_lib_params()) {
-		PX4_ERR("DAA: Failed to set all detection params, invalid params ignored");
-	}
 }
 
 void
 DetectAndAvoid::updateParams()
 {
 	ModuleParams::updateParams();
+	_daa_enabled = _param_daa_en.get();
+	_daa_notif_state_s = _param_daa_notif_state.get();
+}
+
+void DetectAndAvoid::update_runtime_control_params()
+{
+	int32_t daa_en = _daa_enabled ? 1 : 0;
+	param_get(param_handle(px4::params::DAA_EN), &daa_en);
+	_daa_enabled = daa_en > 0;
+
+	int32_t daa_notif_state = _daa_notif_state_s;
+	param_get(param_handle(px4::params::DAA_NOTIF_STATE), &daa_notif_state);
+	_daa_notif_state_s = daa_notif_state;
 }
 
 void DetectAndAvoid::on_inactivation()
@@ -147,7 +149,7 @@ void DetectAndAvoid::on_activation()
 	updateParams();
 	reset();
 
-	if (!_param_daa_en.get()) {
+	if (!_daa_enabled) {
 		PX4_WARN("DAA: module not enabled");
 		return;
 	}
@@ -362,7 +364,7 @@ void DetectAndAvoid::evaluate_and_publish_action()
 			cause = NOTIFY_LANDED_ACT_CAUSE::CONFLICT_AND_DISARMED;
 		}
 
-		if (has_elapsed(_time_last_landed_warning, _param_daa_notif_state.get() * SEC2USEC)) {
+		if (has_elapsed(_time_last_landed_warning, static_cast<hrt_abstime>(_daa_notif_state_s) * 1_s)) {
 			notify_action_on_ground(cause);
 		}
 
@@ -406,7 +408,7 @@ void DetectAndAvoid::notify_daa_status_if_needed()
 	// Always notify if the most urgent conflict level has changed.
 	// Note that the conflict level can de-escalate but the action will not change.
 	if (must_notify(_most_urgent_conflict.conflict_level, _time_last_status_notif,
-			_param_daa_notif_state.get() * 1_s, _prev_most_urgent_conflict_level)) {
+			static_cast<hrt_abstime>(_daa_notif_state_s) * 1_s, _prev_most_urgent_conflict_level)) {
 		notify_daa_status(_most_urgent_conflict, _prev_most_urgent_conflict_level);
 
 		_time_last_status_notif = hrt_absolute_time();
@@ -532,12 +534,16 @@ bool DetectAndAvoid::is_self_detection(const unique_id_s &unique_id)
 {
 	switch (unique_id.encoding) {
 	case detect_and_avoid_s::UNIQUE_ID_ENCODING_ICAO: {
-			if (static_cast<uint32_t>(unique_id.id) == static_cast<uint32_t>(_vehicle_adsb_icao.get())) {
+			const int32_t own_icao = _vehicle_adsb_icao.get();
+
+			if (own_icao >= 0 && static_cast<uint32_t>(unique_id.id) == static_cast<uint32_t>(own_icao)) {
 				PX4_DEBUG("DAA: Received own main ICAO.");
 				return true;
 			}
 
-			if (static_cast<uint32_t>(unique_id.id) == static_cast<uint32_t>(_vehicle_adsb_icao_2.get())) {
+			const int32_t own_icao_2 = _vehicle_adsb_icao_2.get();
+
+			if (own_icao_2 >= 0 && static_cast<uint32_t>(unique_id.id) == static_cast<uint32_t>(own_icao_2)) {
 				PX4_DEBUG("DAA: Received own secondary ICAO.");
 				return true;
 			}
@@ -1104,14 +1110,9 @@ DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict
 	};
 
 	if (_param_daa_standard.get() != detect_and_avoid_s::DAA_STANDARD_F3442) {
-		int32_t legacy_avoidance_mode = 0;
-		const param_t nav_traff_avoid = param_find("NAV_TRAFF_AVOID");
+		const int32_t crosstrack_avoidance_mode = _param_nav_traff_avoid.get();
 
-		if (nav_traff_avoid != PARAM_INVALID) {
-			param_get(nav_traff_avoid, &legacy_avoidance_mode);
-		}
-
-		switch (legacy_avoidance_mode) {
+		switch (crosstrack_avoidance_mode) {
 		case 1:
 			return DAA_ACTION::WARN_ONLY;
 

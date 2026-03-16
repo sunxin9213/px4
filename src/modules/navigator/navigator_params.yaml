@@ -78,6 +78,7 @@ parameters:
         3: Land mode
         4: Position Hold mode
       default: 1
+      reboot_required: true
     NAV_TRAFF_A_HOR:
       description:
         short: Set NAV TRAFFIC AVOID horizontal distance
@@ -86,6 +87,7 @@ parameters:
       default: 500
       unit: m
       min: 500
+      reboot_required: true
     NAV_TRAFF_A_VER:
       description:
         short: Set NAV TRAFFIC AVOID vertical distance
@@ -94,6 +96,7 @@ parameters:
       unit: m
       min: 10
       max: 500
+      reboot_required: true
     NAV_TRAFF_COLL_T:
       description:
         short: Estimated time until collision
@@ -105,6 +108,7 @@ parameters:
       unit: s
       min: 1
       max: 900000000
+      reboot_required: true
     NAV_FORCE_VT:
       description:
         short: Force VTOL mode takeoff and land
