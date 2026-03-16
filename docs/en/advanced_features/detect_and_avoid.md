@@ -1,28 +1,39 @@
 # Detect and Avoid
 
-PX4 Detect and Avoid (DAA) monitors traffic from `transponder_report`, evaluates conflict severity, and can warn, change navigator mode, or block arming when a conflict already requires an automatic response.
-
-DAA runs inside navigator. It is a traffic monitoring and high-level response system, not a trajectory planner.
+PX4 Detect and Avoid (DAA) monitors traffic from `transponder_report`, evaluates conflict severity, and can warn, change navigator mode, or block arming when a conflict requires an automatic response. DAA runs inside navigator. It is a traffic monitoring and high-level response system, not a trajectory planner.
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [How It Works](#how-it-works)
-- [Conflict Standards](#conflict-standards)
-- [Automated Actions](#automated-actions)
-- [Arming, Preflight, and Ground Behavior](#arming-preflight-and-ground-behavior)
-- [Traffic Inputs and Identification](#traffic-inputs-and-identification)
-- [Key Parameters](#key-parameters)
-- [Telemetry and Logging](#telemetry-and-logging)
-- [Testing and Simulation](#testing-and-simulation)
-- [Current Limitations](#current-limitations)
+- [Detect and Avoid](#detect-and-avoid)
+  - [Table of Contents](#table-of-contents)
+  - [Overview](#overview)
+  - [How It Works](#how-it-works)
+  - [Conflict Standards](#conflict-standards)
+    - [Crosstrack Mode](#crosstrack-mode)
+      - [Overview](#overview-1)
+      - [Data Requirements](#data-requirements)
+      - [Parameters](#parameters)
+      - [Actions](#actions)
+    - [F3442 Mode](#f3442-mode)
+      - [Overview](#overview-2)
+      - [Conflict Levels \& Volumes](#conflict-levels--volumes)
+      - [Data Requirements](#data-requirements-1)
+      - [Parameters](#parameters-1)
+      - [Actions](#actions-1)
+  - [Automated Actions](#automated-actions)
+  - [Arming, Preflight, and Ground Behavior](#arming-preflight-and-ground-behavior)
+  - [Traffic Inputs and Identification](#traffic-inputs-and-identification)
+  - [Key Parameters](#key-parameters)
+  - [Telemetry and Logging](#telemetry-and-logging)
+  - [Testing and Simulation](#testing-and-simulation)
+  - [Current Limitations](#current-limitations)
 
 ## Overview
 
 DAA supports two conflict models:
 
-- `Crosstrack` mode preserves the existing traffic avoidance logic and parameterization.
-- `F3442` mode adds graded conflict levels based on nested alert volumes.
+- `Crosstrack` mode raises one conflict level when ownship is close to the traffic's predicted track, vertically close, and within a configured collision-time threshold. Use it when you want one threshold driven by `NAV_TRAFF_*`.
+- `F3442` mode evaluates traffic against four nested cylindrical alert volumes designed to comply with the ASTM F3442 standard. Use it when you want staged alerting and per-level actions.
 
 At runtime the module can:
 
@@ -56,70 +67,79 @@ Conflict priority is determined by:
 
 ### Crosstrack Mode
 
+#### Overview
 Set [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD) to `0`.
 
-This mode is compatibility-focused and uses the legacy traffic avoidance parameters:
+This mode provides a single actionable threshold for track-crossing traffic. It evaluates the traffic geometry using three gates. If all three conditions are met, DAA publishes a single conflict level: `HIGH`.
+- The ownship must lie within `NAV_TRAFF_A_HOR` of the traffic's projected ground track.
+- Vertical separation must be below `NAV_TRAFF_A_VER`.
+- Estimated time to collision must be below `NAV_TRAFF_COLL_T`.
 
+#### Data Requirements
+- **Mandatory:** Valid traffic coordinates, altitude, heading, and velocity.
+- *Note on Heading:* Required because the mode projects a future ground-track line from the reported traffic heading. The horizontal distance reported by `detect_and_avoid` is the crosstrack distance when the projection is valid.
+
+#### Parameters
 - [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID)
 - [NAV_TRAFF_A_HOR](../advanced_config/parameter_reference.md#NAV_TRAFF_A_HOR)
 - [NAV_TRAFF_A_VER](../advanced_config/parameter_reference.md#NAV_TRAFF_A_VER)
 - [NAV_TRAFF_COLL_T](../advanced_config/parameter_reference.md#NAV_TRAFF_COLL_T)
 
-Behavior:
-
-- Requires valid traffic coordinates, altitude, heading, and velocity.
-- Produces a single conflict level: `HIGH`.
-- Maps the action directly from `NAV_TRAFF_AVOID`.
-
-Legacy action mapping:
-
+#### Actions
+Action mapping is defined by `NAV_TRAFF_AVOID`:
 - `0`: Disabled
 - `1`: Warn only
 - `2`: Return
 - `3`: Land
 - `4`: Hold
 
+---
+
 ### F3442 Mode
 
+#### Overview
 Set [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD) to `1`.
 
-This mode supports four conflict levels:
+This mode is based on the ASTM F3442/F3442M-23 standard, which defines performance targets for avoiding near mid-air collisions (NMAC) and maintaining well clear (WC) distances from other aircraft.
+- **NMAC** is defined as coming within 100 ft (30 m) vertically and 500 ft (153 m) horizontally from other aircraft.
+- **Loss of Well Clear (LoWC)** is defined more conservatively at 250 ft (76 m) vertically and 2000 ft (610 m) horizontally from other aircraft.
 
-- `LOW`
-- `MEDIUM`
-- `HIGH`
-- `CRITICAL`
+![volumes](../../assets/advanced/ASTMF3442.png)
+*Figure 1: Illustration from the ASTM F3442/F3442M − 23 standard showing the near mid-air collision (NMAC) and Well clear (WC) safety zones, the NMAC Risk Ratio (RR), and the LoWC risk ratio (LR).*
 
-The levels are defined by the `F34_*` parameters:
+#### Conflict Levels & Volumes
+PX4 models NMAC and WC zones as cylindrical volumes. A level is breached when both the current horizontal and vertical separations fall inside the combined bounds of the ownship and traffic cylinders. The conflict test is intentionally symmetric and conservative, utilizing absolute horizontal and vertical speed magnitudes.
 
-- [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD)
-- [F34_LVL_CRIT_HGT](../advanced_config/parameter_reference.md#F34_LVL_CRIT_HGT)
-- [F34_LVL_HIGH_RAD](../advanced_config/parameter_reference.md#F34_LVL_HIGH_RAD)
-- [F34_LVL_HIGH_HGT](../advanced_config/parameter_reference.md#F34_LVL_HIGH_HGT)
+There are four nested conflict levels:
+
+| Level | Definition | Per-aircraft Volume | Combined Breach Condition Checked by PX4 |
+| --- | --- | --- | --- |
+| **CRITICAL** | **NMAC Zone:** Inner bounds. | `R = F34_LVL_CRIT_RAD`<br>`H = F34_LVL_CRIT_HGT` | `d_h <= 2 * F34_LVL_CRIT_RAD` and `d_v <= 2 * F34_LVL_CRIT_HGT` |
+| **HIGH** | **Well Clear (WC) Zone:** Outer static bounds. | `R = F34_LVL_HIGH_RAD`<br>`H = F34_LVL_HIGH_HGT` | `d_h <= 2 * F34_LVL_HIGH_RAD` and `d_v <= 2 * F34_LVL_HIGH_HGT` |
+| **MEDIUM** | **Augmented NMAC:** Expands NMAC using aircraft speeds and `F34_LVL_MED_TIME`. | `R = F34_LVL_CRIT_RAD + |v_h| * F34_LVL_MED_TIME`<br>`H = F34_LVL_CRIT_HGT + |v_v| * F34_LVL_MED_TIME` | `d_h <= 2 * F34_LVL_CRIT_RAD + (|v_own,h| + |v_traf,h|) * F34_LVL_MED_TIME`<br>`d_v <= 2 * F34_LVL_CRIT_HGT + (|v_own,v| + |v_traf,v|) * F34_LVL_MED_TIME` |
+| **LOW** | **Augmented WC:** Expands WC using aircraft speeds and `F34_LVL_LOW_TIME`. | `R = F34_LVL_HIGH_RAD + |v_h| * F34_LVL_LOW_TIME`<br>`H = F34_LVL_HIGH_HGT + |v_v| * F34_LVL_LOW_TIME` | `d_h <= 2 * F34_LVL_HIGH_RAD + (|v_own,h| + |v_traf,h|) * F34_LVL_LOW_TIME`<br>`d_v <= 2 * F34_LVL_HIGH_HGT + (|v_own,v| + |v_traf,v|) * F34_LVL_LOW_TIME` |
+
+*Note: After the velocity augmentation is computed, PX4 forces nested clamping to ensure volumes remain logical (`MEDIUM` is never smaller than `HIGH`; `LOW` is never smaller than `MEDIUM`).*
+
+#### Data Requirements
+- **Mandatory:** Valid coordinates and altitude. Heading is *not* required.
+- **Optional:** Traffic velocity.
+  - If missing, PX4 evaluates F3442 assuming zero traffic horizontal/vertical speed.
+  - If [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL) is enabled, the traffic vertical speed is replaced by [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL) (preserving the reported sign if known, otherwise assuming positive climb).
+
+#### Parameters
+- [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD) & [F34_LVL_CRIT_HGT](../advanced_config/parameter_reference.md#F34_LVL_CRIT_HGT)
+- [F34_LVL_HIGH_RAD](../advanced_config/parameter_reference.md#F34_LVL_HIGH_RAD) & [F34_LVL_HIGH_HGT](../advanced_config/parameter_reference.md#F34_LVL_HIGH_HGT)
 - [F34_LVL_MED_TIME](../advanced_config/parameter_reference.md#F34_LVL_MED_TIME)
 - [F34_LVL_LOW_TIME](../advanced_config/parameter_reference.md#F34_LVL_LOW_TIME)
 
-Interpretation:
+#### Actions
+Each level requests its own action through the following parameters. If a breached inner level is configured as `Disabled`, DAA safely falls back to the next broader breached level that still has an enabled action.
+- [DAA_LVL_CRIT_ACT](../advanced_config/parameter_reference.md#DAA_LVL_CRIT_ACT): NMAC Zone breach
+- [DAA_LVL_HIGH_ACT](../advanced_config/parameter_reference.md#DAA_LVL_HIGH_ACT): LoWC
+- [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT): Augmented NMAC
+- [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT): Augmented WC
 
-- `CRITICAL` corresponds to the configured NMAC volume.
-- `HIGH` corresponds to the configured Well Clear volume.
-- `MEDIUM` expands the critical volume using predicted aircraft motion over `F34_LVL_MED_TIME`.
-- `LOW` expands the high volume using predicted aircraft motion over `F34_LVL_LOW_TIME`.
-
-Each level can request its own action through:
-
-- [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT)
-- [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT)
-- [DAA_LVL_HIGH_ACT](../advanced_config/parameter_reference.md#DAA_LVL_HIGH_ACT)
-- [DAA_LVL_CRIT_ACT](../advanced_config/parameter_reference.md#DAA_LVL_CRIT_ACT)
-
-If a breached inner level is configured as `Disabled`, DAA falls back to the next broader breached level that still has an enabled action.
-
-Traffic data requirements in F3442 mode:
-
-- Valid coordinates and altitude are required.
-- Traffic velocity is optional. If it is invalid, the velocity is treated as zero.
-- If [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL) is enabled, the reported traffic vertical velocity is replaced by [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL).
 
 ## Automated Actions
 
@@ -141,10 +161,10 @@ Navigator action mapping:
 
 Action behavior:
 
-- DAA only sends an automatic action when the requested action is more severe than the current navigator state.
+- DAA only sends an automatic action when the requested action is more severe than the current navigator state. Severity is defined as Terminate > Land > Return > Hold > Warn only.
 - DAA continues to publish status updates even when no automatic action is sent.
 - Automatic actions are one-shot per conflict escalation. If the same conflict stays at the same level, DAA does not retry the same mode-change command again.
-- Conflict de-escalation is conservative. DAA does not automatically resume the mission after a hold is cleared.
+- Conflict de-escalation is conservative. E.g., DAA does not automatically resume the mission after a hold conflict is cleared.
 - `OFFBOARD` is handled conservatively: DAA does not inject an automatic mode change there, so arming and operating procedures need to account for that.
 
 ## Arming, Preflight, and Ground Behavior
@@ -171,11 +191,29 @@ This is especially important for:
 
 DAA consumes the `transponder_report` topic, which can be populated from ADS-B, FLARM, UTM, or other integrations that publish compatible traffic reports.
 
-DAA uses the best available traffic identifier in this order:
+Reports without a usable identifier are ignored before they enter the active-conflict buffer.
+
+DAA chooses one identifier per traffic report in this order:
 
 1. ICAO address
 2. ADS-B callsign
 3. UAS ID
+
+DAA stores both the `unique_id` value and the `unique_id_encoding` namespace. That means an ICAO address and a callsign can encode to the same integer and still remain separate traffic entries, because the encoding type is part of the key.
+
+Identifier details:
+
+| Identifier source | When PX4 accepts it | How PX4 encodes it internally | How PX4 decodes or displays it |
+| --- | --- | --- | --- |
+| ICAO address | `icao_address != 0` | Stored directly in the low bits of `unique_id` with `UNIQUE_ID_ENCODING_ICAO` | Converted to a 6-character uppercase hexadecimal string |
+| ADS-B callsign | `PX4_ADSB_FLAGS_VALID_CALLSIGN` is set and the `callsign[9]` field is null-terminated | Packs up to 8 callsign characters into a `uint64`. Byte `0` is the first character. Bytes `0-3` correspond to [ADSB_CALLSIGN_1](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_1) and bytes `4-7` correspond to [ADSB_CALLSIGN_2](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_2). | Unpacks the bytes back into a string and stops at the first `\0` |
+| UAS ID | Any non-zero byte is present in `uas_id[18]` | Packs the last 8 bytes of the 18-byte `uas_id` into a `uint64` with `UNIQUE_ID_ENCODING_UAS_ID` | Converts the reduced internal value back to bytes for comparison and renders a shortened hexadecimal string in warnings and debug output |
+
+Important implications of that priority order:
+
+- PX4 stops at the first usable identifier. It does not compare a later callsign or UAS ID once a non-zero ICAO address has been accepted.
+- Callsign self-filtering only works if the incoming report either has no ICAO address or the ICAO address is also configured as ownship.
+- UAS ID self-filtering is the last fallback. On boards that expose a PX4 UUID, DAA compares the reduced UAS ID against the reduced tail bytes of the board UUID.
 
 Self-filtering uses:
 
@@ -183,6 +221,11 @@ Self-filtering uses:
 - [ADSB_ICAO_ID_2](../advanced_config/parameter_reference.md#ADSB_ICAO_ID_2)
 - [ADSB_CALLSIGN_1](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_1)
 - [ADSB_CALLSIGN_2](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_2)
+
+The selected identifier is published back out on both `detect_and_avoid` and `detect_and_avoid_most_urgent` using:
+
+- `unique_id`: the encoded 64-bit identifier value
+- `unique_id_encoding`: `ICAO`, `ADSB_CALLSIGN`, or `UAS_ID`
 
 DAA also removes conflicts that stop receiving updates after [DAA_TRAFF_TOUT](../advanced_config/parameter_reference.md#DAA_TRAFF_TOUT).
 
@@ -193,7 +236,7 @@ General DAA behavior:
 - [DAA_EN](../advanced_config/parameter_reference.md#DAA_EN): enable or disable DAA.
 - [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD): select `Crosstrack` or `F3442`.
 - [DAA_TRAFF_TOUT](../advanced_config/parameter_reference.md#DAA_TRAFF_TOUT): stale-traffic timeout.
-- [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE): most-urgent status notification period.
+- [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE): most-urgent status notification period. To prevent information overload, especially in denser airspace.
 - [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL): enable traffic vertical-speed replacement.
 - [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL): fallback traffic vertical speed.
 
@@ -279,7 +322,6 @@ listener detect_and_avoid_most_urgent
 
 - DAA does not generate lateral or vertical avoidance trajectories.
 - DAA selects high-level navigator actions; it does not solve conflict geometry beyond the selected conflict model.
-- Mission resume after a cleared hold is not automatic.
-- Crosstrack mode provides a single conflict level and is intended mainly for compatibility with the legacy configuration.
+- Mission resume after a cleared DAA action is not automatic.
 - Conflict handling is bounded by a fixed-size active-conflict buffer.
-- DAA quality depends on the quality and freshness of both traffic data and ownship state.
+- DAA quality depends on the quality and freshness of both traffic data and vehicle state.
