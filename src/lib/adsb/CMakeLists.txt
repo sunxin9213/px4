@@ -41,4 +41,4 @@ target_link_libraries(adsb PUBLIC geo)
 
 px4_add_functional_gtest(SRC AdsbConflictTest.cpp LINKLIBS adsb)
 px4_add_functional_gtest(SRC f3442_standard/DaaF3442Test.cpp LINKLIBS adsb)
-px4_add_functional_gtest(SRC crosstrack_based_daa/DaaCrosstrackCompatibilityTest.cpp LINKLIBS adsb)
+px4_add_functional_gtest(SRC crosstrack_based_daa/DaaCrosstrackTest.cpp LINKLIBS adsb)
