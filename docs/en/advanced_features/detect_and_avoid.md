@@ -110,14 +110,104 @@ This mode is based on the ASTM F3442/F3442M-23 standard, which defines performan
 #### Conflict Levels & Volumes
 PX4 models NMAC and WC zones as cylindrical volumes. A level is breached when both the current horizontal and vertical separations fall inside the combined bounds of the ownship and traffic cylinders. The conflict test is intentionally symmetric and conservative, utilizing absolute horizontal and vertical speed magnitudes.
 
-There are four nested conflict levels:
+Use the following notation:
 
-| Level | Definition | Per-aircraft Volume | Combined Breach Condition Checked by PX4 |
-| --- | --- | --- | --- |
-| **CRITICAL** | **NMAC Zone:** Inner bounds. | `R = F34_LVL_CRIT_RAD`<br>`H = F34_LVL_CRIT_HGT` | `d_h <= 2 * F34_LVL_CRIT_RAD` and `d_v <= 2 * F34_LVL_CRIT_HGT` |
-| **HIGH** | **Well Clear (WC) Zone:** Outer static bounds. | `R = F34_LVL_HIGH_RAD`<br>`H = F34_LVL_HIGH_HGT` | `d_h <= 2 * F34_LVL_HIGH_RAD` and `d_v <= 2 * F34_LVL_HIGH_HGT` |
-| **MEDIUM** | **Augmented NMAC:** Expands NMAC using aircraft speeds and `F34_LVL_MED_TIME`. | `R = F34_LVL_CRIT_RAD + |v_h| * F34_LVL_MED_TIME`<br>`H = F34_LVL_CRIT_HGT + |v_v| * F34_LVL_MED_TIME` | `d_h <= 2 * F34_LVL_CRIT_RAD + (|v_own,h| + |v_traf,h|) * F34_LVL_MED_TIME`<br>`d_v <= 2 * F34_LVL_CRIT_HGT + (|v_own,v| + |v_traf,v|) * F34_LVL_MED_TIME` |
-| **LOW** | **Augmented WC:** Expands WC using aircraft speeds and `F34_LVL_LOW_TIME`. | `R = F34_LVL_HIGH_RAD + |v_h| * F34_LVL_LOW_TIME`<br>`H = F34_LVL_HIGH_HGT + |v_v| * F34_LVL_LOW_TIME` | `d_h <= 2 * F34_LVL_HIGH_RAD + (|v_own,h| + |v_traf,h|) * F34_LVL_LOW_TIME`<br>`d_v <= 2 * F34_LVL_HIGH_HGT + (|v_own,v| + |v_traf,v|) * F34_LVL_LOW_TIME` |
+- `d_h`, `d_v`: absolute horizontal and vertical separation between the aircraft.
+- `R_nmac`, `H_nmac`: per-aircraft NMAC radius and height.
+- `R_wc`, `H_wc`: per-aircraft WC radius and height.
+- `t_med`, `t_low`: augmentation times for the `MEDIUM` and `LOW` levels.
+- `v_{own,h}`, `v_{own,v}`: ownship absolute horizontal and vertical speed magnitudes.
+- `v_{traf,h}`, `v_{traf,v}`: traffic absolute horizontal and vertical speed magnitudes.
+
+A level is breached only when both the horizontal and vertical inequalities for that level are satisfied. PX4 evaluates four nested conflict levels:
+
+1. **CRITICAL: NMAC zone**
+
+   Per-aircraft volume:
+
+   $$
+   R = R_{nmac},\qquad H = H_{nmac}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq 2R_{nmac},\qquad d_v \leq 2H_{nmac}
+   $$
+
+2. **HIGH: Well Clear (WC) zone**
+
+   Per-aircraft volume:
+
+   $$
+   R = R_{wc},\qquad H = H_{wc}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq 2R_{wc},\qquad d_v \leq 2H_{wc}
+   $$
+
+3. **MEDIUM: Augmented NMAC**
+
+   Each aircraft starts with the NMAC cylinder and expands it using `t_med`:
+
+   $$
+   R_{own} = R_{nmac} + v_{own,h} \cdot t_{med}
+   $$
+
+   $$
+   H_{own} = H_{nmac} + v_{own,v} \cdot t_{med}
+   $$
+
+   $$
+   R_{traf} = R_{nmac} + v_{traf,h} \cdot t_{med}
+   $$
+
+   $$
+   H_{traf} = H_{nmac} + v_{traf,v} \cdot t_{med}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq R_{own} + R_{traf} = 2R_{nmac} + (v_{own,h} + v_{traf,h}) \cdot t_{med}
+   $$
+
+   $$
+   d_v \leq H_{own} + H_{traf} = 2H_{nmac} + (v_{own,v} + v_{traf,v}) \cdot t_{med}
+   $$
+
+4. **LOW: Augmented WC**
+
+   Each aircraft starts with the WC cylinder and expands it using `t_low`:
+
+   $$
+   R_{own} = R_{wc} + v_{own,h} \cdot t_{low}
+   $$
+
+   $$
+   H_{own} = H_{wc} + v_{own,v} \cdot t_{low}
+   $$
+
+   $$
+   R_{traf} = R_{wc} + v_{traf,h} \cdot t_{low}
+   $$
+
+   $$
+   H_{traf} = H_{wc} + v_{traf,v} \cdot t_{low}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq R_{own} + R_{traf} = 2R_{wc} + (v_{own,h} + v_{traf,h}) \cdot t_{low}
+   $$
+
+   $$
+   d_v \leq H_{own} + H_{traf} = 2H_{wc} + (v_{own,v} + v_{traf,v}) \cdot t_{low}
+   $$
 
 *Note: After the velocity augmentation is computed, PX4 forces nested clamping to ensure volumes remain logical (`MEDIUM` is never smaller than `HIGH`; `LOW` is never smaller than `MEDIUM`).*
 
@@ -128,10 +218,12 @@ There are four nested conflict levels:
   - If [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL) is enabled, the traffic vertical speed is replaced by [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL) (preserving the reported sign if known, otherwise assuming positive climb).
 
 #### Parameters
-- [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD) & [F34_LVL_CRIT_HGT](../advanced_config/parameter_reference.md#F34_LVL_CRIT_HGT)
-- [F34_LVL_HIGH_RAD](../advanced_config/parameter_reference.md#F34_LVL_HIGH_RAD) & [F34_LVL_HIGH_HGT](../advanced_config/parameter_reference.md#F34_LVL_HIGH_HGT)
-- [F34_LVL_MED_TIME](../advanced_config/parameter_reference.md#F34_LVL_MED_TIME)
-- [F34_LVL_LOW_TIME](../advanced_config/parameter_reference.md#F34_LVL_LOW_TIME)
+- [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD) = $R_{nmac}$
+- [F34_LVL_CRIT_HGT](../advanced_config/parameter_reference.md#F34_LVL_CRIT_HGT) = $H_{nmac}$
+- [F34_LVL_HIGH_RAD](../advanced_config/parameter_reference.md#F34_LVL_HIGH_RAD) = $R_{wc}$
+- [F34_LVL_HIGH_HGT](../advanced_config/parameter_reference.md#F34_LVL_HIGH_HGT) = $H_{wc}$
+- [F34_LVL_MED_TIME](../advanced_config/parameter_reference.md#F34_LVL_MED_TIME) = $t_{med}$
+- [F34_LVL_LOW_TIME](../advanced_config/parameter_reference.md#F34_LVL_LOW_TIME) = $t_{low}$
 
 #### Actions
 Each level requests its own action through the following parameters. If a breached inner level is configured as `Disabled`, DAA safely falls back to the next broader breached level that still has an enabled action.
