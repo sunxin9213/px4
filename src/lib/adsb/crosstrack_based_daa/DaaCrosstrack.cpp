@@ -126,15 +126,7 @@ uint8_t DaaCrosstrack::calculate_daa_stats(const aircraft_state_s &uav_state, co
 	get_distance_to_point_global_wgs84(uav_state.lat_lon(0), uav_state.lat_lon(1), uav_state.altitude,
 					   traffic_state.lat_lon(0), traffic_state.lat_lon(1), traffic_state.altitude, &d_hor, &d_vert);
 
-	const float xyz_traffic_speed = sqrtf(traffic_state.hor_vert_velocity(0) * traffic_state.hor_vert_velocity(0) +
-					      traffic_state.hor_vert_velocity(1) * traffic_state.hor_vert_velocity(1));
-
-	const float xyz_uav_speed = sqrtf(uav_state.hor_vert_velocity(0) * uav_state.hor_vert_velocity(
-			0) + uav_state.hor_vert_velocity(1) * uav_state.hor_vert_velocity(1));
-
-	//assume always pointing at each other
-	const float relative_uav_traffic_speed = xyz_traffic_speed + xyz_uav_speed;
-
+	const float relative_uav_traffic_speed = calculate_relative_uav_traffic_speed(uav_state, traffic_state);
 
 	// Predict until the vehicle would have passed this system at its current speed
 	const float prediction_distance = d_hor + TRAFFIC_TO_UAV_DISTANCE_EXTENSION;
@@ -149,17 +141,17 @@ uint8_t DaaCrosstrack::calculate_daa_stats(const aircraft_state_s &uav_state, co
 					 uav_state.lat_lon(1), traffic_state.lat_lon(0),
 					 traffic_state.lat_lon(1), end_lat,
 					 end_lon);
+
 	const bool cs_distance_conflict_threshold = line_distance_valid
 			&& (!crosstrack_error.past_end)
 			&& (fabsf(crosstrack_error.distance) < _crosstrack_separation);
 
 	const float vertical_separation = fabsf(uav_state.altitude - traffic_state.altitude);
-	const bool _crosstrack_separation_check = (vertical_separation <
-			_vertical_separation);
+	const bool _crosstrack_separation_check = (vertical_separation < _vertical_separation);
 
 	bool collision_time_check = false;
 
-	const float d_xyz = sqrtf(d_hor * d_hor + d_vert * d_vert);
+	const float d_xyz = hypotf(d_hor, d_vert);
 	float time_to_collsion = 0.f;
 
 	if (relative_uav_traffic_speed > FLT_EPSILON) {
@@ -171,8 +163,7 @@ uint8_t DaaCrosstrack::calculate_daa_stats(const aircraft_state_s &uav_state, co
 	daa_stats.aircraft_dist_vert = vertical_separation;
 	daa_stats.expected_min_dist_time_sec = time_to_collsion;
 
-	const bool conflict_detected = (cs_distance_conflict_threshold && _crosstrack_separation_check
-					&& collision_time_check);
+	const bool conflict_detected = (cs_distance_conflict_threshold && _crosstrack_separation_check && collision_time_check);
 
 	if (!conflict_detected) {
 		return detect_and_avoid_s::DAA_CONFLICT_LVL_NONE;

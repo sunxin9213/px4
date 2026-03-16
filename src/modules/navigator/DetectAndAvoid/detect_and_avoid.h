@@ -63,6 +63,7 @@
 #include <px4_platform_common/events.h>
 
 #include <px4_platform_common/board_common.h>
+#include <px4_platform_common/time.h>
 
 #include <containers/Array.hpp>
 

@@ -108,7 +108,7 @@ This mode is based on the ASTM F3442/F3442M-23 standard, which defines performan
 *Figure 1: Illustration from the ASTM F3442/F3442M − 23 standard showing the near mid-air collision (NMAC) and Well clear (WC) safety zones, the NMAC Risk Ratio (RR), and the LoWC risk ratio (LR).*
 
 #### Conflict Levels & Volumes
-PX4 models NMAC and WC zones as cylindrical volumes. A level is breached when both the current horizontal and vertical separations fall inside the combined bounds of the ownship and traffic cylinders. The conflict test is intentionally symmetric and conservative, utilizing absolute horizontal and vertical speed magnitudes.
+PX4 models NMAC and WC zones as cylindrical volumes. A level is breached when both the current horizontal and vertical separations fall inside the combined bounds of the ownship and traffic cylinders. The conflict test is intentionally symmetric and conservative, utilizing absolute horizontal and vertical speed magnitudes to account for sudden manoeuvres and the often-imprecise nature of broadcast vertical speed data.
 
 Use the following notation:
 

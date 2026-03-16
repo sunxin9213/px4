@@ -33,7 +33,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../AdsbConflictTest.h"
+#include "DaaCrosstrackTestData.h"
 #include "DaaCrosstrack.h"
 
 #include <parameters/param.h>
@@ -165,7 +165,7 @@ TEST_F(DaaCrosstrackTest, DetectsApproachingConflictAndReportsExpectedStats)
 }
 
 // WHY: Ensure that the new DAA work preserves the old crosstrack conflict decisions from the adsb/test_adsb_helper.ipynb dataset.
-// WHAT: Replay every legacy traffic sample from `AdsbConflictTest.h` through `DaaCrosstrack` and verify the published conflict level matches the historic data.
+// WHAT: Replay every legacy traffic sample from `DaaCrosstrackTestData.h` through `DaaCrosstrack` and verify the published conflict level matches the historic data.
 TEST_F(DaaCrosstrackTest, MatchesLegacyNotebookDataset)
 {
 	// GIVEN: The same ownship state and runtime parameters that the original crosstrack test used.
@@ -191,9 +191,4 @@ TEST_F(DaaCrosstrackTest, MatchesLegacyNotebookDataset)
 		// THEN: The new implementation keeps the legacy conflict decisions for every historic sample.
 		EXPECT_EQ(conflict_level, expected_conflict_level);
 	}
-}
-
-TEST_F(DaaCrosstrackTest, fi)
-{
-	ASSERT_TRUE(false);
 }

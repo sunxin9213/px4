@@ -42,13 +42,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <sys/types.h>
+#include <math.h>
 #include <matrix/math.hpp>
 #include <px4_platform_common/defines.h>
 
 struct aircraft_state_s {
 	matrix::Vector2d lat_lon;
 	float altitude;
-	matrix::Vector2f hor_vert_velocity; // Vertical velocity positive pointing up
+	matrix::Vector2f hor_vert_velocity;
 	float heading;
 };
 
@@ -59,11 +60,21 @@ struct daa_stats_s {
 };
 
 /* Helper functions to ensure inputs are valid */
+// TODO: this needs to use Matrix lib improvements e.g. isAllFinite
+// When using isAllFinite, the functions not used anymore can be removed
 inline bool is_vector2f_positive(const matrix::Vector2f &vect) {return (vect(0) >= 0 && vect(1) >= 0);};
 inline bool is_vector2f_finite(const matrix::Vector2f &vect) {return (PX4_ISFINITE(vect(0)) && PX4_ISFINITE(vect(1)));};
 inline bool is_vector3f_finite(const matrix::Vector3f &vect) {return (PX4_ISFINITE(vect(0)) && PX4_ISFINITE(vect(1)) && PX4_ISFINITE(vect(2)));};
 inline bool is_vector2f_positive_and_finite(const matrix::Vector2f &bounds) {return (is_vector2f_positive(bounds) && is_vector2f_finite(bounds));};
 inline bool is_latency_valid(const float latency) {return (latency >= 0 && PX4_ISFINITE(latency));};
+inline float calculate_relative_uav_traffic_speed(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state)
+{
+	const float xyz_traffic_speed = hypotf(traffic_state.hor_vert_velocity(0), traffic_state.hor_vert_velocity(1));
+	const float xyz_uav_speed = hypotf(uav_state.hor_vert_velocity(0), uav_state.hor_vert_velocity(1));
+
+	// Assume worst-case scenario, uav and traffic pointing at each other
+	return xyz_traffic_speed + xyz_uav_speed;
+};
 
 class DaaTemplateClass
 {
@@ -71,6 +82,5 @@ public:
 	DaaTemplateClass() = default;
 	virtual ~DaaTemplateClass() = default;
 
-	virtual uint8_t calculate_daa_stats(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state,
-					    daa_stats_s &daa_stats) = 0;
+	virtual uint8_t calculate_daa_stats(const aircraft_state_s &uav, const aircraft_state_s &traffic, daa_stats_s &daa_stats) = 0;
 };

@@ -1,6 +1,6 @@
 /***************************************************************************
  *
- *   Copyright (c) 2024 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -52,24 +52,6 @@
 #include <uORB/topics/detect_and_avoid.h>
 #include <px4_platform_common/module_params.h>
 
-
-// Un comment for debugging without building debug mode
-/*
-#define DEBUG_BUILD
-#undef PX4_DEBUG
-#define PX4_DEBUG(FMT, ...) \
-	__px4_log_modulename(_PX4_LOG_LEVEL_INFO, "\033[0;36m" FMT "\033[0m", ##__VA_ARGS__)
-
-*/
-
-enum class CONFLICT_TYPE {
-	NONE = 0,
-	NMAC = 1,
-	WC = 2,
-	AUG_NMAC = 3,
-	AUG_WC = 4
-};
-
 class DaaF3442 : public ModuleParams, public DaaTemplateClass
 {
 
@@ -85,27 +67,25 @@ public:
 	static void calculate_aircraft_conflict_volume(const matrix::Vector2f &base_bounds, const matrix::Vector2f &vel,
 			const float latency, matrix::Vector2f &output_bounds);
 
-	static void calculate_augmented_boundaries(const matrix::Vector2f &base_bounds,
-			const matrix::Vector2f &uav_vel_hor_vert,
+	static void calculate_augmented_boundaries(const matrix::Vector2f &base_bounds, const matrix::Vector2f &uav_vel_hor_vert,
 			const matrix::Vector2f &traffic_vel, const float latency, matrix::Vector2f &augmented_bounds);
 
-	CONFLICT_TYPE calculate_conflict_type(const matrix::Vector2f &distance, const matrix::Vector2f &uav_vel_hor_vert,
-					      const matrix::Vector2f &traffic_vel);
-
-	uint8_t get_daa_conflict_level(CONFLICT_TYPE conflict_type);
+	uint8_t calculate_conflict_level(const matrix::Vector2f &distance, const matrix::Vector2f &uav_vel_hor_vert,
+					 const matrix::Vector2f &traffic_vel);
 
 	bool try_setting_params();
 
 private:
-	static matrix::Vector2f get_componentwise_max(const matrix::Vector2f &first, const matrix::Vector2f &second);
 	static bool bounds_are_hierarchical(const matrix::Vector2f &smaller_bounds, const matrix::Vector2f &larger_bounds);
+	static float predict_head_on_min_distance_time(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state,
+			const float horizontal_dist);
 
 	void updateParams() override;
 
 	matrix::Vector2f _nmac_bounds{153, 31};
 	matrix::Vector2f _wc_bounds{610, 77};
-	float _nmac_latency{33};
-	float _wc_latency{33};
+	float _aug_nmac_latency_s{33};
+	float _aug_wc_latency_s{33};
 
 	DEFINE_PARAMETERS(
 		(ParamFloat<px4::params::F34_LVL_CRIT_RAD>) _param_f34_lvl_critical_rad,
@@ -115,5 +95,4 @@ private:
 		(ParamInt<px4::params::F34_LVL_MED_TIME>) _param_f34_lvl_medium_time,
 		(ParamInt<px4::params::F34_LVL_LOW_TIME>) _param_f34_lvl_low_time
 	)
-
 };

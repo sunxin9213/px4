@@ -51,7 +51,6 @@
 
 #include <uORB/uORB.h>
 
-#define SEC2USEC 1000000.0f
 using namespace time_literals;
 
 
@@ -62,7 +61,7 @@ void DetectAndAvoid::debug_print_buffer_status()
 	convert_unique_id_to_string(_most_urgent_conflict.unique_id, unique_id_str, sizeof(unique_id_str));
 
 	const int time_since_last_comm = static_cast<int>((hrt_absolute_time() -
-					 _most_urgent_conflict.latest_update_timestamp) / SEC2USEC);
+					 _most_urgent_conflict.latest_update_timestamp) / 1_s);
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(_most_urgent_conflict.aircraft_dist));
 
 	const int buff_size = static_cast<int>(_traffic_buffer.size());
@@ -85,7 +84,7 @@ void DetectAndAvoid::debug_print_conflict_info(const conflict_info_s &conflict)
 	char unique_id_str[UTM_GUID_MSG_LENGTH];
 	convert_unique_id_to_string(conflict.unique_id, unique_id_str, sizeof(unique_id_str));
 
-	const int time_since_last_comm = static_cast<int>((hrt_absolute_time() - conflict.latest_update_timestamp) / SEC2USEC);
+	const int time_since_last_comm = static_cast<int>((hrt_absolute_time() - conflict.latest_update_timestamp) / 1_s);
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(conflict.aircraft_dist));
 
 	PX4_DEBUG("ID: uint %lu, ID str %s, lvl %d, distance %d, last comm %d sec \n",
@@ -194,8 +193,7 @@ void DetectAndAvoid::notify_traffic_ignored(const conflict_info_s &conflict_info
 
 void DetectAndAvoid::notify_traffic_removed(const conflict_info_s &conflict_info, const REMOVE_BUFFER_CAUSE cause)
 {
-	const int time_since_last_comm = static_cast<int>((hrt_absolute_time() - conflict_info.latest_update_timestamp) /
-					 SEC2USEC);
+	const int time_since_last_comm = static_cast<int>((hrt_absolute_time() - conflict_info.latest_update_timestamp) / 1_s);
 
 	char unique_id_str[UTM_GUID_MSG_LENGTH];
 	convert_unique_id_to_string(conflict_info.unique_id, unique_id_str, sizeof(unique_id_str));
@@ -496,7 +494,6 @@ void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, con
 		}
 
 	case DAA_ACTION::WARN_ONLY: {
-
 			mavlink_log_warning(&_mavlink_log_pub, "DAA %s: Warning! lvl %d. %d m.\t",
 					    unique_id_str,
 					    conflict_level,
@@ -510,12 +507,10 @@ void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, con
 			events::send<uint64_t, uint8_t, uint32_t>(events::ID("navigator_traffic_act_warn"), events::Log::Warning,
 					"DAA action, Warning",
 					conflict_info.unique_id.id, conflict_level, aircraft_dist);
-
 			break;
 		}
 
 	case DAA_ACTION::POSITION_HOLD_MODE: {
-
 			mavlink_log_warning(&_mavlink_log_pub, "DAA %s: Hold! lvl %d. %d m.\t",
 					    unique_id_str,
 					    conflict_level,
@@ -529,13 +524,10 @@ void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, con
 			events::send<uint64_t, uint8_t, uint32_t>(events::ID("navigator_traffic_act_hold"), events::Log::Warning,
 					"DAA action, Hold",
 					conflict_info.unique_id.id, conflict_level, aircraft_dist);
-
 			break;
-
 		}
 
 	case DAA_ACTION::RETURN_MODE: {
-
 			mavlink_log_warning(&_mavlink_log_pub, "DAA %s: SRP! lvl %d. %d m.\t",
 					    unique_id_str,
 					    conflict_level,
@@ -549,12 +541,10 @@ void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, con
 			events::send<uint64_t, uint8_t, uint32_t>(events::ID("navigator_traffic_act_return"), events::Log::Critical,
 					"DAA action, Return",
 					conflict_info.unique_id.id, conflict_level, aircraft_dist);
-
 			break;
 		}
 
 	case DAA_ACTION::LAND_MODE: {
-
 			mavlink_log_warning(&_mavlink_log_pub, "DAA %s: Land! lvl %d. %d m.\t",
 					    unique_id_str,
 					    conflict_level,
@@ -568,13 +558,10 @@ void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, con
 			events::send<uint64_t, uint8_t, uint32_t>(events::ID("navigator_traffic_act_land"), events::Log::Critical,
 					"DAA action, Land",
 					conflict_info.unique_id.id, conflict_level, aircraft_dist);
-
 			break;
-
 		}
 
 	case DAA_ACTION::TERMINATE: {
-
 			mavlink_log_emergency(&_mavlink_log_pub, "DAA %s act: Terminate! lvl %d dist %dm\t",
 					      unique_id_str,
 					      conflict_level,
@@ -588,9 +575,7 @@ void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, con
 			events::send<uint64_t, uint8_t, uint32_t>(events::ID("navigator_traffic_act_terminate"), events::Log::Emergency,
 					"DAA action, Terminate",
 					conflict_info.unique_id.id, conflict_level, aircraft_dist);
-
 			break;
-
 		}
 
 	default: {

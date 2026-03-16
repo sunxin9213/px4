@@ -31,9 +31,6 @@
  *
  ****************************************************************************/
 
-
-
-
 #include "AdsbConflict.h"
 #include "geo/geo.h"
 
@@ -59,10 +56,11 @@ void AdsbConflict::uav_state_to_aircraft_state(const matrix::Vector2d &uav_lat_l
 	uav_state.lat_lon = uav_lat_lon;
 	uav_state.altitude = uav_alt;
 	uav_state.heading = uav_heading;
-	uav_state.hor_vert_velocity = 	matrix::Vector2f(sqrtf(uav_vel_ENU(0) * uav_vel_ENU(0) +
-					uav_vel_ENU(1) * uav_vel_ENU(1)), fabsf(uav_vel_ENU(2)));
+	// TODO: the standards should be the ones that take the absolute value in case in the future we want a standard which uses regular vel
+	// Both F3442 and Crosstrack standards intentionally use symmetric and conservative, utilizing absolute horizontal
+	// and vertical speed magnitudes to account for sudden manoeuvres
+	uav_state.hor_vert_velocity = 	matrix::Vector2f(hypotf(uav_vel_ENU(0), uav_vel_ENU(1)), fabsf(uav_vel_ENU(2)));
 }
-
 
 /**
  * @brief  Returns true if was able to process the uav and transponder data to calculate DAA output.
@@ -117,7 +115,7 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 /**
  * @brief Calculate the DAA stats using a standard.
  * Returns the conflict level (based on standard specifications), the vertical and horizontal distance to the traffic
- * and the time at which we can expect the minimal distance to the aircraft (if defined in the standard).
+ * and the time at which we can expect the minimal distance to the aircraft.
 */
 uint8_t AdsbConflict::calculate_daa_stats(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state,
 		daa_stats_s &daa_stats)
@@ -150,7 +148,6 @@ bool AdsbConflict::try_setting_DAA_standard(const uint8_t standard)
 	PX4_DEBUG("DAA: Invalid Standard.");
 	return false;
 };
-
 
 bool AdsbConflict::try_updating_params()
 {

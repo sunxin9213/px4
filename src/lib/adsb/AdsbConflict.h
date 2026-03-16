@@ -31,8 +31,6 @@
  *
  ****************************************************************************/
 
-
-
 #pragma once
 
 #include <stdbool.h>
@@ -51,7 +49,6 @@
 using namespace time_literals;
 
 static constexpr uint64_t CONFLICT_WARNING_TIMEOUT{60_s};
-
 
 class AdsbConflict
 {

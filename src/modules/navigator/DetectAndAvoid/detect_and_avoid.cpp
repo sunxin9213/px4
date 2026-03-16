@@ -53,7 +53,6 @@
 #include <uORB/uORB.h>
 #include <uORB/topics/vehicle_command.h>
 
-#define SEC2USEC 1000000.0f
 using namespace time_literals;
 
 DetectAndAvoid::DetectAndAvoid(Navigator *navigator) :
@@ -107,8 +106,7 @@ void DetectAndAvoid::check_param_change()
 	}
 }
 
-void
-DetectAndAvoid::updateParams()
+void DetectAndAvoid::updateParams()
 {
 	ModuleParams::updateParams();
 	_daa_enabled = _param_daa_en.get();
@@ -128,7 +126,6 @@ void DetectAndAvoid::update_runtime_control_params()
 
 void DetectAndAvoid::on_inactivation()
 {
-
 	PX4_INFO(" DAA on inactivation");
 	reset();
 }
@@ -139,7 +136,7 @@ void DetectAndAvoid::failed_activation()
 
 	PX4_ERR("DAA: No traffic check. Failed activation");
 
-	mavlink_log_critical(&_mavlink_log_pub, "DAA fail. No traffic info. SPRT.\t");
+	mavlink_log_critical(&_mavlink_log_pub, "DAA fail. No traffic info.\t");
 	events::send(events::ID("navigator_traffic_init_failed"), events::Log::Critical,
 		     "DAA Failed activation, no traffic check");
 }
@@ -158,13 +155,11 @@ void DetectAndAvoid::on_activation()
 
 	switch (daa_standard) {
 	case detect_and_avoid_s::DAA_STANDARD_CROSSTRACK: {
-
 			PX4_INFO("DAA: init using CROSSTRACK standard");
 			break;
 		}
 
 	case detect_and_avoid_s::DAA_STANDARD_F3442: {
-
 			PX4_INFO("DAA: init using F3442 standard");
 			break;
 		}
@@ -267,8 +262,6 @@ bool DetectAndAvoid::try_removing_stale_conflicts()
 		return false;
 	}
 
-	PX4_DEBUG("DAA: Buffer clean.");
-
 	return stale_conflicts_removed();
 }
 
@@ -285,7 +278,6 @@ void DetectAndAvoid::reset_most_urgent_conflict()
 void DetectAndAvoid::update_most_urgent_conflict()
 {
 	if (is_buffer_empty()) {
-		// Happens all conflicts are resolved
 		PX4_DEBUG("DAA: update_most_urgent_conflict empty buffer.");
 		reset_most_urgent_conflict();
 		return;
@@ -302,7 +294,6 @@ void DetectAndAvoid::update_most_urgent_conflict()
 		_most_urgent_conflict = most_urgent_conflict;
 	}
 }
-
 
 bool DetectAndAvoid::eval_conflict_escalation_action(const DAA_ACTION requested_action)
 {
@@ -381,13 +372,6 @@ void DetectAndAvoid::evaluate_and_publish_action()
 
 		PX4_DEBUG("DAA: De-escalation, prev act %d, nav state %d, ", static_cast<int>(_previous_action),
 			  _navigator->get_vstatus()->nav_state);
-
-		if (_previous_action == DAA_ACTION::POSITION_HOLD_MODE
-		    && _navigator->get_vstatus()->nav_state == vehicle_status_s::NAVIGATION_STATE_AUTO_LOITER) {
-			// TODO: decide if we want to enable this option in the future
-			// publish_and_notify_continue_mission();
-			// _previous_action = requested_action;
-		}
 	}
 }
 
@@ -901,7 +885,7 @@ bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transpon
 		return false;
 	}
 
-	if ((hrt_absolute_time() - transponder_report.timestamp) > (_param_daa_traff_tout.get() * SEC2USEC)) {
+	if ((hrt_absolute_time() - transponder_report.timestamp) > (static_cast<hrt_abstime>(_param_daa_traff_tout.get()) * 1_s)) {
 		PX4_DEBUG("DAA: transponder data rejected, too old.");
 		return false;
 	}
@@ -946,8 +930,7 @@ void DetectAndAvoid::process_daa_output(const detect_and_avoid_s &daa_output, co
 	current_conflict.unique_id = unique_id;
 	current_conflict.latest_update_timestamp = timestamp;
 	current_conflict.conflict_level = daa_output.conflict_level;
-	current_conflict.aircraft_dist = sqrtf(daa_output.aircraft_dist_hor * daa_output.aircraft_dist_hor +
-					       daa_output.aircraft_dist_vert * daa_output.aircraft_dist_vert);
+	current_conflict.aircraft_dist = hypotf(daa_output.aircraft_dist_hor, daa_output.aircraft_dist_vert);
 }
 
 // Return true if buffer changed
@@ -1189,31 +1172,24 @@ void DetectAndAvoid::publish_action_command(const DAA_ACTION requested_action)
 DAA_ACTION DetectAndAvoid::nav_state_to_equivalent_daa_action(const uint8_t nav_state)
 {
 	// Init to the highest priority action, so no action will be triggered automatically by DAA if nav state unknown.
-	// Therefore, if the nav state is un-known, do not perform automated action.
 	DAA_ACTION return_action = DAA_ACTION::MAX_ACTION_VALUE;
 
-	// TODO : Decide what equivalent level RTO should have
-	// ideally it has its own level once we allow RTO as PX4 safety action.
-	// This is for the future though.
 	switch (nav_state) {
 	case vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION:
 	case vehicle_status_s::NAVIGATION_STATE_AUTO_TAKEOFF:
 	case vehicle_status_s::NAVIGATION_STATE_AUTO_FOLLOW_TARGET:
 	case vehicle_status_s::NAVIGATION_STATE_AUTO_VTOL_TAKEOFF: {
-
 			return_action = DAA_ACTION::DISABLED;
 			break;
 		}
 
 	case vehicle_status_s::NAVIGATION_STATE_ORBIT:
 	case vehicle_status_s::NAVIGATION_STATE_AUTO_LOITER: {
-
 			return_action = DAA_ACTION::POSITION_HOLD_MODE;
 			break;
 		}
 
 	case vehicle_status_s::NAVIGATION_STATE_AUTO_RTL: {
-
 			return_action = DAA_ACTION::RETURN_MODE;
 			break;
 		}
@@ -1228,20 +1204,17 @@ DAA_ACTION DetectAndAvoid::nav_state_to_equivalent_daa_action(const uint8_t nav_
 	case vehicle_status_s::NAVIGATION_STATE_POSCTL:
 	case vehicle_status_s::NAVIGATION_STATE_ACRO:
 	case vehicle_status_s::NAVIGATION_STATE_STAB: {
-
 			return_action = DAA_ACTION::LAND_MODE;
 			break;
 		}
 
 	case vehicle_status_s::NAVIGATION_STATE_TERMINATION: {
-
 			return_action = DAA_ACTION::TERMINATE;
 			break;
 		}
 
-	// OFFBOARD special handling until we block arming when in conflict to not risk parachute pop during FTS
+	// OFFBOARD special handling, responsability given to offboard
 	case vehicle_status_s::NAVIGATION_STATE_OFFBOARD: {
-
 			return_action = DAA_ACTION::MAX_ACTION_VALUE;
 			break;
 		}
@@ -1257,17 +1230,18 @@ bool DetectAndAvoid::stale_conflicts_removed()
 {
 	int nb_conflicts_removed = 0;
 
-	// iterate from the end of the array to the beginning as the remove function shifts subsequent elements left
+	// Iterate from the end of the array to the beginning as the remove function shifts subsequent elements left
 	for (int idx = (static_cast<int>(_traffic_buffer.size()) - 1); idx >= 0; --idx) {
 
 		// Validate index
 		if (!is_valid_buffer_idx(idx)) {
-			PX4_ERR("DAA: removing stale conflicts, invali idx.");
+			PX4_ERR("DAA: removing stale conflicts, invalid idx.");
 			continue;
 		}
 
 		// Remove stale conflict
-		if ((hrt_absolute_time() - _traffic_buffer[idx].latest_update_timestamp) > (_param_daa_traff_tout.get() * SEC2USEC)) {
+		if ((hrt_absolute_time() - _traffic_buffer[idx].latest_update_timestamp) >
+		    (static_cast<hrt_abstime>(_param_daa_traff_tout.get()) * 1_s)) {
 
 			// Remove conflict from buffer and notify if necessary. Call should never fail
 			conflict_info_s removed_conflict;
