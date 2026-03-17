@@ -41,10 +41,9 @@
 #include "../navigator.h"
 
 #include <cinttypes>
-#include <string.h>
-#include <stdlib.h>
-#include <stdbool.h>
-#include <math.h>
+#include <lib/mathlib/mathlib.h>
+#include <cstdlib>
+#include <cstring>
 #include <fcntl.h>
 
 #include <parameters/param.h>
@@ -111,7 +110,7 @@ void DetectAndAvoid::updateParams()
 {
 	ModuleParams::updateParams();
 	_daa_enabled = _param_daa_en.get();
-	_daa_notif_state_s = _param_daa_notif_state.get();
+	_daa_notif_state_s = math::max<int32_t>(0, _param_daa_notif_state.get());
 }
 
 void DetectAndAvoid::update_runtime_control_params()
@@ -122,7 +121,7 @@ void DetectAndAvoid::update_runtime_control_params()
 
 	int32_t daa_notif_state = _daa_notif_state_s;
 	param_get(param_handle(px4::params::DAA_NOTIF_STATE), &daa_notif_state);
-	_daa_notif_state_s = daa_notif_state;
+	_daa_notif_state_s = math::max<int32_t>(0, daa_notif_state);
 }
 
 void DetectAndAvoid::on_inactivation()
@@ -684,7 +683,7 @@ uint64_t DetectAndAvoid::callsign_to_uint64(const char callsign[CALLSIGN_LENGTH]
 	uint64_t result = 0;
 
 	for (int i = 0; i < ID_ENCODING_NB_BYTES && callsign[i] != '\0'; ++i) {
-		result |= (static_cast<uint64_t>(callsign[i]) << (i * 8));
+		result |= (static_cast<uint64_t>(static_cast<uint8_t>(callsign[i])) << (i * 8));
 	}
 
 	return result;
