@@ -67,6 +67,9 @@ static constexpr uint8_t DAA_CONFLICT_LVL_CRITICAL = 4;
 static constexpr float DFLT_lat_uav = 150.f;
 static constexpr float DFLT_lon_uav = 30.f;
 static constexpr float DFLT_alt_uav = 600.f;
+static constexpr hrt_abstime ORB_WAIT_TIMEOUT_US = 200000;
+static constexpr useconds_t ORB_WAIT_POLL_INTERVAL_US = 1000;
+static int g_dataman_refcount = 0;
 
 // To run: make tests TESTFILTER=detect_and_avoid
 class DetectAndAvoidTest : public ::testing::Test
@@ -79,21 +82,31 @@ protected:
 
 	static void SetUpTestSuite()
 	{
+		if (g_dataman_refcount++ > 0) {
+			return;
+		}
+
 		// Navigator construction creates multiple DatamanClient instances.
 		// Starting dataman once avoids a 1-second client ID timeout per instance.
 		char dataman_name[] = "dataman";
 		char dataman_start[] = "start";
 		char dataman_ram[] = "-r";
 		char *dataman_argv[] = {dataman_name, dataman_start, dataman_ram, nullptr};
-		ASSERT_EQ(dataman_main(3, dataman_argv), 0);
+		const int ret = dataman_main(3, dataman_argv);
+		ASSERT_TRUE(ret == 0 || ret == -1);
 	}
 
 	static void TearDownTestSuite()
 	{
+		if (--g_dataman_refcount > 0) {
+			return;
+		}
+
 		char dataman_name[] = "dataman";
 		char dataman_stop[] = "stop";
 		char *dataman_argv[] = {dataman_name, dataman_stop, nullptr};
-		EXPECT_EQ(dataman_main(2, dataman_argv), 0);
+		const int ret = dataman_main(2, dataman_argv);
+		EXPECT_TRUE(ret == 0 || ret == -1);
 	}
 
 	void SetUp() override
@@ -116,6 +129,7 @@ public:
 	uORB::SubscriptionData<detect_and_avoid_s> _detect_and_avoid_sub{ORB_ID(detect_and_avoid)};
 	uORB::SubscriptionData<detect_and_avoid_most_urgent_s> _detect_and_avoid_most_urgent_sub{ORB_ID(detect_and_avoid_most_urgent)};
 	uORB::SubscriptionData<vehicle_command_s> _vehicle_command_sub{ORB_ID(vehicle_command)};
+	uORB::SubscriptionData<transponder_report_s> _traffic_sub{ORB_ID(transponder_report)};
 	uORB::Subscription _mavlink_log_sub{ORB_ID(mavlink_log)};
 
 	uORB::Publication<transponder_report_s> _traffic_pub{ORB_ID(transponder_report)};
@@ -240,6 +254,48 @@ public:
 		_traffic_pub.publish(tr);
 	}
 
+	template<typename Predicate>
+	void wait_until(const Predicate &predicate, const hrt_abstime timeout_us = ORB_WAIT_TIMEOUT_US)
+	{
+		const hrt_abstime start = hrt_absolute_time();
+		bool condition_met = predicate();
+
+		while (!condition_met && hrt_elapsed_time(&start) < timeout_us) {
+			px4_usleep(ORB_WAIT_POLL_INTERVAL_US);
+			condition_met = predicate();
+		}
+
+		ASSERT_TRUE(condition_met);
+	}
+
+	void wait_for_topic_update(uORB::Subscription &subscription, const hrt_abstime timeout_us = ORB_WAIT_TIMEOUT_US)
+	{
+		wait_until([&subscription]() {
+			return subscription.updated();
+		}, timeout_us);
+	}
+
+	void drain_transponder_report_topic()
+	{
+		while (_traffic_sub.update()) {}
+	}
+
+	template<typename Publisher>
+	void publish_traffic_and_check(const Publisher &publisher)
+	{
+		drain_transponder_report_topic();
+		publisher();
+		wait_for_topic_update(_traffic_sub);
+		navigator->check_traffic();
+	}
+
+	void publish_transponder_report_and_check(const transponder_report_s &tr)
+	{
+		publish_traffic_and_check([&]() {
+			publish_transponder_report(tr);
+		});
+	}
+
 	void set_DFLT_daa_params()
 	{
 		param_set(param_handle(px4::params::F34_LVL_CRIT_RAD), &DFLT_f34_lvl_critical_rad);
@@ -332,38 +388,34 @@ public:
 		bool terminate_allowed;
 	};
 
-	void check_eval_conflict_escalation_action(Navigator *navigator_instance, expected_outcome_s &expected_outcome,
+	void check_eval_conflict_escalation_action(Navigator *navigator_instance, const expected_outcome_s &expected_outcome,
 			DAA_ACTION action)
 	{
 
 		const uint8_t arming_state = vehicle_status_s::ARMING_STATE_ARMED;
 
-		for (size_t i = 0; i < sizeof(states_enable_hold); ++i) {
-			const uint8_t nav_state = states_enable_hold[i];
+		for (const uint8_t nav_state : states_enable_hold) {
 			publish_vehicle_status(nav_state, arming_state);
 			navigator_instance->update_topics();
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.hold_allowed);
 		}
 
-		for (size_t i = 0; i < sizeof(states_enable_rtl); ++i) {
-			const uint8_t nav_state = states_enable_rtl[i];
+		for (const uint8_t nav_state : states_enable_rtl) {
 			publish_vehicle_status(nav_state, arming_state);
 			navigator_instance->update_topics();
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.rtl_allowed);
 		}
 
-		for (size_t i = 0; i < sizeof(states_enable_land); ++i) {
-			const uint8_t nav_state = states_enable_land[i];
+		for (const uint8_t nav_state : states_enable_land) {
 			publish_vehicle_status(nav_state, arming_state);
 			navigator_instance->update_topics();
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.land_allowed);
 		}
 
-		for (size_t i = 0; i < sizeof(states_enable_termination); ++i) {
-			const uint8_t nav_state = states_enable_termination[i];
+		for (const uint8_t nav_state : states_enable_termination) {
 			publish_vehicle_status(nav_state, arming_state);
 			navigator_instance->update_topics();
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
@@ -371,8 +423,7 @@ public:
 		}
 
 
-		for (size_t i = 0; i < sizeof(states_never_enable); ++i) {
-			const uint8_t nav_state = states_never_enable[i];
+		for (const uint8_t nav_state : states_never_enable) {
 			publish_vehicle_status(nav_state, arming_state);
 			navigator_instance->update_topics();
 			ASSERT_FALSE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action));
@@ -381,10 +432,11 @@ public:
 
 	void check_highest_conflict(const uint8_t conflict_level, const bool action_required)
 	{
+		if (_detect_and_avoid_most_urgent_sub.updated()) {
+			ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+		}
 
-		detect_and_avoid_most_urgent_s daa_status;
-		_detect_and_avoid_most_urgent_sub.update();
-		_detect_and_avoid_most_urgent_sub.copy(&daa_status);
+		const detect_and_avoid_most_urgent_s &daa_status = _detect_and_avoid_most_urgent_sub.get();
 		ASSERT_TRUE(daa_status.conflict_level == conflict_level);
 		ASSERT_TRUE(daa_status.has_action == action_required);
 	}
@@ -441,6 +493,21 @@ public:
 		navigator = std::make_unique<Navigator>();
 	}
 };
+
+struct action_priority_test_case_s {
+	const char *name;
+	DAA_ACTION action;
+	DetectAndAvoidTest::expected_outcome_s expected_outcome;
+};
+
+class DetectAndAvoidActionPriorityTest : public DetectAndAvoidTest, public ::testing::WithParamInterface<action_priority_test_case_s>
+{
+};
+
+std::string action_priority_test_case_name(const ::testing::TestParamInfo<action_priority_test_case_s> &info)
+{
+	return info.param.name;
+}
 
 // WHY: Activation and deactivation gate all DetectAndAvoid processing and must fail closed on bad configuration.
 // WHAT: Verify successful startup with default params, then check disabled and invalid parameter sets leave the module inactive.
@@ -657,33 +724,33 @@ TEST_F(DetectAndAvoidTest, BasicBehavior)
 
 	// WHEN: Traffic matches the configured ownship identities.
 	PX4_DEBUG("---- F_TEST DAA: own icao");
-	navigator->get_detect_and_avoid()->fake_traffic(own_icao, "9F3FA3", in_nmac_distance, 0.0f, 0.0f, in_nmac_alt_diff,
-			hor_velocity,
-			ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(own_icao, "9F3FA3", in_nmac_distance, 0.0f, 0.0f, in_nmac_alt_diff,
+				hor_velocity,
+				ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 
 	// THEN: Self detections do not create conflicts.
 	EXPECT_TRUE(conflict.conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
 
 	PX4_DEBUG("---- F_TEST DAA: own secondary icao");
-	navigator->get_detect_and_avoid()->fake_traffic(own_icao_2, "96CD13", in_nmac_distance, 0.0f, 0.0f, in_nmac_alt_diff,
-			hor_velocity,
-			ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(own_icao_2, "96CD13", in_nmac_distance, 0.0f, 0.0f, in_nmac_alt_diff,
+				hor_velocity,
+				ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	EXPECT_TRUE(conflict.conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
 
 	// WHEN: A critical NMAC breach is introduced.
 	const uint32_t icao_ddfa0a1 = 14545057;
 	PX4_DEBUG("---- F_TEST DAA: DDF0A1 NMAC breach");
-	navigator->get_detect_and_avoid()->fake_traffic(icao_ddfa0a1, "DDF0A1", in_nmac_distance, 0.0f, 0.0f, in_nmac_alt_diff,
-			hor_velocity,
-			ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(icao_ddfa0a1, "DDF0A1", in_nmac_distance, 0.0f, 0.0f,
+				in_nmac_alt_diff, hor_velocity,
+				ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	EXPECT_TRUE(conflict.conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL);
 	EXPECT_EQ(conflict.aircraft_dist, in_nmac_overall_dist);
@@ -704,11 +771,11 @@ TEST_F(DetectAndAvoidTest, BasicBehavior)
 
 	// WHEN: The critical conflict is resolved while the WC breach remains.
 	PX4_DEBUG("---- F_TEST DAA: DDF0A1 No more conflict, 6E9F7B WC conflict");
-	navigator->get_detect_and_avoid()->fake_traffic(icao_ddfa0a1, "DDF0A1", no_conflict_distance, 0.0f, 0.0f,
-			no_conflict_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(icao_ddfa0a1, "DDF0A1", no_conflict_distance, 0.0f, 0.0f,
+				no_conflict_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	EXPECT_TRUE(conflict.conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH);
 	EXPECT_EQ(conflict.aircraft_dist, in_wc_overall_dist);
@@ -778,10 +845,10 @@ TEST_F(DetectAndAvoidTest, DisabledHigherPriorityConflictFallsBackToEnabledZone)
 	const float in_nmac_alt_diff = breach_dist.nmac_vert - 1.f;
 
 	// WHEN: Traffic breaches the critical NMAC volume.
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", in_nmac_distance, 0.0f, 0.0f, in_nmac_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", in_nmac_distance, 0.0f, 0.0f, in_nmac_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -816,10 +883,10 @@ TEST_F(DetectAndAvoidTest, ResetClearsTrafficBuffer)
 	const float in_nmac_alt_diff = breach_dist.nmac_vert - 1.f;
 
 	// WHEN: The critical conflict is processed.
-	navigator->get_detect_and_avoid()->fake_traffic(critical_traffic_icao, "DDF0A1", in_nmac_distance, 0.0f, 0.0f,
-			in_nmac_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(critical_traffic_icao, "DDF0A1", in_nmac_distance, 0.0f, 0.0f,
+				in_nmac_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -837,10 +904,10 @@ TEST_F(DetectAndAvoidTest, ResetClearsTrafficBuffer)
 	const float low_conflict_alt_diff = breach_dist.aug_nmac_vert + 1.f;
 
 	// WHEN: A new low-priority conflict is published after the reset.
-	navigator->get_detect_and_avoid()->fake_traffic(low_traffic_icao, "6E9F7B", low_conflict_distance, 0.0f, 0.0f,
-			low_conflict_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(low_traffic_icao, "6E9F7B", low_conflict_distance, 0.0f, 0.0f,
+				low_conflict_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 
@@ -877,10 +944,10 @@ TEST_F(DetectAndAvoidTest, ProcessesAllQueuedTrafficReports)
 	// WHEN: The highest-priority conflict is queued first and a lower-priority one second.
 	navigator->get_detect_and_avoid()->fake_traffic(critical_traffic_icao, "DDF0A1", in_nmac_distance, 0.0f, 0.0f,
 			in_nmac_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	navigator->get_detect_and_avoid()->fake_traffic(low_traffic_icao, "6E9F7B", low_conflict_distance, 0.0f, 0.0f,
-			low_conflict_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(low_traffic_icao, "6E9F7B", low_conflict_distance, 0.0f, 0.0f,
+				low_conflict_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -910,9 +977,7 @@ TEST_F(DetectAndAvoidTest, AcceptsTrafficOnZeroLatitude)
 				  flags);
 
 	// WHEN: Traffic is published with that zero-latitude coordinate.
-	publish_transponder_report(tr);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_transponder_report_and_check(tr);
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -944,10 +1009,11 @@ TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
 
 	// WHEN: The critical traffic report is processed.
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -979,15 +1045,56 @@ TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 	navigator->check_traffic();
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
 
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 
 	// THEN: Disabling clears the published state and re-enabling restores normal processing.
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+}
+
+// WHY: Runtime notification throttling must fail safe even if parameter bounds are bypassed, otherwise a negative interval can silence all on-ground DAA warnings.
+// WHAT: Force a negative notification interval before activation, trigger a landed critical conflict that requires action, and verify the warning is still emitted immediately.
+TEST_F(DetectAndAvoidTest, NegativeNotificationIntervalIsClampedToZero)
+{
+	const int negative_notification_interval = -1;
+	const int critical_action = static_cast<int>(DAA_ACTION::LAND_MODE);
+	param_set(param_handle(px4::params::DAA_NOTIF_STATE), &negative_notification_interval);
+	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action);
+	recreate_navigator();
+
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	publish_global_pos(lat_uav, lon_uav, alt_uav);
+	publish_land_status(true);
+	publish_vehicle_status(vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION, vehicle_status_s::ARMING_STATE_ARMED);
+	publish_local_pos_vel(uav_vel);
+	navigator->update_topics();
+	drain_mavlink_logs();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+	const float critical_distance = breach_dist.nmac_hor - 1.f;
+	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	wait_for_topic_update(_mavlink_log_sub);
+	const std::vector<std::string> logs = drain_mavlink_logs();
+	EXPECT_TRUE(any_log_contains(logs, "don't takeoff"));
 }
 
 // WHY: Conflict-shaping parameters are reboot-required, so an active DAA instance must keep using the latched values until the next activation.
@@ -1015,10 +1122,11 @@ TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
 	const float critical_distance = breach_dist.nmac_hor - 1.f;
 	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
 
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
 	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
@@ -1030,10 +1138,11 @@ TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
 	publish_parameter_update();
 	drain_detect_and_avoid_most_urgent_topic();
 
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
 	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
@@ -1045,10 +1154,11 @@ TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
 
 	while (_vehicle_command_sub.update()) {}
 
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
 	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.get().has_action);
@@ -1075,9 +1185,7 @@ TEST_F(DetectAndAvoidTest, RejectsNonFiniteTrafficAltitude)
 				  std::numeric_limits<float>::quiet_NaN(), 0.f, 0.f, flags);
 
 	// WHEN: Traffic is published with a NaN altitude.
-	publish_transponder_report(tr);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_transponder_report_and_check(tr);
 
 	// THEN: No output is published and no conflict is buffered.
 	EXPECT_FALSE(_detect_and_avoid_sub.update());
@@ -1117,9 +1225,7 @@ TEST_F(DetectAndAvoidTest, CrosstrackRejectsNonFiniteTrafficHeading)
 		transponder_report_s tr = create_transponder_report(14545057, "DDF0A1", lat_uav, lon_uav,
 					  alt_uav, 30.f, 0.f, flags);
 		tr.heading = heading;
-		publish_transponder_report(tr);
-		px4_usleep(10000);
-		navigator->check_traffic();
+		publish_transponder_report_and_check(tr);
 
 		// THEN: No detect_and_avoid output is published and no conflict is buffered.
 		EXPECT_FALSE(_detect_and_avoid_sub.update());
@@ -1151,10 +1257,10 @@ TEST_F(DetectAndAvoidTest, ClearsConflictStateWhenOwnshipDataGoesStale)
 	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
 
 	// WHEN: The critical traffic report is processed.
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
-			critical_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -1166,10 +1272,17 @@ TEST_F(DetectAndAvoidTest, ClearsConflictStateWhenOwnshipDataGoesStale)
 	const hrt_abstime stale_timestamp = hrt_absolute_time() - 2_s;
 	publish_global_pos(lat_uav, lon_uav, alt_uav, stale_timestamp);
 	publish_local_pos_vel(uav_vel, stale_timestamp);
-	navigator->update_topics();
-	navigator->check_traffic();
+	wait_until([&]() {
+		navigator->update_topics();
+		return navigator->get_global_position()->timestamp == stale_timestamp &&
+		       navigator->get_local_position()->timestamp == stale_timestamp;
+	});
 
-	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+	wait_until([&]() {
+		navigator->check_traffic();
+		navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+		return conflict.conflict_level == DAA_CONFLICT_LVL_NONE && _detect_and_avoid_most_urgent_sub.updated();
+	});
 
 	// THEN: The buffered conflict and the most-urgent publication are both cleared.
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_NONE);
@@ -1214,11 +1327,11 @@ TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 	const float no_conflict_alt_diff = breach_dist.aug_wc_vert + 1.f;
 
 	// WHEN: ICAO traffic occupies the colliding numeric slot first.
-	navigator->get_detect_and_avoid()->fake_traffic(colliding_icao, "DDF0A1", critical_distance, 0.0f, 0.0f,
-			critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(colliding_icao, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -1235,10 +1348,10 @@ TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 	EXPECT_EQ(first_status.unique_id_encoding, detect_and_avoid_most_urgent_s::UNIQUE_ID_ENCODING_ICAO);
 
 	// WHEN: Callsign-based traffic that hashes to the same numeric value is added.
-	navigator->get_detect_and_avoid()->fake_traffic(0, colliding_callsign, low_distance, 0.0f, 0.0f, low_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(0, colliding_callsign, low_distance, 0.0f, 0.0f, low_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 	ASSERT_EQ(conflict.unique_id.encoding, detect_and_avoid_s::UNIQUE_ID_ENCODING_ICAO);
@@ -1246,11 +1359,11 @@ TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 	ASSERT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
 
 	// WHEN: The ICAO conflict resolves while the callsign-based traffic remains active.
-	navigator->get_detect_and_avoid()->fake_traffic(colliding_icao, "DDF0A1", no_conflict_distance, 0.0f, 0.0f,
-			no_conflict_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(colliding_icao, "DDF0A1", no_conflict_distance, 0.0f, 0.0f,
+				no_conflict_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
 
@@ -1289,23 +1402,24 @@ TEST_F(DetectAndAvoidTest, MostUrgentDeescalationDoesNotSendSecondaryNotificatio
 	const float low_distance = breach_dist.aug_nmac_hor + 1.f;
 	const float low_alt_diff = breach_dist.aug_nmac_vert + 1.f;
 
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
-	navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", low_distance, 0.0f, 0.0f, low_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", low_distance, 0.0f, 0.0f, low_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	drain_mavlink_logs();
 
 	// WHEN: The most urgent conflict de-escalates but stays the most urgent entry.
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", high_distance, 0.0f, 0.0f, high_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", high_distance, 0.0f, 0.0f, high_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -1343,24 +1457,25 @@ TEST_F(DetectAndAvoidTest, SecondaryConflictResolutionSendsSecondaryNotification
 	const float no_conflict_distance = breach_dist.aug_wc_hor + 1.f;
 	const float no_conflict_alt_diff = breach_dist.aug_wc_vert + 1.f;
 
-	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f, critical_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
-	navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", high_distance, 0.0f, 0.0f, high_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", high_distance, 0.0f, 0.0f, high_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	drain_mavlink_logs();
 
 	// WHEN: The secondary conflict resolves while the primary conflict remains active.
-	navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", no_conflict_distance, 0.0f, 0.0f,
-			no_conflict_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", no_conflict_distance, 0.0f, 0.0f,
+				no_conflict_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	conflict_info_s conflict;
 	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
@@ -1398,27 +1513,28 @@ TEST_F(DetectAndAvoidTest, IgnoredTrafficNotificationIsThrottled)
 	const uint32_t traffic_ids[DAA_MAX_TRAFFIC] {14545057, 7249787, 6593425, 3318901, 5207278};
 
 	for (uint8_t i = 0; i < DAA_MAX_TRAFFIC; ++i) {
-		navigator->get_detect_and_avoid()->fake_traffic(traffic_ids[i], "DDF0A1", buffer_distance, static_cast<float>(i),
-				0.0f, buffer_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-		px4_usleep(10000);
-		navigator->check_traffic();
+		publish_traffic_and_check([&]() {
+			navigator->get_detect_and_avoid()->fake_traffic(traffic_ids[i], "DDF0A1", buffer_distance,
+					static_cast<float>(i),
+					0.0f, buffer_alt_diff, hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+		});
 	}
 
 	drain_mavlink_logs();
 
 	// WHEN: The same ignored traffic is injected twice back to back.
-	navigator->get_detect_and_avoid()->fake_traffic(0x123456, "123456", ignored_distance, 0.0f, 0.0f, ignored_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(0x123456, "123456", ignored_distance, 0.0f, 0.0f, ignored_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	const std::vector<std::string> first_logs = drain_mavlink_logs();
 	EXPECT_TRUE(any_log_contains(first_logs, "ignored"));
 
-	navigator->get_detect_and_avoid()->fake_traffic(0x123456, "123456", ignored_distance, 0.0f, 0.0f, ignored_alt_diff,
-			hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	px4_usleep(10000);
-	navigator->check_traffic();
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(0x123456, "123456", ignored_distance, 0.0f, 0.0f, ignored_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
 
 	const std::vector<std::string> second_logs = drain_mavlink_logs();
 
@@ -1968,6 +2084,16 @@ TEST_F(DetectAndAvoidTest, ReversibleCallsign)
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->callsign_to_uint64(callsign_non_null) == 0);
 }
 
+// WHY: Callsigns are stored as bytes, so high-bit characters must only affect their own byte slot and never sign-extend across the uint64_t key.
+// WHAT: Encode a callsign containing bytes with the MSB set and verify the packed value preserves only those byte values.
+TEST_F(DetectAndAvoidTest, CallsignPackingDoesNotSignExtend)
+{
+	const char callsign[CALLSIGN_LENGTH] {static_cast<char>(0x80), static_cast<char>(0xFF), '\0'};
+	const uint64_t callsign_uint = navigator->get_detect_and_avoid()->callsign_to_uint64(callsign);
+
+	EXPECT_EQ(callsign_uint, static_cast<uint64_t>(0xFF80u));
+}
+
 // WHY: ICAO identifiers are 24-bit values, so operator-facing formatting must stay fixed-width and avoid platform-specific truncation.
 // WHAT: Format representative ICAO values and verify the output is uppercase, zero-padded, and derived from the low 24 bits.
 TEST_F(DetectAndAvoidTest, FormatsIcaoAsFixedWidthHex)
@@ -2050,34 +2176,22 @@ TEST_F(DetectAndAvoidTest, ReversibleUasId)
 
 // WHY: Automatic DAA actions must only escalate when they are stronger than the current navigator state permits.
 // WHAT: Evaluate each requested action across representative navigation states and verify the expected escalation decisions.
-TEST_F(DetectAndAvoidTest, ActionPriorities)
+TEST_P(DetectAndAvoidActionPriorityTest, ActionPriorities)
 {
-	// GIVEN: DetectAndAvoid is active with the default action-priority rules.
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
 
-	// WHEN: Each DAA action is evaluated against representative navigator states.
-	const DAA_ACTION act_disabled = DAA_ACTION::DISABLED;
-	const DAA_ACTION act_warn = DAA_ACTION::WARN_ONLY;
-	const DAA_ACTION act_hold = DAA_ACTION::POSITION_HOLD_MODE;
-	const DAA_ACTION act_return_mode = DAA_ACTION::RETURN_MODE;
-	const DAA_ACTION act_land = DAA_ACTION::LAND_MODE;
-	const DAA_ACTION act_terminate = DAA_ACTION::TERMINATE;
-
-	expected_outcome_s expected_all_false{false, false, false, false};
-	check_eval_conflict_escalation_action(navigator.get(), expected_all_false, act_disabled);
-	check_eval_conflict_escalation_action(navigator.get(), expected_all_false, act_warn);
-
-	expected_outcome_s expected_hold{true, false, false, false};
-	check_eval_conflict_escalation_action(navigator.get(), expected_hold, act_hold);
-
-	expected_outcome_s expected_return{true, true, false, false};
-	check_eval_conflict_escalation_action(navigator.get(), expected_return, act_return_mode);
-
-	expected_outcome_s expected_land{true, true, true, false};
-	check_eval_conflict_escalation_action(navigator.get(), expected_land, act_land);
-
-	expected_outcome_s expected_termination{true, true, true, true};
-	check_eval_conflict_escalation_action(navigator.get(), expected_termination, act_terminate);
-
-	// THEN: Escalation is allowed only when the requested action is stronger than the current mode.
+	const action_priority_test_case_s &test_case = GetParam();
+	check_eval_conflict_escalation_action(navigator.get(), test_case.expected_outcome, test_case.action);
 }
+
+INSTANTIATE_TEST_SUITE_P(
+	AllActions,
+	DetectAndAvoidActionPriorityTest,
+	::testing::Values(
+		action_priority_test_case_s{"Disabled", DAA_ACTION::DISABLED, {false, false, false, false}},
+		action_priority_test_case_s{"WarnOnly", DAA_ACTION::WARN_ONLY, {false, false, false, false}},
+		action_priority_test_case_s{"Hold", DAA_ACTION::POSITION_HOLD_MODE, {true, false, false, false}},
+		action_priority_test_case_s{"ReturnMode", DAA_ACTION::RETURN_MODE, {true, true, false, false}},
+		action_priority_test_case_s{"LandMode", DAA_ACTION::LAND_MODE, {true, true, true, false}},
+		action_priority_test_case_s{"Terminate", DAA_ACTION::TERMINATE, {true, true, true, true}}),
+	action_priority_test_case_name);

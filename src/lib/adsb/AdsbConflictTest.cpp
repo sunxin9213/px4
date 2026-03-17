@@ -4,7 +4,7 @@
 
 #include <parameters/param.h>
 
-#include <cmath>
+#include <lib/mathlib/mathlib.h>
 #include <limits>
 
 struct RelativeTrafficScenario {

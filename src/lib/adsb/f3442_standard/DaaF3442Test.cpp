@@ -36,7 +36,7 @@
 #include <parameters/param.h>
 
 #include <array>
-#include <cmath>
+#include <lib/mathlib/mathlib.h>
 #include <limits>
 
 #include "DaaF3442.h"

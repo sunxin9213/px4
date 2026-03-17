@@ -41,7 +41,7 @@
 #include "DaaF3442.h"
 
 #include <float.h>
-#include <math.h>
+#include <lib/mathlib/mathlib.h>
 
 DaaF3442::DaaF3442() :
 	ModuleParams(nullptr)

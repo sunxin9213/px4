@@ -40,10 +40,9 @@
 
 #include "detect_and_avoid.h"
 
-#include <string.h>
-#include <stdlib.h>
-#include <stdbool.h>
-#include <math.h>
+#include <lib/mathlib/mathlib.h>
+#include <cstdlib>
+#include <cstring>
 #include <fcntl.h>
 
 #include <systemlib/err.h>

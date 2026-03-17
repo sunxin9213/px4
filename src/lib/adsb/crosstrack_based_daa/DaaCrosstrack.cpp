@@ -41,6 +41,8 @@
 
 #include "DaaCrosstrack.h"
 
+#include <float.h>
+
 DaaCrosstrack::DaaCrosstrack() :
 	ModuleParams(nullptr)
 {

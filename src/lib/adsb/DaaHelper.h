@@ -39,12 +39,12 @@
 
 #pragma once
 
-#include <stdbool.h>
-#include <stdint.h>
+#include <lib/mathlib/mathlib.h>
+#include <cstdint>
 #include <sys/types.h>
-#include <math.h>
 #include <matrix/math.hpp>
 #include <px4_platform_common/defines.h>
+#include <px4_platform_common/log.h>
 
 struct aircraft_state_s {
 	matrix::Vector2d lat_lon;
