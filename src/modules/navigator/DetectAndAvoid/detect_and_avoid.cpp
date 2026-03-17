@@ -128,11 +128,13 @@ void DetectAndAvoid::on_inactivation()
 {
 	PX4_INFO(" DAA on inactivation");
 	reset();
+	publish_most_urgent_conflict();
 }
 
 void DetectAndAvoid::failed_activation()
 {
 	_is_activated = false;
+	publish_most_urgent_conflict();
 
 	PX4_ERR("DAA: No traffic check. Failed activation");
 
@@ -192,7 +194,7 @@ void DetectAndAvoid::on_activation()
 
 bool DetectAndAvoid::has_elapsed(hrt_abstime &last_time, const hrt_abstime interval)
 {
-	if (hrt_elapsed_time(&last_time) > interval) {
+	if ((last_time == 0) || (hrt_elapsed_time(&last_time) > interval)) {
 		last_time = hrt_absolute_time();
 		return true;
 	}
@@ -373,18 +375,6 @@ void DetectAndAvoid::evaluate_and_publish_action()
 		PX4_DEBUG("DAA: De-escalation, prev act %d, nav state %d, ", static_cast<int>(_previous_action),
 			  _navigator->get_vstatus()->nav_state);
 	}
-}
-
-void DetectAndAvoid::publish_and_notify_continue_mission()
-{
-	vehicle_command_s vcmd = {};
-	vcmd.command = vehicle_command_s::VEHICLE_CMD_DO_SET_MODE;
-	vcmd.param1 = 1;
-	vcmd.param2 = PX4_CUSTOM_MAIN_MODE_AUTO;
-	vcmd.param3 = PX4_CUSTOM_SUB_MODE_AUTO_MISSION;
-	_navigator->publish_vehicle_command(vcmd);
-
-	notify_continue_mission();
 }
 
 void DetectAndAvoid::notify_daa_status_if_needed()

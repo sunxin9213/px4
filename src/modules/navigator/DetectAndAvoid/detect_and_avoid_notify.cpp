@@ -207,7 +207,7 @@ void DetectAndAvoid::notify_traffic_removed(const conflict_info_s &conflict_info
 	* - ID: {1}
 	* - Cause: {2}
 	* - Conflict level: {3}
-	* - Last update timestamp: {4} us
+	* - Last update timestamp: {4} s
 	*/
 	events::send<uint64_t, uint8_t, uint8_t, float>(events::ID("navigator_traffic_remove"), events::Log::Warning,
 			"DAA: removed",
@@ -439,15 +439,6 @@ void DetectAndAvoid::notify_new_conflict(const conflict_info_s &conflict_info)
 				"New traffic",
 				conflict_info.unique_id.id, conflict_info.conflict_level, aircraft_dist);
 	}
-}
-
-
-void DetectAndAvoid::notify_continue_mission()
-{
-	mavlink_log_warning(&_mavlink_log_pub, "DAA Red and prev act hold, continue mission\t");
-
-	events::send(events::ID("navigator_traffic_act_continue_mission"), events::Log::Warning,
-		     "DAA Red and prev act hold, continue mission");
 }
 
 void DetectAndAvoid::notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause)

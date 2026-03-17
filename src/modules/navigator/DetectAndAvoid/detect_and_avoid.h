@@ -210,7 +210,6 @@ private:
 	/* Handle actions */
 	void evaluate_and_publish_action();
 	void publish_and_notify_action(const DAA_ACTION requested_action);
-	void publish_and_notify_continue_mission();
 
 
 	void publish_action_command(const DAA_ACTION requested_action);
@@ -241,7 +240,6 @@ private:
 	bool must_notify(const uint8_t current_conflict_level, const hrt_abstime time_last_notified,
 			 const hrt_abstime interval, const uint8_t previous_conflict_level = 0) const;
 	void notify_new_action(const conflict_info_s &conflict_info, const DAA_ACTION action);
-	void notify_continue_mission();
 	void notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause);
 	void notify_daa_status(const conflict_info_s &conflict_info, const uint8_t previous_conflict_level);
 	void maybe_notify_ignored_traffic(const conflict_info_s &conflict, const IGNORE_TRAFFIC_CAUSE cause);

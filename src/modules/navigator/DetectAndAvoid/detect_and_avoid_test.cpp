@@ -441,6 +441,16 @@ public:
 		ASSERT_TRUE(daa_status.has_action == action_required);
 	}
 
+	void expect_empty_most_urgent_status(const detect_and_avoid_most_urgent_s &status)
+	{
+		EXPECT_EQ(status.conflict_level, DAA_CONFLICT_LVL_NONE);
+		EXPECT_FALSE(status.has_action);
+		EXPECT_EQ(status.unique_id, 0ULL);
+		EXPECT_EQ(status.unique_id_encoding, detect_and_avoid_most_urgent_s::UNIQUE_ID_ENCODING_ICAO);
+		EXPECT_FLOAT_EQ(status.aircraft_dist, 9999.f);
+		EXPECT_GT(status.timestamp, 0u);
+	}
+
 	std::vector<std::string> drain_mavlink_logs()
 	{
 		std::vector<std::string> logs;
@@ -562,6 +572,103 @@ TEST_F(DetectAndAvoidTest, OnActivation)
 	EXPECT_FALSE(navigator->get_detect_and_avoid()->is_activated());
 
 	param_reset_all();
+}
+
+// WHY: Explicit deactivation should clear the published most-urgent state so downstream consumers never keep stale traffic after DAA stops.
+// WHAT: Publish a critical conflict, call on_inactivation(), and verify a cleared detect_and_avoid_most_urgent sample is republished.
+TEST_F(DetectAndAvoidTest, OnInactivationRepublishesClearedMostUrgentState)
+{
+	// GIVEN: Ownship is initialized and DetectAndAvoid has already published a critical most-urgent conflict.
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	navigator->update_topics();
+	drain_detect_and_avoid_most_urgent_topic();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+
+	const float critical_distance = breach_dist.nmac_hor - 1.f;
+	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+
+	// WHEN: A critical traffic report is processed.
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	// THEN: A DAA_CONFLICT_LVL_CRITICAL conflict is published.
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+	drain_detect_and_avoid_most_urgent_topic();
+
+	// WHEN: The module is explicitly inactivated.
+	navigator->get_detect_and_avoid()->on_inactivation();
+
+	wait_until([&]() {
+		return _detect_and_avoid_most_urgent_sub.updated();
+	});
+
+	// THEN: A no-conflict most-urgent sample is republished.
+	EXPECT_FALSE(navigator->get_detect_and_avoid()->is_activated());
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	expect_empty_most_urgent_status(_detect_and_avoid_most_urgent_sub.get());
+}
+
+// WHY: Failed activation should clear the published most-urgent state so downstream consumers never keep stale traffic after DAA stops.
+// WHAT: Start from a published critical conflict, force activation failure with an invalid standard, and verify the replacement most-urgent sample is cleared.
+TEST_F(DetectAndAvoidTest, FailedActivationPublishesBenignNoConflictOutput)
+{
+	// GIVEN: Ownship is initialized and DetectAndAvoid has already published a critical most-urgent conflict.
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	navigator->update_topics();
+	drain_detect_and_avoid_most_urgent_topic();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+
+	const float critical_distance = breach_dist.nmac_hor - 1.f;
+	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+
+	// WHEN: A critical traffic report is processed.
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	// THEN: A DAA_CONFLICT_LVL_CRITICAL conflict is published.
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+	drain_detect_and_avoid_most_urgent_topic();
+
+	const uint8_t invalid_standard = 5;
+	param_set(param_handle(px4::params::DAA_STANDARD), &invalid_standard);
+
+	// WHEN: Activation is retried with an invalid DAA standard.
+	navigator->get_detect_and_avoid()->on_activation();
+
+	wait_until([&]() {
+		return _detect_and_avoid_most_urgent_sub.updated();
+	});
+
+	// THEN: Activation fails and republishes a no-conflict most-urgent sample.
+	EXPECT_FALSE(navigator->get_detect_and_avoid()->is_activated());
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	expect_empty_most_urgent_status(_detect_and_avoid_most_urgent_sub.get());
 }
 
 // WHY: ICAO identifiers are vehicle-specific, so the default configuration must not suppress unrelated traffic.
@@ -1094,6 +1201,50 @@ TEST_F(DetectAndAvoidTest, NegativeNotificationIntervalIsClampedToZero)
 
 	wait_for_topic_update(_mavlink_log_sub);
 	const std::vector<std::string> logs = drain_mavlink_logs();
+	EXPECT_TRUE(any_log_contains(logs, "don't takeoff"));
+}
+
+// WHY: The first landed warning should not depend on system uptime; otherwise large positive notification intervals can suppress the initial safety message.
+// WHAT: Configure a long notification interval, trigger a landed critical conflict that requires action, and verify the first warning is emitted immediately.
+TEST_F(DetectAndAvoidTest, FirstLandedWarningIsImmediateWithPositiveInterval)
+{
+	// GIVEN: A long positive notification interval is configured before activation and ownship is landed and armed.
+	const int long_notification_interval = 24 * 60 * 60;
+	const int critical_action = static_cast<int>(DAA_ACTION::LAND_MODE);
+	param_set(param_handle(px4::params::DAA_NOTIF_STATE), &long_notification_interval);
+	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action);
+	recreate_navigator();
+
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	publish_global_pos(lat_uav, lon_uav, alt_uav);
+	publish_land_status(true);
+	publish_vehicle_status(vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION, vehicle_status_s::ARMING_STATE_ARMED);
+	publish_local_pos_vel(uav_vel);
+	navigator->update_topics();
+	drain_mavlink_logs();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+	const float critical_distance = breach_dist.nmac_hor - 1.f;
+	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+
+	// WHEN: A landed critical conflict that requires action is processed.
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	wait_for_topic_update(_mavlink_log_sub);
+	const std::vector<std::string> logs = drain_mavlink_logs();
+
+	// THEN: The first on-ground warning is emitted immediately instead of waiting for the interval to elapse.
 	EXPECT_TRUE(any_log_contains(logs, "don't takeoff"));
 }
 
