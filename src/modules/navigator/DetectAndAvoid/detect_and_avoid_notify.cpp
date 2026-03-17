@@ -1,6 +1,6 @@
 /****************************************************************************
  *
- *   Copyright (c) 2024 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -33,7 +33,7 @@
 /**
  * @file detect_and_avoid_notify.cpp
  *
- * Notify traffic status to cloud
+ * Notify traffic status
  *
  * @author Jonas Perolini <jonspero@me.com>
  */
@@ -47,11 +47,9 @@
 
 #include <systemlib/err.h>
 #include <systemlib/mavlink_log.h>
-
 #include <uORB/uORB.h>
 
 using namespace time_literals;
-
 
 #if defined(DEBUG_BUILD)
 void DetectAndAvoid::debug_print_buffer_status()
@@ -156,7 +154,6 @@ bool DetectAndAvoid::must_notify(const uint8_t current_conflict_level, const hrt
 
 	return force_notification || (current_lvl_requires_warning && time_to_notify);
 }
-
 
 bool DetectAndAvoid::conflict_lvl_requires_warning(const uint8_t conflict_level) const
 {
@@ -326,7 +323,6 @@ void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_inf
 	}
 }
 
-
 void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, const uint8_t previous_conflict_level)
 {
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(conflict_info.aircraft_dist));
@@ -409,7 +405,6 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 		}
 	}
 }
-
 
 void DetectAndAvoid::notify_new_conflict(const conflict_info_s &conflict_info)
 {
@@ -518,7 +513,7 @@ void DetectAndAvoid::notify_new_action(const conflict_info_s &conflict_info, con
 		}
 
 	case DAA_ACTION::RETURN_MODE: {
-			mavlink_log_warning(&_mavlink_log_pub, "DAA %s: SRP! lvl %d. %d m.\t",
+			mavlink_log_warning(&_mavlink_log_pub, "DAA %s: Return! lvl %d. %d m.\t",
 					    unique_id_str,
 					    conflict_level,
 					    aircraft_dist);

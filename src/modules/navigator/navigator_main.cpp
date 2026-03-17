@@ -1262,20 +1262,6 @@ void Navigator::load_fence_from_file(const char *filename)
 }
 
 #if CONFIG_NAVIGATOR_ADSB
-void Navigator::update_topics()
-{
-	if (_global_pos_sub.updated()) {
-		_global_pos_sub.copy(&_global_pos);
-	}
-
-	if (_land_detected_sub.updated()) {
-		_land_detected_sub.copy(&_land_detected);
-	}
-
-	orb_copy(ORB_ID(vehicle_local_position), _local_pos_sub, &_local_pos);
-	orb_copy(ORB_ID(vehicle_status), _vehicle_status_sub, &_vstatus);
-}
-
 void Navigator::run_fake_traffic(uint8_t mode)
 {
 	_detect_and_avoid.run_fake_traffic(mode, get_global_position()->lat, get_global_position()->lon,

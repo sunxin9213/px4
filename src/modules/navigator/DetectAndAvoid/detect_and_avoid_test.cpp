@@ -1,6 +1,6 @@
 /****************************************************************************
  *
- *   Copyright (C) 2024 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -131,6 +131,10 @@ public:
 	uORB::SubscriptionData<vehicle_command_s> _vehicle_command_sub{ORB_ID(vehicle_command)};
 	uORB::SubscriptionData<transponder_report_s> _traffic_sub{ORB_ID(transponder_report)};
 	uORB::Subscription _mavlink_log_sub{ORB_ID(mavlink_log)};
+	uORB::Subscription _global_pos_sub{ORB_ID(vehicle_global_position)};
+	uORB::Subscription _vehicle_status_state_sub{ORB_ID(vehicle_status)};
+	uORB::Subscription _vehicle_local_position_sub{ORB_ID(vehicle_local_position)};
+	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
 
 	uORB::Publication<transponder_report_s> _traffic_pub{ORB_ID(transponder_report)};
 	uORB::Publication<vehicle_global_position_s>		_global_pos_pub{ORB_ID(vehicle_global_position)};
@@ -396,28 +400,28 @@ public:
 
 		for (const uint8_t nav_state : states_enable_hold) {
 			publish_vehicle_status(nav_state, arming_state);
-			navigator_instance->update_topics();
+			sync_navigator_topics(navigator_instance);
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.hold_allowed);
 		}
 
 		for (const uint8_t nav_state : states_enable_rtl) {
 			publish_vehicle_status(nav_state, arming_state);
-			navigator_instance->update_topics();
+			sync_navigator_topics(navigator_instance);
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.rtl_allowed);
 		}
 
 		for (const uint8_t nav_state : states_enable_land) {
 			publish_vehicle_status(nav_state, arming_state);
-			navigator_instance->update_topics();
+			sync_navigator_topics(navigator_instance);
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.land_allowed);
 		}
 
 		for (const uint8_t nav_state : states_enable_termination) {
 			publish_vehicle_status(nav_state, arming_state);
-			navigator_instance->update_topics();
+			sync_navigator_topics(navigator_instance);
 			ASSERT_TRUE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action) ==
 				    expected_outcome.terminate_allowed);
 		}
@@ -425,7 +429,7 @@ public:
 
 		for (const uint8_t nav_state : states_never_enable) {
 			publish_vehicle_status(nav_state, arming_state);
-			navigator_instance->update_topics();
+			sync_navigator_topics(navigator_instance);
 			ASSERT_FALSE(navigator_instance->get_detect_and_avoid()->eval_conflict_escalation_action(action));
 		}
 	};
@@ -501,6 +505,39 @@ public:
 	{
 		navigator.reset();
 		navigator = std::make_unique<Navigator>();
+	}
+
+	void sync_navigator_topics(Navigator *navigator_instance = nullptr)
+	{
+		Navigator *target = navigator_instance ? navigator_instance : navigator.get();
+
+		if (_global_pos_sub.updated()) {
+			vehicle_global_position_s global_position{};
+
+			if (_global_pos_sub.copy(&global_position)) {
+				*target->get_global_position() = global_position;
+			}
+		}
+
+		if (_vehicle_land_detected_sub.updated()) {
+			vehicle_land_detected_s land_detected{};
+
+			if (_vehicle_land_detected_sub.copy(&land_detected)) {
+				*target->get_land_detected() = land_detected;
+			}
+		}
+
+		vehicle_local_position_s local_position{};
+
+		if (_vehicle_local_position_sub.copy(&local_position)) {
+			*target->get_local_position() = local_position;
+		}
+
+		vehicle_status_s vehicle_status{};
+
+		if (_vehicle_status_state_sub.copy(&vehicle_status)) {
+			*target->get_vstatus() = vehicle_status;
+		}
 	}
 };
 
@@ -587,7 +624,7 @@ TEST_F(DetectAndAvoidTest, OnInactivationRepublishesClearedMostUrgentState)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_detect_and_avoid_most_urgent_topic();
 
 	breach_distances_s breach_dist;
@@ -634,7 +671,7 @@ TEST_F(DetectAndAvoidTest, FailedActivationPublishesBenignNoConflictOutput)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_detect_and_avoid_most_urgent_topic();
 
 	breach_distances_s breach_dist;
@@ -704,7 +741,7 @@ TEST_F(DetectAndAvoidTest, DefaultVelocity)
 
 	// GIVEN: The vehicle is armed, airborne, and in mission mode.
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	// THEN: Navigator state reflects the published ownship data.
 	EXPECT_EQ(navigator->get_local_position()->vx, uav_vel(0));
@@ -735,7 +772,7 @@ TEST_F(DetectAndAvoidTest, DefaultVelocity)
 	param_set(param_handle(px4::params::DAA_EN_DFLT_VEL), &daa_disable_dflt_vel);
 	recreate_navigator();
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", 10, 0.0f, 0.0f, alt_diff_out_of_conflict,
 			traffic_hor_vel,
@@ -761,7 +798,7 @@ TEST_F(DetectAndAvoidTest, BasicBehavior)
 
 	// GIVEN: The vehicle is armed, airborne, and in mission mode.
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	// THEN: Navigator state reflects the published ownship data.
 	EXPECT_EQ(navigator->get_local_position()->vx, uav_vel(0));
@@ -795,7 +832,7 @@ TEST_F(DetectAndAvoidTest, BasicBehavior)
 	param_set(param_handle(px4::params::ADSB_ICAO_ID_2), &own_icao_2);
 	recreate_navigator();
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -943,7 +980,7 @@ TEST_F(DetectAndAvoidTest, DisabledHigherPriorityConflictFallsBackToEnabledZone)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -980,7 +1017,7 @@ TEST_F(DetectAndAvoidTest, ResetClearsTrafficBuffer)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -1004,7 +1041,7 @@ TEST_F(DetectAndAvoidTest, ResetClearsTrafficBuffer)
 	navigator->get_detect_and_avoid()->on_inactivation();
 	navigator->get_detect_and_avoid()->on_activation();
 	ASSERT_TRUE(navigator->get_detect_and_avoid()->is_activated());
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	const uint32_t low_traffic_icao = 7249787;
 	const float low_conflict_distance = breach_dist.aug_nmac_hor + 1.f;
@@ -1036,7 +1073,7 @@ TEST_F(DetectAndAvoidTest, ProcessesAllQueuedTrafficReports)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -1075,7 +1112,7 @@ TEST_F(DetectAndAvoidTest, AcceptsTrafficOnZeroLatitude)
 	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	const uint32_t traffic_icao = 14545057;
 	const uint16_t flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
@@ -1107,7 +1144,7 @@ TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -1148,7 +1185,7 @@ TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 	param_set(param_handle(px4::params::DAA_EN), &daa_reenable);
 	publish_parameter_update();
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	navigator->check_traffic();
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->is_activated());
 
@@ -1185,7 +1222,7 @@ TEST_F(DetectAndAvoidTest, NegativeNotificationIntervalIsClampedToZero)
 	publish_land_status(true);
 	publish_vehicle_status(vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION, vehicle_status_s::ARMING_STATE_ARMED);
 	publish_local_pos_vel(uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_mavlink_logs();
 
 	breach_distances_s breach_dist;
@@ -1226,7 +1263,7 @@ TEST_F(DetectAndAvoidTest, FirstLandedWarningIsImmediateWithPositiveInterval)
 	publish_land_status(true);
 	publish_vehicle_status(vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION, vehicle_status_s::ARMING_STATE_ARMED);
 	publish_local_pos_vel(uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_mavlink_logs();
 
 	breach_distances_s breach_dist;
@@ -1264,7 +1301,7 @@ TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_detect_and_avoid_most_urgent_topic();
 
 	breach_distances_s breach_dist;
@@ -1300,7 +1337,7 @@ TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
 
 	recreate_navigator();
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_detect_and_avoid_most_urgent_topic();
 
 	while (_vehicle_command_sub.update()) {}
@@ -1327,7 +1364,7 @@ TEST_F(DetectAndAvoidTest, RejectsNonFiniteTrafficAltitude)
 	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_detect_and_avoid_topic();
 
 	const uint16_t flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
@@ -1362,7 +1399,7 @@ TEST_F(DetectAndAvoidTest, CrosstrackRejectsNonFiniteTrafficHeading)
 	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	const uint16_t flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
 			       transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE |
@@ -1400,7 +1437,7 @@ TEST_F(DetectAndAvoidTest, ClearsConflictStateWhenOwnshipDataGoesStale)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -1424,7 +1461,7 @@ TEST_F(DetectAndAvoidTest, ClearsConflictStateWhenOwnshipDataGoesStale)
 	publish_global_pos(lat_uav, lon_uav, alt_uav, stale_timestamp);
 	publish_local_pos_vel(uav_vel, stale_timestamp);
 	wait_until([&]() {
-		navigator->update_topics();
+		sync_navigator_topics();
 		return navigator->get_global_position()->timestamp == stale_timestamp &&
 		       navigator->get_local_position()->timestamp == stale_timestamp;
 	});
@@ -1457,7 +1494,7 @@ TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 	drain_detect_and_avoid_topic();
 	drain_detect_and_avoid_most_urgent_topic();
 
@@ -1541,7 +1578,7 @@ TEST_F(DetectAndAvoidTest, MostUrgentDeescalationDoesNotSendSecondaryNotificatio
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -1596,7 +1633,7 @@ TEST_F(DetectAndAvoidTest, SecondaryConflictResolutionSendsSecondaryNotification
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -1652,7 +1689,7 @@ TEST_F(DetectAndAvoidTest, IgnoredTrafficNotificationIsThrottled)
 	const float ver_velocity = 0.f;
 
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
@@ -1725,7 +1762,7 @@ TEST_F(DetectAndAvoidTest, BufferFull)
 
 	// GIVEN: The vehicle is armed, airborne, and in mission mode.
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	navigator->update_topics();
+	sync_navigator_topics();
 
 	// THEN: Navigator state reflects the published ownship data.
 	EXPECT_EQ(navigator->get_local_position()->vx, uav_vel(0));

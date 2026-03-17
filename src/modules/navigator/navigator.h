@@ -152,7 +152,6 @@ public:
 	 * Check nearby traffic for potential collisions
 	 */
 	void check_traffic();
-	void update_topics();
 	void run_fake_traffic(uint8_t mode = 0);
 #endif // CONFIG_NAVIGATOR_ADSB
 

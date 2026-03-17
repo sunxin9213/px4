@@ -1,6 +1,6 @@
 /****************************************************************************
  *
- *   Copyright (c) 2024 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -75,7 +75,7 @@ bool DaaF3442::try_setting_params()
 		all_params_set = false;
 	}
 
-	if (all_params_set && !bounds_are_hierarchical(nmac_bounds, wc_bounds)) {
+	if (all_params_set && (wc_bounds - nmac_bounds).min() < 0.f) {
 		PX4_ERR("F34 lib: param update failed, WC bounds must be >= NMAC bounds");
 		all_params_set = false;
 	}
@@ -99,10 +99,6 @@ bool DaaF3442::try_setting_params()
 	_aug_nmac_latency_s = nmac_latency;
 	_aug_wc_latency_s = wc_latency;
 
-	PX4_DEBUG("F34 lib: _nmac_bounds set to (%.1f, %.1f)", (double)_nmac_bounds(0), (double)_nmac_bounds(1));
-	PX4_DEBUG("F34 lib: _wc_bounds set to (%.1f, %.1f)", (double)_wc_bounds(0), (double)_wc_bounds(1));
-	PX4_DEBUG("F34 lib: _aug_nmac_latency_s set to %.1f", (double)_aug_nmac_latency_s);
-	PX4_DEBUG("F34 lib: _aug_wc_latency_s set to %.1f", (double)_aug_wc_latency_s);
 	return true;
 }
 
@@ -110,12 +106,12 @@ bool DaaF3442::try_setting_params()
 bool DaaF3442::is_in_bounds(const matrix::Vector2f &distance, const matrix::Vector2f &bounds)
 {
 	if (!(bounds.isAllFinite() && bounds.min() >= 0.f)) {
-		PX4_ERR("F34 lib: negative bounds");
+		PX4_ERR("F34 lib: nan or negative bounds");
 		return false;
 	}
 
 	if (!(distance.isAllFinite() && distance.min() >= 0.f)) {
-		PX4_ERR("F34 lib: negative distance");
+		PX4_ERR("F34 lib: nan or negative distance");
 		return false;
 	}
 
@@ -127,7 +123,7 @@ void DaaF3442::calculate_aircraft_conflict_volume(const matrix::Vector2f &base_b
 		const matrix::Vector2f &vel,
 		const float latency, matrix::Vector2f &augmented_bounds)
 {
-	// Bounds are intentionally symmetric (abs value) to account for sudden manoeuvres
+	// Bounds are intentionally symmetric (abs value) to account for sudden changes in course
 	const matrix::Vector2f abs_vel(fabsf(vel(0)), fabsf(vel(1)));
 	const float abs_latency = fabsf(latency);
 	augmented_bounds = base_bounds + abs_vel * abs_latency;
@@ -145,15 +141,9 @@ void DaaF3442::calculate_augmented_boundaries(const matrix::Vector2f &base_bound
 	augmented_bounds = uav_conflict_volume + traffic_conflict_volume;
 }
 
-bool DaaF3442::bounds_are_hierarchical(const matrix::Vector2f &smaller_bounds, const matrix::Vector2f &larger_bounds)
-{
-	return (larger_bounds - smaller_bounds).min() >= 0.f;
-}
-
 uint8_t DaaF3442::calculate_conflict_level(const matrix::Vector2f &distance,
 		const matrix::Vector2f &uav_vel_hor_vert, const matrix::Vector2f &traffic_vel)
 {
-
 	// Hierarchy is imposed using early returns: CRITICAL <= HIGH <= MEDIUM <= LOW
 
 	// Multiply by two because both aircraft have their respective NMAC bounds

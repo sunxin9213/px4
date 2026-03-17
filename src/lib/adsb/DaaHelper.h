@@ -60,20 +60,10 @@ struct daa_stats_s {
 };
 
 inline bool is_latency_valid(const float latency) {return (latency >= 0 && PX4_ISFINITE(latency));};
-inline float calculate_horizontal_speed(const matrix::Vector3f &velocity_ned)
-{
-	return velocity_ned.xy().norm();
-}
-
-inline float calculate_vertical_speed_magnitude(const matrix::Vector3f &velocity_ned)
-{
-	return fabsf(velocity_ned(2));
-}
 
 inline matrix::Vector2f calculate_horizontal_vertical_speed_magnitudes(const aircraft_state_s &aircraft_state)
 {
-	return matrix::Vector2f(calculate_horizontal_speed(aircraft_state.velocity_ned),
-				calculate_vertical_speed_magnitude(aircraft_state.velocity_ned));
+	return matrix::Vector2f(aircraft_state.velocity_ned.xy().norm(), fabsf(aircraft_state.velocity_ned(2)));
 }
 
 inline float calculate_relative_uav_traffic_speed(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state)

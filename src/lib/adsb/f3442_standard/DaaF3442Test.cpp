@@ -30,9 +30,15 @@
  * POSSIBILITY OF SUCH DAMAGE.
  *
  ****************************************************************************/
+/**
+ * @file DaaF3442Test.cpp
+ *
+ * Test file for the F3442 DAA standard
+ *
+ * @author Jonas Perolini <jonspero@me.com>
+ */
 
 #include <gtest/gtest.h>
-
 #include <parameters/param.h>
 
 #include <array>
@@ -41,8 +47,6 @@
 
 #include "DaaF3442.h"
 
-
-// To run: make tests TESTFILTER=DaaF3442
 class DaaF3442Test : public ::testing::Test
 {
 protected:

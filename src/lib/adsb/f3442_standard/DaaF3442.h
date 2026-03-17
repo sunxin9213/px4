@@ -35,7 +35,7 @@
  *
  * Helper class to do detect and avoid based on F3442 standard
  *
- * @author Jonas Perolini (RigiTech) <jonspero@me.com>
+ * @author Jonas Perolini <jonspero@me.com>
  */
 
 #pragma once
@@ -76,12 +76,12 @@ public:
 	bool try_setting_params();
 
 private:
-	static bool bounds_are_hierarchical(const matrix::Vector2f &smaller_bounds, const matrix::Vector2f &larger_bounds);
 	static float predict_head_on_min_distance_time(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state,
 			const float horizontal_dist);
 
 	void updateParams() override;
 
+	// Defaults match the ASTM F3442 standard
 	matrix::Vector2f _nmac_bounds{153, 31};
 	matrix::Vector2f _wc_bounds{610, 77};
 	float _aug_nmac_latency_s{33};

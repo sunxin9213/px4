@@ -30,6 +30,14 @@
  * POSSIBILITY OF SUCH DAMAGE.
  *
  ****************************************************************************/
+/**
+ * @file daaCheck.cpp
+ *
+ * Prevent arming if the uav is actively in conflict with another aircraft and
+ * the conflict requires and automated DAA action. Prevents from taking off and triggering an action right away.
+ *
+ * @author Jonas Perolini <jonspero@me.com>
+ */
 
 #include "daaCheck.hpp"
 

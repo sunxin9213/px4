@@ -1,6 +1,6 @@
-/***************************************************************************
+/****************************************************************************
  *
- *   Copyright (c) 2024 PX4 Development Team. All rights reserved.
+ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -35,7 +35,7 @@
  *
  * Helper class to do detect and avoid traffic
  *
- * @author Jonas Perolini (RigiTech) <jonspero@me.com>
+ * @author Jonas Perolini <jonspero@me.com>
  */
 
 #pragma once
