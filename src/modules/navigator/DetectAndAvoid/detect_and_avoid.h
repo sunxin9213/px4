@@ -67,18 +67,9 @@
 
 #include <containers/Array.hpp>
 
-
-// Uncomment for debugging without building debug mode
-/*
-#define DEBUG_BUILD
-#undef PX4_DEBUG
-#define PX4_DEBUG(FMT, ...) \
-	__px4_log_modulename(_PX4_LOG_LEVEL_INFO, "\033[0;36m" FMT "\033[0m", ##__VA_ARGS__)
-*/
-
 using namespace time_literals;
 
-#define MAX_LOG_MSG_SIZE 256
+#define MAX_LOG_MSG_SIZE 128
 
 static constexpr uint8_t ID_ENCODING_NB_BYTES{8}; // Max 8.
 static constexpr uint8_t UTM_GUID_MSG_LENGTH{11}; // Number of chars used to display uas id: 10 + Null terminated. Max: 17 = 16 + null
