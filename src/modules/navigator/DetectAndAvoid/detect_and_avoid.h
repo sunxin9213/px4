@@ -140,7 +140,7 @@ public:
 	void on_active() override;
 	void on_inactivation() override;
 	void reset();
-	bool is_activated() { return _is_activated;};
+	bool is_activated() const { return _is_activated;};
 
 	void updateParams() override;
 
@@ -157,13 +157,13 @@ public:
 	static uint64_t last_uas_id_bytes_to_uint64(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH]);
 	static void uint64_to_last_uas_id_bytes(const uint64_t uas_id_int, uint8_t uas_id[ID_ENCODING_NB_BYTES]);
 	static void convert_uint64_callsign_to_str(uint64_t value, char callsign[CALLSIGN_LENGTH]);
-	static void convert_icao_uint32_to_hex_str(uint64_t value, char *buffer, size_t bufferSize);
-	bool is_self_detection(const unique_id_s &unique_id);
-	bool get_unique_id(const transponder_report_s &report, unique_id_s &unique_id);
+	static void convert_icao_uint32_to_hex_str(uint64_t value, char *buffer, size_t buffer_size);
+	bool is_self_detection(const unique_id_s &unique_id) const;
+	bool get_unique_id(const transponder_report_s &report, unique_id_s &unique_id) const;
 
 	/* Actions */
-	bool eval_conflict_escalation_action(const DAA_ACTION requested_action); // Public for F_TESTs
-	bool conflict_lvl_requires_action(const uint8_t conflict_level);
+	bool eval_conflict_escalation_action(const DAA_ACTION requested_action) const; // Public for F_TESTs
+	bool conflict_lvl_requires_action(const uint8_t conflict_level) const;
 
 	/* Fake traffic */
 	void run_fake_traffic(const uint8_t mode, double &lat_uav, double &lon_uav,
@@ -176,7 +176,7 @@ public:
 			  double lon_uav = 6.446453,
 			  float alt_uav = 300, uint16_t flags = 63);
 
-	void get_most_urgent_conflict(conflict_info_s &conflict) {conflict = _most_urgent_conflict;};
+	void get_most_urgent_conflict(conflict_info_s &conflict) const {conflict = _most_urgent_conflict;};
 
 
 protected:
@@ -206,11 +206,11 @@ private:
 	bool try_updating_conflict_in_buffer(const int conflict_idx, const conflict_info_s &conflict);
 
 	/* Handle conflict level */
-	int find_conflict_idx_in_buffer(bool (*compFunc)(const conflict_info_s &, const conflict_info_s &));
+	int find_conflict_idx_in_buffer(bool (*comp_func)(const conflict_info_s &, const conflict_info_s &)) const;
 	static bool is_conflict_more_important(const conflict_info_s &new_conflict, const conflict_info_s &base_conflict);
 	static bool is_conflict_less_important(const conflict_info_s &new_conflict, const conflict_info_s &base_conflict);
-	bool find_most_urgent_conflict(conflict_info_s &most_urgent_conflict);
-	bool get_least_urgent_conflict(conflict_info_s &least_urgent_conflict, int &least_urgent_idx);
+	bool find_most_urgent_conflict(conflict_info_s &most_urgent_conflict) const;
+	bool get_least_urgent_conflict(conflict_info_s &least_urgent_conflict, int &least_urgent_idx) const;
 	void update_most_urgent_conflict();
 	void reset_most_urgent_conflict();
 	conflict_info_s _most_urgent_conflict{};
@@ -223,8 +223,8 @@ private:
 
 
 	void publish_action_command(const DAA_ACTION requested_action);
-	DAA_ACTION get_action_from_conflict_level(const uint8_t conflict_level);
-	DAA_ACTION nav_state_to_equivalent_daa_action(const uint8_t nav_state);
+	DAA_ACTION get_action_from_conflict_level(const uint8_t conflict_level) const;
+	DAA_ACTION nav_state_to_equivalent_daa_action(const uint8_t nav_state) const;
 	DAA_ACTION _previous_action = DAA_ACTION::DISABLED;
 
 	/* Process transponder data */
@@ -233,8 +233,8 @@ private:
 	AdsbConflict _adsb_traffic;
 	bool analyse_transponder_report(transponder_report_s &transponder_report, detect_and_avoid_s &daa_output);
 	bool uav_pose_valid_and_updated() const;
-	bool transponder_flags_valid(const uint16_t flags);
-	bool transponder_data_valid(const transponder_report_s &transponder_report);
+	bool transponder_flags_valid(const uint16_t flags) const;
+	bool transponder_data_valid(const transponder_report_s &transponder_report) const;
 	void process_daa_output(const detect_and_avoid_s &daa_output, const unique_id_s &unique_id, const uint64_t timestamp,
 				conflict_info_s &current_conflict);
 
@@ -248,7 +248,7 @@ private:
 	orb_advert_t _mavlink_log_pub{nullptr};
 	void notify_daa_status_if_needed();
 	bool must_notify(const uint8_t current_conflict_level, const hrt_abstime time_last_notified,
-			 const hrt_abstime interval, const uint8_t previous_conflict_level = 0);
+			 const hrt_abstime interval, const uint8_t previous_conflict_level = 0) const;
 	void notify_new_action(const conflict_info_s &conflict_info, const DAA_ACTION action);
 	void notify_continue_mission();
 	void notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause);
@@ -262,18 +262,18 @@ private:
 					   events::Log &log_level);
 
 	/* Helper functions */
-	bool conflict_lvl_requires_warning(const uint8_t conflict_level);
-	inline bool is_valid_buffer_idx(const int idx) {return idx >= 0 && idx < static_cast<int>(_traffic_buffer.size());};
-	inline bool is_buffer_empty() {return static_cast<int>(_traffic_buffer.size()) < 1;};
-	inline bool is_buffer_full() {return static_cast<int>(_traffic_buffer.size()) >= DAA_MAX_TRAFFIC;};
-	inline bool is_icao_valid(const uint32_t icao) {return icao != 0;};
-	inline bool is_callsign_valid(const uint16_t flags) {return flags & transponder_report_s::PX4_ADSB_FLAGS_VALID_CALLSIGN;};
-	bool is_uas_id_valid(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH]);
+	bool conflict_lvl_requires_warning(const uint8_t conflict_level) const;
+	inline bool is_valid_buffer_idx(const int idx) const {return idx >= 0 && idx < static_cast<int>(_traffic_buffer.size());};
+	inline bool is_buffer_empty() const {return _traffic_buffer.empty();};
+	inline bool is_buffer_full() const {return static_cast<int>(_traffic_buffer.size()) >= DAA_MAX_TRAFFIC;};
+	static inline bool is_icao_valid(const uint32_t icao) {return icao != 0;};
+	static inline bool is_callsign_valid(const uint16_t flags) {return flags & transponder_report_s::PX4_ADSB_FLAGS_VALID_CALLSIGN;};
+	bool is_uas_id_valid(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH]) const;
 
-	int find_unique_id_in_buffer(const unique_id_s &target_unique_id);
+	int find_unique_id_in_buffer(const unique_id_s &target_unique_id) const;
 	bool has_elapsed(hrt_abstime &last_time, const hrt_abstime interval);
-	void convert_unique_id_to_string(const unique_id_s &unique_id, char *buffer, size_t bufferSize);
-	void convert_uas_id_uint64_to_str(const uint64_t uas_id_int, char uas_id_char_arr[UTM_GUID_MSG_LENGTH]);
+	void convert_unique_id_to_string(const unique_id_s &unique_id, char *buffer, size_t buffer_size) const;
+	static void convert_uas_id_uint64_to_str(const uint64_t uas_id_int, char uas_id_char_arr[UTM_GUID_MSG_LENGTH]);
 	static bool is_null_terminated(const char *array, size_t max_length);
 	static bool same_unique_id(const unique_id_s &lhs, const unique_id_s &rhs);
 

@@ -82,7 +82,7 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 {
 	// Check input data not NAN
 	if (!(PX4_ISFINITE(transponder_report.lat) && PX4_ISFINITE(transponder_report.lon)
-	      && PX4_ISFINITE(uav_lat_lon(0)) && PX4_ISFINITE(uav_lat_lon(1)))) {
+	      && uav_lat_lon.isAllFinite())) {
 		PX4_DEBUG("DAA lib: Invalid lat, lon, Early return");
 		return false;
 	}
@@ -92,7 +92,7 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 		return false;
 	}
 
-	if (!is_vector3f_finite(uav_vel_ned)) {
+	if (!uav_vel_ned.isAllFinite()) {
 		PX4_DEBUG("DAA lib: Invalid uav vel, Early return");
 		return false;
 	}

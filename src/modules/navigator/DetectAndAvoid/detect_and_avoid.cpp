@@ -296,7 +296,7 @@ void DetectAndAvoid::update_most_urgent_conflict()
 	}
 }
 
-bool DetectAndAvoid::eval_conflict_escalation_action(const DAA_ACTION requested_action)
+bool DetectAndAvoid::eval_conflict_escalation_action(const DAA_ACTION requested_action) const
 {
 	if (requested_action <= DAA_ACTION::WARN_ONLY) {
 		PX4_DEBUG("DAA: Escalation to Warn, no action published");
@@ -515,7 +515,7 @@ bool DetectAndAvoid::update_conflict_buffer()
 	return buffer_updated;
 }
 
-bool DetectAndAvoid::is_self_detection(const unique_id_s &unique_id)
+bool DetectAndAvoid::is_self_detection(const unique_id_s &unique_id) const
 {
 	switch (unique_id.encoding) {
 	case detect_and_avoid_s::UNIQUE_ID_ENCODING_ICAO: {
@@ -577,7 +577,7 @@ bool DetectAndAvoid::is_self_detection(const unique_id_s &unique_id)
 	return false;
 }
 
-bool DetectAndAvoid::get_unique_id(const transponder_report_s &report, unique_id_s &unique_id)
+bool DetectAndAvoid::get_unique_id(const transponder_report_s &report, unique_id_s &unique_id) const
 {
 	if (is_icao_valid(report.icao_address)) {
 		PX4_DEBUG("DAA: Unique ID encoding: ICAO.");
@@ -616,7 +616,7 @@ bool DetectAndAvoid::get_unique_id(const transponder_report_s &report, unique_id
 	return false;
 }
 
-bool DetectAndAvoid::is_uas_id_valid(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH])
+bool DetectAndAvoid::is_uas_id_valid(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH]) const
 {
 	if (uas_id == nullptr) {
 		return false;
@@ -631,7 +631,7 @@ bool DetectAndAvoid::is_uas_id_valid(const uint8_t uas_id[PX4_GUID_BYTE_LENGTH])
 	return false;
 };
 
-void DetectAndAvoid::convert_unique_id_to_string(const unique_id_s &unique_id, char *buffer, size_t buffer_size)
+void DetectAndAvoid::convert_unique_id_to_string(const unique_id_s &unique_id, char *buffer, size_t buffer_size) const
 {
 	if (buffer == nullptr || buffer_size == 0) { return; }
 
@@ -862,7 +862,7 @@ bool DetectAndAvoid::uav_pose_valid_and_updated() const
 }
 
 
-bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transponder_report)
+bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transponder_report) const
 {
 	if (!PX4_ISFINITE(transponder_report.lat) || !PX4_ISFINITE(transponder_report.lon)) {
 		PX4_DEBUG("DAA: transponder data rejected, invalid lat/lon.");
@@ -885,7 +885,9 @@ bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transpon
 		return false;
 	}
 
-	if ((hrt_absolute_time() - transponder_report.timestamp) > (static_cast<hrt_abstime>(_param_daa_traff_tout.get()) * 1_s)) {
+	const hrt_abstime timeout_us = static_cast<hrt_abstime>(_param_daa_traff_tout.get()) * 1_s;
+
+	if ((hrt_absolute_time() - transponder_report.timestamp) > timeout_us) {
 		PX4_DEBUG("DAA: transponder data rejected, too old.");
 		return false;
 	}
@@ -893,7 +895,7 @@ bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transpon
 	return true;
 }
 
-bool DetectAndAvoid::transponder_flags_valid(const uint16_t flags)
+bool DetectAndAvoid::transponder_flags_valid(const uint16_t flags) const
 {
 	const uint8_t daa_standard = _param_daa_standard.get();
 	uint16_t required_flags;
@@ -1028,7 +1030,7 @@ void DetectAndAvoid::maybe_notify_ignored_traffic(const conflict_info_s &conflic
 	}
 }
 
-bool DetectAndAvoid::find_most_urgent_conflict(conflict_info_s &most_urgent_conflict)
+bool DetectAndAvoid::find_most_urgent_conflict(conflict_info_s &most_urgent_conflict) const
 {
 	if (is_buffer_empty()) {
 		return false;
@@ -1047,7 +1049,7 @@ bool DetectAndAvoid::find_most_urgent_conflict(conflict_info_s &most_urgent_conf
 	return true;
 }
 
-bool DetectAndAvoid::get_least_urgent_conflict(conflict_info_s &least_urgent_conflict, int &least_urgent_conflict_idx)
+bool DetectAndAvoid::get_least_urgent_conflict(conflict_info_s &least_urgent_conflict, int &least_urgent_conflict_idx) const
 {
 	if (is_buffer_empty()) {
 		return false;
@@ -1066,7 +1068,7 @@ bool DetectAndAvoid::get_least_urgent_conflict(conflict_info_s &least_urgent_con
 	return true;
 }
 
-DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict_level)
+DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict_level) const
 {
 	if (conflict_level < detect_and_avoid_s::DAA_CONFLICT_LVL_LOW
 	    || conflict_level > detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL) {
@@ -1169,7 +1171,7 @@ void DetectAndAvoid::publish_action_command(const DAA_ACTION requested_action)
 	_navigator->publish_vehicle_command(vcmd);
 }
 
-DAA_ACTION DetectAndAvoid::nav_state_to_equivalent_daa_action(const uint8_t nav_state)
+DAA_ACTION DetectAndAvoid::nav_state_to_equivalent_daa_action(const uint8_t nav_state) const
 {
 	// Init to the highest priority action, so no action will be triggered automatically by DAA if nav state unknown.
 	DAA_ACTION return_action = DAA_ACTION::MAX_ACTION_VALUE;
@@ -1229,6 +1231,7 @@ DAA_ACTION DetectAndAvoid::nav_state_to_equivalent_daa_action(const uint8_t nav_
 bool DetectAndAvoid::stale_conflicts_removed()
 {
 	int nb_conflicts_removed = 0;
+	const hrt_abstime timeout_us = static_cast<hrt_abstime>(_param_daa_traff_tout.get()) * 1_s;
 
 	// Iterate from the end of the array to the beginning as the remove function shifts subsequent elements left
 	for (int idx = (static_cast<int>(_traffic_buffer.size()) - 1); idx >= 0; --idx) {
@@ -1240,8 +1243,7 @@ bool DetectAndAvoid::stale_conflicts_removed()
 		}
 
 		// Remove stale conflict
-		if ((hrt_absolute_time() - _traffic_buffer[idx].latest_update_timestamp) >
-		    (static_cast<hrt_abstime>(_param_daa_traff_tout.get()) * 1_s)) {
+		if ((hrt_absolute_time() - _traffic_buffer[idx].latest_update_timestamp) > timeout_us) {
 
 			// Remove conflict from buffer and notify if necessary. Call should never fail
 			conflict_info_s removed_conflict;
@@ -1331,7 +1333,7 @@ bool DetectAndAvoid::try_adding_conflict_to_buffer(const conflict_info_s &confli
 
 }
 
-int DetectAndAvoid::find_unique_id_in_buffer(const unique_id_s &target_unique_id)
+int DetectAndAvoid::find_unique_id_in_buffer(const unique_id_s &target_unique_id) const
 {
 
 	for (uint8_t i = 0; i < _traffic_buffer.size(); i++) {
@@ -1367,8 +1369,8 @@ bool DetectAndAvoid::same_unique_id(const unique_id_s &lhs, const unique_id_s &r
 	return lhs.encoding == rhs.encoding && lhs.id == rhs.id;
 }
 
-// Assumes items is not nullptr and n is the number of elements in items
-int DetectAndAvoid::find_conflict_idx_in_buffer(bool (*compFunc)(const conflict_info_s &, const conflict_info_s &))
+// Returns the best matching conflict index according to comp_func, or -1 if the buffer is empty.
+int DetectAndAvoid::find_conflict_idx_in_buffer(bool (*comp_func)(const conflict_info_s &, const conflict_info_s &)) const
 {
 	const int buff_size = static_cast<int>(_traffic_buffer.size());
 
@@ -1379,7 +1381,7 @@ int DetectAndAvoid::find_conflict_idx_in_buffer(bool (*compFunc)(const conflict_
 	int bestIndex = 0;
 
 	for (int i = 1; i < buff_size; ++i) {
-		if (compFunc(_traffic_buffer[i], _traffic_buffer[bestIndex])) {
+		if (comp_func(_traffic_buffer[i], _traffic_buffer[bestIndex])) {
 			bestIndex = i;
 		}
 	}

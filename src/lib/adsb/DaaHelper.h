@@ -59,17 +59,10 @@ struct daa_stats_s {
 	float expected_min_dist_time_sec;
 };
 
-/* Helper functions to ensure inputs are valid */
-// TODO: this needs to use Matrix lib improvements e.g. isAllFinite
-// When using isAllFinite, the functions not used anymore can be removed
-inline bool is_vector2f_positive(const matrix::Vector2f &vect) {return (vect(0) >= 0 && vect(1) >= 0);};
-inline bool is_vector2f_finite(const matrix::Vector2f &vect) {return (PX4_ISFINITE(vect(0)) && PX4_ISFINITE(vect(1)));};
-inline bool is_vector3f_finite(const matrix::Vector3f &vect) {return (PX4_ISFINITE(vect(0)) && PX4_ISFINITE(vect(1)) && PX4_ISFINITE(vect(2)));};
-inline bool is_vector2f_positive_and_finite(const matrix::Vector2f &bounds) {return (is_vector2f_positive(bounds) && is_vector2f_finite(bounds));};
 inline bool is_latency_valid(const float latency) {return (latency >= 0 && PX4_ISFINITE(latency));};
 inline float calculate_horizontal_speed(const matrix::Vector3f &velocity_ned)
 {
-	return hypotf(velocity_ned(0), velocity_ned(1));
+	return velocity_ned.xy().norm();
 }
 
 inline float calculate_vertical_speed_magnitude(const matrix::Vector3f &velocity_ned)
@@ -83,15 +76,10 @@ inline matrix::Vector2f calculate_horizontal_vertical_speed_magnitudes(const air
 				calculate_vertical_speed_magnitude(aircraft_state.velocity_ned));
 }
 
-inline float calculate_speed_magnitude(const matrix::Vector3f &velocity_ned)
-{
-	return sqrtf(velocity_ned(0) * velocity_ned(0) + velocity_ned(1) * velocity_ned(1) + velocity_ned(2) * velocity_ned(2));
-}
-
 inline float calculate_relative_uav_traffic_speed(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state)
 {
-	const float xyz_traffic_speed = calculate_speed_magnitude(traffic_state.velocity_ned);
-	const float xyz_uav_speed = calculate_speed_magnitude(uav_state.velocity_ned);
+	const float xyz_traffic_speed = traffic_state.velocity_ned.norm();
+	const float xyz_uav_speed = uav_state.velocity_ned.norm();
 
 	// Assume worst-case scenario, uav and traffic pointing at each other
 	return xyz_traffic_speed + xyz_uav_speed;

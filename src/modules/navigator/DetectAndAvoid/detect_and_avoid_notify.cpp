@@ -143,7 +143,7 @@ void DetectAndAvoid::debug_print_transponder_report(const transponder_report_s &
 #endif
 
 bool DetectAndAvoid::must_notify(const uint8_t current_conflict_level, const hrt_abstime time_last_notified,
-				 const hrt_abstime interval, const uint8_t previous_conflict_level)
+				 const hrt_abstime interval, const uint8_t previous_conflict_level) const
 {
 	const bool current_lvl_requires_warning = conflict_lvl_requires_warning(current_conflict_level);
 	const bool time_to_notify = (time_last_notified == 0) || ((hrt_absolute_time() - time_last_notified) > interval);
@@ -159,12 +159,12 @@ bool DetectAndAvoid::must_notify(const uint8_t current_conflict_level, const hrt
 }
 
 
-bool DetectAndAvoid::conflict_lvl_requires_warning(const uint8_t conflict_level)
+bool DetectAndAvoid::conflict_lvl_requires_warning(const uint8_t conflict_level) const
 {
 	return get_action_from_conflict_level(conflict_level) >= DAA_ACTION::WARN_ONLY;
 }
 
-bool DetectAndAvoid::conflict_lvl_requires_action(const uint8_t conflict_level)
+bool DetectAndAvoid::conflict_lvl_requires_action(const uint8_t conflict_level) const
 {
 	return get_action_from_conflict_level(conflict_level) > DAA_ACTION::WARN_ONLY;
 }

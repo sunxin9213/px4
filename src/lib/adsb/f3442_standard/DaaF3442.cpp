@@ -65,12 +65,12 @@ bool DaaF3442::try_setting_params()
 
 	bool all_params_set = true;
 
-	if (!is_vector2f_positive_and_finite(nmac_bounds)) {
+	if (!(nmac_bounds.isAllFinite() && nmac_bounds.min() >= 0.f)) {
 		PX4_ERR("F34 lib: param update failed, invalid NMAC bounds");
 		all_params_set = false;
 	}
 
-	if (!is_vector2f_positive_and_finite(wc_bounds)) {
+	if (!(wc_bounds.isAllFinite() && wc_bounds.min() >= 0.f)) {
 		PX4_ERR("F34 lib: param update failed, invalid WC bounds");
 		all_params_set = false;
 	}
@@ -109,17 +109,17 @@ bool DaaF3442::try_setting_params()
 // Method to check if a point is within specified bounds
 bool DaaF3442::is_in_bounds(const matrix::Vector2f &distance, const matrix::Vector2f &bounds)
 {
-	if (!is_vector2f_positive_and_finite(bounds)) {
+	if (!(bounds.isAllFinite() && bounds.min() >= 0.f)) {
 		PX4_ERR("F34 lib: negative bounds");
 		return false;
 	}
 
-	if (!is_vector2f_positive_and_finite(distance)) {
+	if (!(distance.isAllFinite() && distance.min() >= 0.f)) {
 		PX4_ERR("F34 lib: negative distance");
 		return false;
 	}
 
-	return distance(0) <= bounds(0) && distance(1) <= bounds(1);
+	return (bounds - distance).min() >= 0.f;
 }
 
 // Calculate augmented bounds based on the speed of the aircraft and the latency
@@ -145,10 +145,9 @@ void DaaF3442::calculate_augmented_boundaries(const matrix::Vector2f &base_bound
 	augmented_bounds = uav_conflict_volume + traffic_conflict_volume;
 }
 
-// TODO: can be done with matric lib?
 bool DaaF3442::bounds_are_hierarchical(const matrix::Vector2f &smaller_bounds, const matrix::Vector2f &larger_bounds)
 {
-	return smaller_bounds(0) <= larger_bounds(0) && smaller_bounds(1) <= larger_bounds(1);
+	return (larger_bounds - smaller_bounds).min() >= 0.f;
 }
 
 uint8_t DaaF3442::calculate_conflict_level(const matrix::Vector2f &distance,

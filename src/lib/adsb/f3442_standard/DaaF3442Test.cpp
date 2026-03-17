@@ -313,8 +313,8 @@ TEST_F(DaaF3442Test, CalculateDaaStatsReportsExpectedGeometryAndLevel)
 		traffic_state.altitude = traffic_altitude_m;
 	};
 
-	const float uav_speed_m_s = calculate_speed_magnitude(uav_velocity_ned_m_s);
-	const float traffic_speed_m_s = calculate_speed_magnitude(traffic_velocity_ned_m_s);
+	const float uav_speed_m_s = uav_velocity_ned_m_s.norm();
+	const float traffic_speed_m_s = traffic_velocity_ned_m_s.norm();
 	const float expected_relative_speed_m_s = uav_speed_m_s + traffic_speed_m_s;
 	constexpr float near_horizontal_distance_m = 39.f;
 	constexpr float near_vertical_separation_m = 9.f;

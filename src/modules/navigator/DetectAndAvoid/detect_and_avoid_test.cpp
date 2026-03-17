@@ -141,7 +141,7 @@ public:
 				       breach_distances_s &breach_distance)
 	{
 
-		const float uav_hor_vel = sqrtf(uav_vel(0) * uav_vel(0) + uav_vel(1) * uav_vel(1));
+		const float uav_hor_vel = uav_vel.xy().norm();
 
 		/* NMAC */
 		breach_distance.nmac_hor = 2 * DFLT_f34_lvl_critical_rad;
