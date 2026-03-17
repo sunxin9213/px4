@@ -40,6 +40,7 @@
 
 #include "../navigator.h"
 
+#include <cinttypes>
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -774,15 +775,15 @@ void DetectAndAvoid::convert_uas_id_uint64_to_str(const uint64_t uas_id_int, cha
 	uas_id_char_arr[UTM_GUID_MSG_LENGTH - 1] = '\0';
 }
 
-void DetectAndAvoid::convert_icao_uint32_to_hex_str(uint64_t value, char *buffer, size_t bufferSize)
+void DetectAndAvoid::convert_icao_uint32_to_hex_str(uint64_t value, char *buffer, size_t buffer_size)
 {
-	// Ensure the buffer is large enough for 8 hex digits plus the null terminator
-	if (bufferSize < ICAO_LENGTH) {
+	// Ensure the buffer is large enough for 6 hex digits plus the null terminator.
+	if (buffer_size < ICAO_LENGTH) {
 		return;
 	}
 
-	// Format the value into the buffer as a hexadecimal string
-	snprintf(buffer, bufferSize, "%06lX", static_cast<unsigned long>(value));
+	const uint32_t icao_address = static_cast<uint32_t>(value & 0xFFFFFFu);
+	snprintf(buffer, buffer_size, "%06" PRIX32, icao_address);
 }
 
 bool DetectAndAvoid::analyse_transponder_report(transponder_report_s &transponder_report,

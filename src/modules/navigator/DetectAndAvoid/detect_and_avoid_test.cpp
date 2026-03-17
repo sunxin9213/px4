@@ -1968,6 +1968,26 @@ TEST_F(DetectAndAvoidTest, ReversibleCallsign)
 	EXPECT_TRUE(navigator->get_detect_and_avoid()->callsign_to_uint64(callsign_non_null) == 0);
 }
 
+// WHY: ICAO identifiers are 24-bit values, so operator-facing formatting must stay fixed-width and avoid platform-specific truncation.
+// WHAT: Format representative ICAO values and verify the output is uppercase, zero-padded, and derived from the low 24 bits.
+TEST_F(DetectAndAvoidTest, FormatsIcaoAsFixedWidthHex)
+{
+	// GIVEN: A buffer sized for a 6-character ICAO address plus the null terminator.
+	char icao_buffer[ICAO_LENGTH] {};
+
+	// WHEN: A short ICAO value is formatted.
+	DetectAndAvoid::convert_icao_uint32_to_hex_str(0xABCu, icao_buffer, sizeof(icao_buffer));
+
+	// THEN: The helper zero-pads and uppercases the address.
+	EXPECT_STREQ(icao_buffer, "000ABC");
+
+	// WHEN: High bits are present in the input value.
+	DetectAndAvoid::convert_icao_uint32_to_hex_str(0x12ABCDEFu, icao_buffer, sizeof(icao_buffer));
+
+	// THEN: Only the ICAO address bits are rendered.
+	EXPECT_STREQ(icao_buffer, "ABCDEF");
+}
+
 // WHY: Reduced UAS-ID packing must preserve the exact GUID tail bytes used as the unique identifier.
 // WHAT: Round-trip random and zero-valued GUID tails through the uint64 conversion helpers and compare every byte.
 TEST_F(DetectAndAvoidTest, ReversibleUasId)
