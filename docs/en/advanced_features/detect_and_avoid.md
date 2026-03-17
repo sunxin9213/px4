@@ -11,29 +11,35 @@ PX4 Detect and Avoid (DAA) monitors traffic from `transponder_report`, evaluates
   - [Conflict Standards](#conflict-standards)
     - [Crosstrack Mode](#crosstrack-mode)
       - [Overview](#overview-1)
+      - [Metrics and Conflict Test](#metrics-and-conflict-test)
       - [Data Requirements](#data-requirements)
       - [Parameters](#parameters)
       - [Actions](#actions)
     - [F3442 Mode](#f3442-mode)
       - [Overview](#overview-2)
-      - [Conflict Levels \& Volumes](#conflict-levels--volumes)
+      - [Conflict Levels](#conflict-levels)
       - [Data Requirements](#data-requirements-1)
       - [Parameters](#parameters-1)
       - [Actions](#actions-1)
+  - [Adding a New Standard](#adding-a-new-standard)
   - [Automated Actions](#automated-actions)
+      - [Action Severity](#action-severity)
+      - [Conflict-to-Action Mapping](#conflict-to-action-mapping)
+      - [Navigator-State Equivalence](#navigator-state-equivalence)
   - [Arming, Preflight, and Ground Behavior](#arming-preflight-and-ground-behavior)
   - [Traffic Inputs and Identification](#traffic-inputs-and-identification)
   - [Key Parameters](#key-parameters)
   - [Telemetry and Logging](#telemetry-and-logging)
   - [Testing and Simulation](#testing-and-simulation)
   - [Current Limitations](#current-limitations)
+  - [F3442 Volume Appendix](#f3442-volume-appendix)
 
 ## Overview
 
 DAA supports two conflict models:
 
 - `Crosstrack` mode raises one conflict level when ownship is close to the traffic's predicted track, vertically close, and within a configured collision-time threshold. Use it when you want one threshold driven by `NAV_TRAFF_*`.
-- `F3442` mode evaluates traffic against four nested cylindrical alert volumes designed to comply with the ASTM F3442 standard. Use it when you want staged alerting and per-level actions.
+- `F3442` mode evaluates traffic against four alert volumes designed to comply with the ASTM F3442 standard. Use it when you want staged alerting and per-level actions.
 
 At runtime the module can:
 
@@ -75,9 +81,73 @@ This mode provides a single actionable threshold for track-crossing traffic. It 
 - Vertical separation must be below `NAV_TRAFF_A_VER`.
 - Estimated time to collision must be below `NAV_TRAFF_COLL_T`.
 
+#### Metrics and Conflict Test
+The crosstrack implementation publishes three main outputs in `detect_and_avoid`:
+
+- `aircraft_dist_hor`: the signed crosstrack distance to the projected traffic line when that line can be constructed.
+- `aircraft_dist_vert`: the absolute vertical separation.
+- `expected_min_dist_time`: a conservative closure-time estimate.
+
+The crosstrack implementation computes them as follows:
+
+- It first computes the current point-to-point separations:
+
+  $$
+  d_{hor} = \text{horizontal range}, \qquad d_{vert} = \text{vertical range}
+  $$
+
+- It projects a traffic ground-track line starting at the reported traffic position and extending in the reported traffic heading direction. Let $d_{ext}$ denote the fixed path-extension constant `TRAFFIC_TO_UAV_DISTANCE_EXTENSION`. The line length is:
+
+  $$
+  d_{pred} = d_{hor} + d_{ext}
+  $$
+
+- It then computes the signed crosstrack error $d_{xt}$ from ownship to that projected line. The horizontal gate is:
+
+  $$
+  |d_{xt}| < \texttt{NAV\_TRAFF\_A\_HOR}
+  $$
+
+  The projected-line gate is only valid when the line solver succeeds and the ownship has not already passed the end of the projected segment.
+
+- Vertical separation is checked directly:
+
+  $$
+  |d_{vert}| < \texttt{NAV\_TRAFF\_A\_VER}
+  $$
+
+- The time metric uses the current 3D separation and a conservative relative-speed assumption:
+
+  $$
+  d_{xyz} = \sqrt{d_{hor}^2 + d_{vert}^2}
+  $$
+
+  $$
+  v_{own} = \sqrt{v_{own,hor}^2 + v_{own,vert}^2}, \qquad
+  v_{traf} = \sqrt{v_{traf,hor}^2 + v_{traf,vert}^2}
+  $$
+
+  $$
+  t_{est} =
+  \begin{cases}
+  \dfrac{d_{xyz}}{v_{own} + v_{traf}}, & v_{own} + v_{traf} > 0 \\
+  0, & \text{otherwise}
+  \end{cases}
+  $$
+
+  The time gate is:
+
+  $$
+  t_{est} < \texttt{NAV\_TRAFF\_COLL\_T}
+  $$
+
+A crosstrack conflict is raised only when all three gates are true. If the line projection is valid, `aircraft_dist_hor` publishes $d_{xt}$; otherwise it falls back to the direct horizontal range $d_{hor}$.
+
+This time calculation intentionally does **not** use heading to derive closure rate. It uses a worst-case head-on assumption and sums the ownship and traffic speed magnitudes. Heading is still required because the crosstrack gate needs a projected traffic path line; without heading, $d_{xt}$ cannot be computed.
+
 #### Data Requirements
-- **Mandatory:** Valid traffic coordinates, altitude, heading, and velocity.
-- *Note on Heading:* Required because the mode projects a future ground-track line from the reported traffic heading. The horizontal distance reported by `detect_and_avoid` is the crosstrack distance when the projection is valid.
+- **Mandatory:** Valid ownship and traffic coordinates, altitude, velocity, and finite headings.
+- *Why heading is still required:* The crosstrack metric uses the reported traffic heading to build the projected traffic path. The outer DAA wrapper also validates headings before dispatching the crosstrack standard.
 
 #### Parameters
 - [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID)
@@ -107,115 +177,25 @@ This mode is based on the ASTM F3442/F3442M-23 standard, which defines performan
 ![volumes](../../assets/advanced/ASTMF3442.png)
 *Figure 1: Illustration from the ASTM F3442/F3442M − 23 standard showing the near mid-air collision (NMAC) and Well clear (WC) safety zones, the NMAC Risk Ratio (RR), and the LoWC risk ratio (LR).*
 
-#### Conflict Levels & Volumes
-PX4 models NMAC and WC zones as cylindrical volumes. A level is breached when both the current horizontal and vertical separations fall inside the combined bounds of the ownship and traffic cylinders. The conflict test is intentionally symmetric and conservative, utilizing absolute horizontal and vertical speed magnitudes to account for sudden manoeuvres and the often-imprecise nature of broadcast vertical speed data.
+#### Conflict Levels
+F3442 is evaluated in four severity levels and returns the first breached level in this order: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`.
 
-Use the following notation:
+| Conflict level | Meaning in DAA | Configuration |
+| --- | --- | --- |
+| `CRITICAL` | Near Mid-Air Collision (NMAC) | [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD), [F34_LVL_CRIT_HGT](../advanced_config/parameter_reference.md#F34_LVL_CRIT_HGT) |
+| `HIGH` | Well Clear (WC) | [F34_LVL_HIGH_RAD](../advanced_config/parameter_reference.md#F34_LVL_HIGH_RAD), [F34_LVL_HIGH_HGT](../advanced_config/parameter_reference.md#F34_LVL_HIGH_HGT) |
+| `MEDIUM` | Augmented NMAC | NMAC bounds expanded using [F34_LVL_MED_TIME](../advanced_config/parameter_reference.md#F34_LVL_MED_TIME) |
+| `LOW` | Augmented WC | WC bounds expanded using [F34_LVL_LOW_TIME](../advanced_config/parameter_reference.md#F34_LVL_LOW_TIME) |
 
-- `d_h`, `d_v`: absolute horizontal and vertical separation between the aircraft.
-- `R_nmac`, `H_nmac`: per-aircraft NMAC radius and height.
-- `R_wc`, `H_wc`: per-aircraft WC radius and height.
-- `t_med`, `t_low`: augmentation times for the `MEDIUM` and `LOW` levels.
-- `v_{own,h}`, `v_{own,v}`: ownship absolute horizontal and vertical speed magnitudes.
-- `v_{traf,h}`, `v_{traf,v}`: traffic absolute horizontal and vertical speed magnitudes.
-
-A level is breached only when both the horizontal and vertical inequalities for that level are satisfied. PX4 evaluates four nested conflict levels:
-
-1. **CRITICAL: NMAC zone**
-
-   Per-aircraft volume:
-
-   $$
-   R = R_{nmac},\qquad H = H_{nmac}
-   $$
-
-   Combined breach condition:
-
-   $$
-   d_h \leq 2R_{nmac},\qquad d_v \leq 2H_{nmac}
-   $$
-
-2. **HIGH: Well Clear (WC) zone**
-
-   Per-aircraft volume:
-
-   $$
-   R = R_{wc},\qquad H = H_{wc}
-   $$
-
-   Combined breach condition:
-
-   $$
-   d_h \leq 2R_{wc},\qquad d_v \leq 2H_{wc}
-   $$
-
-3. **MEDIUM: Augmented NMAC**
-
-   Each aircraft starts with the NMAC cylinder and expands it using `t_med`:
-
-   $$
-   R_{own} = R_{nmac} + v_{own,h} \cdot t_{med}
-   $$
-
-   $$
-   H_{own} = H_{nmac} + v_{own,v} \cdot t_{med}
-   $$
-
-   $$
-   R_{traf} = R_{nmac} + v_{traf,h} \cdot t_{med}
-   $$
-
-   $$
-   H_{traf} = H_{nmac} + v_{traf,v} \cdot t_{med}
-   $$
-
-   Combined breach condition:
-
-   $$
-   d_h \leq R_{own} + R_{traf} = 2R_{nmac} + (v_{own,h} + v_{traf,h}) \cdot t_{med}
-   $$
-
-   $$
-   d_v \leq H_{own} + H_{traf} = 2H_{nmac} + (v_{own,v} + v_{traf,v}) \cdot t_{med}
-   $$
-
-4. **LOW: Augmented WC**
-
-   Each aircraft starts with the WC cylinder and expands it using `t_low`:
-
-   $$
-   R_{own} = R_{wc} + v_{own,h} \cdot t_{low}
-   $$
-
-   $$
-   H_{own} = H_{wc} + v_{own,v} \cdot t_{low}
-   $$
-
-   $$
-   R_{traf} = R_{wc} + v_{traf,h} \cdot t_{low}
-   $$
-
-   $$
-   H_{traf} = H_{wc} + v_{traf,v} \cdot t_{low}
-   $$
-
-   Combined breach condition:
-
-   $$
-   d_h \leq R_{own} + R_{traf} = 2R_{wc} + (v_{own,h} + v_{traf,h}) \cdot t_{low}
-   $$
-
-   $$
-   d_v \leq H_{own} + H_{traf} = 2H_{wc} + (v_{own,v} + v_{traf,v}) \cdot t_{low}
-   $$
-
-*Note: After the velocity augmentation is computed, PX4 forces nested clamping to ensure volumes remain logical (`MEDIUM` is never smaller than `HIGH`; `LOW` is never smaller than `MEDIUM`).*
+The F3442 check is symmetric and conservative. The implementation compares the current aircraft separation against combined ownship-plus-traffic bounds and expands the augmented levels using absolute horizontal and vertical speed magnitudes from both aircraft. The detailed equations are in [F3442 Volume Appendix](#f3442-volume-appendix).
 
 #### Data Requirements
 - **Mandatory:** Valid coordinates and altitude. Heading is *not* required.
 - **Optional:** Traffic velocity.
-  - If missing, PX4 evaluates F3442 assuming zero traffic horizontal/vertical speed.
+  - If missing, F3442 is evaluated assuming zero traffic horizontal/vertical speed.
   - If [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL) is enabled, the traffic vertical speed is replaced by [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL) (preserving the reported sign if known, otherwise assuming positive climb).
+
+Heading is not required because F3442 does not project a traffic track line. It only uses current separation and speed magnitudes.
 
 #### Parameters
 - [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD) = $R_{nmac}$
@@ -232,8 +212,53 @@ Each level requests its own action through the following parameters. If a breach
 - [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT): Augmented NMAC
 - [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT): Augmented WC
 
+## Adding a New Standard
+
+At the library level, a DAA standard is a class that consumes one ownship state plus one traffic state and returns both a conflict level and reporting metrics:
+
+```cpp
+class DaaTemplateClass
+{
+public:
+  DaaTemplateClass() = default;
+  virtual ~DaaTemplateClass() = default;
+
+  virtual uint8_t calculate_daa_stats(const aircraft_state_s &uav_state,
+                                      const aircraft_state_s &traffic_state,
+                                      daa_stats_s &daa_stats) = 0;
+};
+```
+
+The shared input and output contracts are:
+
+- `aircraft_state_s` input fields:
+  - `lat_lon`: ownship or traffic latitude/longitude in degrees.
+  - `altitude`: ownship or traffic altitude in meters.
+  - `velocity_ned`: velocity in meters per second in north-east-down order `(v_n, v_e, v_d)`.
+    In the wrapper path, traffic without a finite heading is converted to a due-north horizontal vector `(hor_speed, 0, -ver_speed_up)` so heading-agnostic standards can still use speed magnitude.
+    A new standard that depends on the actual traffic track direction must reject missing heading explicitly.
+  - `heading`: course-over-ground or track heading in radians.
+    A standard may ignore this field, but a standard that builds projected-track geometry must require it to be finite.
+- `daa_stats_s` output fields:
+  - `aircraft_dist_hor`: the standard's reported horizontal-separation metric in meters.
+    This may be direct range, signed crosstrack distance, or another horizontal metric defined by the standard.
+  - `aircraft_dist_vert`: the standard's reported vertical-separation metric in meters.
+  - `expected_min_dist_time_sec`: the standard's reported conservative time metric in seconds.
+    This may be a worst-case closure-time estimate or another minimum-distance timing metric defined by the standard.
+- Return value:
+  - one of `detect_and_avoid_s::DAA_CONFLICT_LVL_NONE`, `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL`
+
+To add a new standard end to end:
+
+1. Implement a new class derived from `DaaTemplateClass` and define its runtime parameter validation.
+2. Decide which `aircraft_state_s` fields are mandatory for that standard and enforce those requirements in the wrapper path (`AdsbConflict::handle_traffic()`) and inside the standard itself if it can be called directly.
+   In particular, decide whether the due-north fallback for `velocity_ned` without traffic heading is acceptable, or whether the standard requires the true traffic track direction.
+3. Add a new `DAA_STANDARD_*` enum value in `msg/detect_and_avoid.msg`, update the `DAA_STANDARD` parameter metadata, and dispatch the new class from `AdsbConflict`.
+4. Add unit tests for both the standard math and the outer `AdsbConflict` validation path, then update this documentation with the standard-specific data requirements, parameters, and action semantics.
 
 ## Automated Actions
+
+#### Action Severity
 
 The DAA action parameters use these values:
 
@@ -244,20 +269,49 @@ The DAA action parameters use these values:
 - `4`: Land
 - `5`: Terminate
 
-Navigator action mapping:
+Severity is strictly ordered as:
+
+$$
+\texttt{Disabled} < \texttt{Warn only} < \texttt{Hold} < \texttt{Return} < \texttt{Land} < \texttt{Terminate}
+$$
+
+Navigator commands for actionable levels are:
 
 - `Hold`: switch to Auto Loiter.
 - `Return`: trigger RTL and enforce the minimum return altitude.
 - `Land`: trigger Auto Land.
 - `Terminate`: trigger flight termination.
 
+#### Conflict-to-Action Mapping
+
+- `Crosstrack` only publishes `HIGH`, so its requested action comes directly from [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID).
+- `F3442` maps each conflict level through its corresponding `DAA_LVL_*_ACT` parameter.
+- In `F3442`, if the most severe breached level is configured as `Disabled`, PX4 falls back to the next broader breached level with an enabled action. The fallback search is `CRITICAL -> HIGH -> MEDIUM -> LOW`.
+
+#### Navigator-State Equivalence
+
+Before sending a vehicle command, PX4 maps the current navigator state into the same `DAA_ACTION` severity ladder:
+
+| Current navigator state | Equivalent DAA action | Practical effect |
+| --- | --- | --- |
+| `AUTO_MISSION`, `AUTO_TAKEOFF`, `AUTO_FOLLOW_TARGET`, `AUTO_VTOL_TAKEOFF` | `DISABLED` | Any automatic DAA action may still escalate |
+| `ORBIT`, `AUTO_LOITER` | `POSITION_HOLD_MODE` | Only `Return`, `Land`, or `Terminate` can escalate |
+| `AUTO_RTL` | `RETURN_MODE` | Only `Land` or `Terminate` can escalate |
+| `AUTO_LAND`, `DESCEND`, `AUTO_PRECLAND`, `MANUAL`, `ALTCTL`, `POSCTL`, `ACRO`, `STAB` | `LAND_MODE` | Only `Terminate` can escalate |
+| `TERMINATION` | `TERMINATE` | No stronger DAA action exists |
+| `OFFBOARD` and unknown states | `MAX_ACTION_VALUE` | PX4 will not inject an automatic DAA mode change |
+
+Manual modes are intentionally treated as `LAND_MODE`. That means DAA will not automatically switch a manually flown vehicle into Hold, Return, or Land; only `Terminate` is considered a stronger action than those modes.
+
 Action behavior:
 
 - DAA only sends an automatic action when the requested action is more severe than the current navigator state. Severity is defined as Terminate > Land > Return > Hold > Warn only.
 - DAA continues to publish status updates even when no automatic action is sent.
+- `Disabled` and `Warn only` never publish a vehicle-mode command.
 - Automatic actions are one-shot per conflict escalation. If the same conflict stays at the same level, DAA does not retry the same mode-change command again.
 - Conflict de-escalation is conservative. E.g., DAA does not automatically resume the mission after a hold conflict is cleared.
 - `OFFBOARD` is handled conservatively: DAA does not inject an automatic mode change there, so arming and operating procedures need to account for that.
+- If the vehicle is landed, DAA warns instead of changing mode.
 
 ## Arming, Preflight, and Ground Behavior
 
@@ -417,3 +471,106 @@ listener detect_and_avoid_most_urgent
 - Mission resume after a cleared DAA action is not automatic.
 - Conflict handling is bounded by a fixed-size active-conflict buffer.
 - DAA quality depends on the quality and freshness of both traffic data and vehicle state.
+
+## F3442 Volume Appendix
+
+PX4 models F3442 using cylindrical horizontal and vertical bounds. A level is breached only when both the horizontal and vertical inequalities for that level are satisfied.
+
+Use the following notation:
+
+- `d_h`, `d_v`: absolute horizontal and vertical separation between the aircraft.
+- `R_nmac`, `H_nmac`: per-aircraft NMAC radius and height.
+- `R_wc`, `H_wc`: per-aircraft WC radius and height.
+- `t_med`, `t_low`: augmentation times for the `MEDIUM` and `LOW` levels.
+- `v_{own,h}`, `v_{own,v}`: ownship absolute horizontal and vertical speed magnitudes.
+- `v_{traf,h}`, `v_{traf,v}`: traffic absolute horizontal and vertical speed magnitudes.
+
+1. **CRITICAL: NMAC zone**
+
+   Per-aircraft volume:
+
+   $$
+   R = R_{nmac},\qquad H = H_{nmac}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq 2R_{nmac},\qquad d_v \leq 2H_{nmac}
+   $$
+
+2. **HIGH: Well Clear (WC) zone**
+
+   Per-aircraft volume:
+
+   $$
+   R = R_{wc},\qquad H = H_{wc}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq 2R_{wc},\qquad d_v \leq 2H_{wc}
+   $$
+
+3. **MEDIUM: Augmented NMAC**
+
+   Each aircraft starts with the NMAC cylinder and expands it using `t_med`:
+
+   $$
+   R_{own} = R_{nmac} + v_{own,h} \cdot t_{med}
+   $$
+
+   $$
+   H_{own} = H_{nmac} + v_{own,v} \cdot t_{med}
+   $$
+
+   $$
+   R_{traf} = R_{nmac} + v_{traf,h} \cdot t_{med}
+   $$
+
+   $$
+   H_{traf} = H_{nmac} + v_{traf,v} \cdot t_{med}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq R_{own} + R_{traf} = 2R_{nmac} + (v_{own,h} + v_{traf,h}) \cdot t_{med}
+   $$
+
+   $$
+   d_v \leq H_{own} + H_{traf} = 2H_{nmac} + (v_{own,v} + v_{traf,v}) \cdot t_{med}
+   $$
+
+4. **LOW: Augmented WC**
+
+   Each aircraft starts with the WC cylinder and expands it using `t_low`:
+
+   $$
+   R_{own} = R_{wc} + v_{own,h} \cdot t_{low}
+   $$
+
+   $$
+   H_{own} = H_{wc} + v_{own,v} \cdot t_{low}
+   $$
+
+   $$
+   R_{traf} = R_{wc} + v_{traf,h} \cdot t_{low}
+   $$
+
+   $$
+   H_{traf} = H_{wc} + v_{traf,v} \cdot t_{low}
+   $$
+
+   Combined breach condition:
+
+   $$
+   d_h \leq R_{own} + R_{traf} = 2R_{wc} + (v_{own,h} + v_{traf,h}) \cdot t_{low}
+   $$
+
+   $$
+   d_v \leq H_{own} + H_{traf} = 2H_{wc} + (v_{own,v} + v_{traf,v}) \cdot t_{low}
+   $$
+
+PX4 validates that WC base bounds are not smaller than NMAC base bounds and that both augmentation times are non-negative. The conflict evaluation order remains `CRITICAL`, `HIGH`, `MEDIUM`, then `LOW`.

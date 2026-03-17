@@ -81,20 +81,27 @@ TEST_F(DaaF3442Test, RejectsNegativeAndNonFiniteParams)
 		bool expected_result;
 	};
 
+	constexpr float valid_nmac_radius_m = 10.f;
+	constexpr float valid_nmac_height_m = 10.f;
+	constexpr float valid_wc_radius_m = 20.f;
+	constexpr float valid_wc_height_m = 20.f;
+	constexpr int valid_nmac_latency_s = 5;
+	constexpr int valid_wc_latency_s = 5;
 	const float nan = std::numeric_limits<float>::quiet_NaN();
 	const float inf = std::numeric_limits<float>::infinity();
 
-	const std::array<ParamCase, 10> cases{{
-			{10.f, 10.f, 20.f, 20.f, 5, 5, true},
-			{-10.f, 10.f, 20.f, 20.f, 5, 5, false},
-			{10.f, -10.f, 20.f, 20.f, 5, 5, false},
-			{10.f, 10.f, -10.f, 20.f, 5, 5, false},
-			{10.f, 10.f, 20.f, -10.f, 5, 5, false},
-			{nan, 10.f, 20.f, 20.f, 5, 5, false},
-			{10.f, inf, 20.f, 20.f, 5, 5, false},
-			{10.f, 10.f, nan, 20.f, 5, 5, false},
-			{10.f, 10.f, 20.f, inf, 5, 5, false},
-			{10.f, 10.f, 20.f, 20.f, -5, 5, false},
+	const std::array<ParamCase, 11> cases{{
+			{valid_nmac_radius_m, valid_nmac_height_m, valid_wc_radius_m, valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, true},
+			{-valid_nmac_radius_m, valid_nmac_height_m, valid_wc_radius_m, valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, -valid_nmac_height_m, valid_wc_radius_m, valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, valid_nmac_height_m, -valid_wc_radius_m, valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, valid_nmac_height_m, valid_wc_radius_m, -valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{nan, valid_nmac_height_m, valid_wc_radius_m, valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, inf, valid_wc_radius_m, valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, valid_nmac_height_m, nan, valid_wc_height_m, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, valid_nmac_height_m, valid_wc_radius_m, inf, valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, valid_nmac_height_m, valid_wc_radius_m, valid_wc_height_m, -valid_nmac_latency_s, valid_wc_latency_s, false},
+			{valid_nmac_radius_m, valid_nmac_height_m, valid_wc_radius_m, valid_wc_height_m, valid_nmac_latency_s, -valid_wc_latency_s, false},
 		}};
 
 	// WHEN: Each parameter set is loaded into the DAA object.
@@ -106,10 +113,6 @@ TEST_F(DaaF3442Test, RejectsNegativeAndNonFiniteParams)
 				 test_case.nmac_latency_s, test_case.wc_latency_s);
 		EXPECT_EQ(daa.try_setting_params(), test_case.expected_result);
 	}
-
-	// THEN: Invalid latency values are also rejected when exercised independently.
-	set_f3442_params(10.f, 10.f, 20.f, 20.f, 5, -5);
-	EXPECT_FALSE(daa.try_setting_params());
 }
 
 // WHY: The conflict volumes must remain hierarchical, otherwise a lower-severity zone can become smaller than a higher-severity one.
@@ -117,17 +120,32 @@ TEST_F(DaaF3442Test, RejectsNegativeAndNonFiniteParams)
 TEST_F(DaaF3442Test, RejectsNonHierarchicalBounds)
 {
 	// GIVEN: Parameter sets where an outer protection volume is not larger than the inner one.
+	struct HierarchyCase {
+		float nmac_radius;
+		float nmac_height;
+		float wc_radius;
+		float wc_height;
+	};
+
+	constexpr int nmac_latency_s = 30;
+	constexpr int wc_latency_s = 30;
+	const std::array<HierarchyCase, 3> cases{{
+			{20.f, 10.f, 19.f, 10.f},
+			{20.f, 10.f, 20.f, 9.f},
+			{200.f, 100.f, 100.f, 50.f},
+		}};
+
 	// WHEN: The hierarchy is validated.
-	set_f3442_params(20.f, 10.f, 19.f, 10.f, 30, 30);
-	EXPECT_FALSE(daa.try_setting_params());
+	for (size_t i = 0; i < cases.size(); ++i) {
+		const HierarchyCase &test_case = cases[i];
+		SCOPED_TRACE(i);
 
-	set_f3442_params(20.f, 10.f, 20.f, 9.f, 30, 30);
-	EXPECT_FALSE(daa.try_setting_params());
+		set_f3442_params(test_case.nmac_radius, test_case.nmac_height, test_case.wc_radius, test_case.wc_height,
+				 nmac_latency_s, wc_latency_s);
 
-	set_f3442_params(200.f, 100.f, 100.f, 50.f, 30, 30);
-
-	// THEN: F3442 rejects every non-hierarchical configuration.
-	EXPECT_FALSE(daa.try_setting_params());
+		// THEN: F3442 rejects every non-hierarchical configuration.
+		EXPECT_FALSE(daa.try_setting_params());
+	}
 }
 
 // WHY: `is_in_bounds()` is the base primitive for every F3442 zone comparison.
@@ -136,18 +154,26 @@ TEST_F(DaaF3442Test, IsInBoundsRejectsInvalidInputs)
 {
 	// GIVEN: A symmetric bound and representative in-range, out-of-range, and invalid inputs.
 	const matrix::Vector2f bounds(10.f, 10.f);
+	const matrix::Vector2f within_bounds(5.f, 5.f);
+	const matrix::Vector2f on_boundary(10.f, 10.f);
+	const matrix::Vector2f outside_both_bounds(15.f, 15.f);
+	const matrix::Vector2f outside_horizontal_bounds(15.f, 4.f);
+	const matrix::Vector2f outside_vertical_bounds(4.f, 15.f);
+	const matrix::Vector2f negative_bounds(-10.f, 10.f);
+	const matrix::Vector2f negative_distance(-5.f, 5.f);
+	const matrix::Vector2f non_finite_distance(5.f, std::numeric_limits<float>::quiet_NaN());
 
 	// WHEN: The boundary check is evaluated across those inputs.
-	EXPECT_TRUE(daa.is_in_bounds(matrix::Vector2f(5.f, 5.f), bounds));
-	EXPECT_TRUE(daa.is_in_bounds(matrix::Vector2f(10.f, 10.f), bounds));
-	EXPECT_FALSE(daa.is_in_bounds(matrix::Vector2f(15.f, 15.f), bounds));
-	EXPECT_FALSE(daa.is_in_bounds(matrix::Vector2f(15.f, 4.f), bounds));
-	EXPECT_FALSE(daa.is_in_bounds(matrix::Vector2f(4.f, 15.f), bounds));
-	EXPECT_FALSE(daa.is_in_bounds(matrix::Vector2f(5.f, 5.f), matrix::Vector2f(-10.f, 10.f)));
-	EXPECT_FALSE(daa.is_in_bounds(matrix::Vector2f(-5.f, 5.f), bounds));
+	EXPECT_TRUE(daa.is_in_bounds(within_bounds, bounds));
+	EXPECT_TRUE(daa.is_in_bounds(on_boundary, bounds));
+	EXPECT_FALSE(daa.is_in_bounds(outside_both_bounds, bounds));
+	EXPECT_FALSE(daa.is_in_bounds(outside_horizontal_bounds, bounds));
+	EXPECT_FALSE(daa.is_in_bounds(outside_vertical_bounds, bounds));
+	EXPECT_FALSE(daa.is_in_bounds(within_bounds, negative_bounds));
+	EXPECT_FALSE(daa.is_in_bounds(negative_distance, bounds));
 
 	// THEN: Invalid magnitudes and non-finite values fail closed.
-	EXPECT_FALSE(daa.is_in_bounds(matrix::Vector2f(5.f, NAN), bounds));
+	EXPECT_FALSE(daa.is_in_bounds(non_finite_distance, bounds));
 }
 
 // WHY: Augmented F3442 volumes are based on absolute speed and latency, so sign errors would shrink predicted conflict regions.
@@ -158,14 +184,16 @@ TEST_F(DaaF3442Test, CalculateAircraftConflictVolumeUsesAbsoluteInputs)
 	const matrix::Vector2f base_bounds(10.f, 20.f);
 	const matrix::Vector2f velocity(-2.f, 4.f);
 	const float latency_s = -5.f;
+	const float expected_horizontal_bounds_m = base_bounds(0) + fabsf(velocity(0)) * fabsf(latency_s);
+	const float expected_vertical_bounds_m = base_bounds(1) + fabsf(velocity(1)) * fabsf(latency_s);
 
 	// WHEN: The traffic conflict volume is augmented.
 	matrix::Vector2f augmented_bounds;
 	daa.calculate_aircraft_conflict_volume(base_bounds, velocity, latency_s, augmented_bounds);
 
 	// THEN: The augmentation uses absolute magnitudes for both velocity and latency.
-	EXPECT_FLOAT_EQ(augmented_bounds(0), 20.f);
-	EXPECT_FLOAT_EQ(augmented_bounds(1), 40.f);
+	EXPECT_FLOAT_EQ(augmented_bounds(0), expected_horizontal_bounds_m);
+	EXPECT_FLOAT_EQ(augmented_bounds(1), expected_vertical_bounds_m);
 }
 
 // WHY: F3442 augmented boundaries model both aircraft volumes and must include motion from each side.
@@ -176,14 +204,19 @@ TEST_F(DaaF3442Test, CalculateAugmentedBoundariesAddsBothAircraftVolumes)
 	const matrix::Vector2f base_bounds(10.f, 20.f);
 	const matrix::Vector2f uav_velocity(2.f, 4.f);
 	const matrix::Vector2f traffic_velocity(8.f, 10.f);
+	const float latency_s = 3.f;
+	const float expected_horizontal_bounds_m = 2.f * base_bounds(0)
+			+ (fabsf(uav_velocity(0)) + fabsf(traffic_velocity(0))) * latency_s;
+	const float expected_vertical_bounds_m = 2.f * base_bounds(1)
+			+ (fabsf(uav_velocity(1)) + fabsf(traffic_velocity(1))) * latency_s;
 
 	// WHEN: The augmented F3442 boundaries are calculated.
 	matrix::Vector2f augmented_bounds;
-	daa.calculate_augmented_boundaries(base_bounds, uav_velocity, traffic_velocity, 3.f, augmented_bounds);
+	daa.calculate_augmented_boundaries(base_bounds, uav_velocity, traffic_velocity, latency_s, augmented_bounds);
 
 	// THEN: The final volume includes motion from both aircraft.
-	EXPECT_FLOAT_EQ(augmented_bounds(0), 50.f);
-	EXPECT_FLOAT_EQ(augmented_bounds(1), 82.f);
+	EXPECT_FLOAT_EQ(augmented_bounds(0), expected_horizontal_bounds_m);
+	EXPECT_FLOAT_EQ(augmented_bounds(1), expected_vertical_bounds_m);
 }
 
 // WHY: F3442 severity depends on the first breached zone in priority order, and the class now returns the published level directly.
@@ -191,28 +224,50 @@ TEST_F(DaaF3442Test, CalculateAugmentedBoundariesAddsBothAircraftVolumes)
 TEST_F(DaaF3442Test, CalculateConflictLevelRespectsPriorityOrder)
 {
 	// GIVEN: Valid F3442 parameters and representative distances for each breach tier.
-	set_f3442_params(20.f, 10.f, 100.f, 50.f, 30, 40);
+	constexpr float nmac_radius_m = 20.f;
+	constexpr float nmac_height_m = 10.f;
+	constexpr float wc_radius_m = 100.f;
+	constexpr float wc_height_m = 50.f;
+	constexpr int nmac_latency_s = 30;
+	constexpr int wc_latency_s = 40;
+	set_f3442_params(nmac_radius_m, nmac_height_m, wc_radius_m, wc_height_m, nmac_latency_s, wc_latency_s);
 	ASSERT_TRUE(daa.try_setting_params());
 
 	const matrix::Vector2f uav_velocity(10.f, 2.f);
 	const matrix::Vector2f traffic_velocity(5.f, 4.f);
+	const matrix::Vector2f nmac_bounds(2.f * nmac_radius_m, 2.f * nmac_height_m);
+	const matrix::Vector2f wc_bounds(2.f * wc_radius_m, 2.f * wc_height_m);
+	const matrix::Vector2f aug_nmac_bounds(
+		2.f * nmac_radius_m + (fabsf(uav_velocity(0)) + fabsf(traffic_velocity(0))) * nmac_latency_s,
+		2.f * nmac_height_m + (fabsf(uav_velocity(1)) + fabsf(traffic_velocity(1))) * nmac_latency_s);
+	const matrix::Vector2f aug_wc_bounds(
+		2.f * wc_radius_m + (fabsf(uav_velocity(0)) + fabsf(traffic_velocity(0))) * wc_latency_s,
+		2.f * wc_height_m + (fabsf(uav_velocity(1)) + fabsf(traffic_velocity(1))) * wc_latency_s);
+	constexpr float inside_margin_m = 1.f;
+	const matrix::Vector2f critical_distance(nmac_bounds(0) - inside_margin_m, nmac_bounds(1) - inside_margin_m);
+	const matrix::Vector2f high_distance(wc_bounds(0) - inside_margin_m, wc_bounds(1) - inside_margin_m);
+	const matrix::Vector2f medium_distance(aug_nmac_bounds(0) - inside_margin_m, aug_nmac_bounds(1) - inside_margin_m);
+	const matrix::Vector2f low_distance(aug_wc_bounds(0) - inside_margin_m, aug_wc_bounds(1) - inside_margin_m);
+	const matrix::Vector2f outside_low_distance(aug_wc_bounds(0) + inside_margin_m, aug_wc_bounds(1) + inside_margin_m);
+	const matrix::Vector2f outside_low_vertical_only(low_distance(0), aug_wc_bounds(1) + inside_margin_m);
+	const matrix::Vector2f outside_low_horizontal_only(aug_wc_bounds(0) + inside_margin_m, low_distance(1));
 
 	// WHEN: The same velocity pair is evaluated against progressively weaker breaches.
-	EXPECT_EQ(daa.calculate_conflict_level(matrix::Vector2f(39.f, 19.f), uav_velocity, traffic_velocity),
+	EXPECT_EQ(daa.calculate_conflict_level(critical_distance, uav_velocity, traffic_velocity),
 		  detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL);
-	EXPECT_EQ(daa.calculate_conflict_level(matrix::Vector2f(199.f, 99.f), uav_velocity, traffic_velocity),
+	EXPECT_EQ(daa.calculate_conflict_level(high_distance, uav_velocity, traffic_velocity),
 		  detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH);
-	EXPECT_EQ(daa.calculate_conflict_level(matrix::Vector2f(489.f, 169.f), uav_velocity, traffic_velocity),
+	EXPECT_EQ(daa.calculate_conflict_level(medium_distance, uav_velocity, traffic_velocity),
 		  detect_and_avoid_s::DAA_CONFLICT_LVL_MEDIUM);
-	EXPECT_EQ(daa.calculate_conflict_level(matrix::Vector2f(799.f, 299.f), uav_velocity, traffic_velocity),
+	EXPECT_EQ(daa.calculate_conflict_level(low_distance, uav_velocity, traffic_velocity),
 		  detect_and_avoid_s::DAA_CONFLICT_LVL_LOW);
-	EXPECT_EQ(daa.calculate_conflict_level(matrix::Vector2f(801.f, 301.f), uav_velocity, traffic_velocity),
+	EXPECT_EQ(daa.calculate_conflict_level(outside_low_distance, uav_velocity, traffic_velocity),
 		  detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
-	EXPECT_EQ(daa.calculate_conflict_level(matrix::Vector2f(10.f, 375298.f), uav_velocity, traffic_velocity),
+	EXPECT_EQ(daa.calculate_conflict_level(outside_low_vertical_only, uav_velocity, traffic_velocity),
 		  detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
 
 	// THEN: The first breached zone in priority order determines the final published level.
-	EXPECT_EQ(daa.calculate_conflict_level(matrix::Vector2f(160000.f, 10.f), uav_velocity, traffic_velocity),
+	EXPECT_EQ(daa.calculate_conflict_level(outside_low_horizontal_only, uav_velocity, traffic_velocity),
 		  detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
 }
 
@@ -221,44 +276,67 @@ TEST_F(DaaF3442Test, CalculateConflictLevelRespectsPriorityOrder)
 TEST_F(DaaF3442Test, CalculateDaaStatsReportsExpectedGeometryAndLevel)
 {
 	// GIVEN: Valid F3442 parameters and one near-conflict plus one clear encounter geometry.
-	set_f3442_params(20.f, 10.f, 100.f, 50.f, 30, 40);
+	constexpr float nmac_radius_m = 20.f;
+	constexpr float nmac_height_m = 10.f;
+	constexpr float wc_radius_m = 100.f;
+	constexpr float wc_height_m = 50.f;
+	constexpr int nmac_latency_s = 30;
+	constexpr int wc_latency_s = 40;
+	set_f3442_params(nmac_radius_m, nmac_height_m, wc_radius_m, wc_height_m, nmac_latency_s, wc_latency_s);
 	ASSERT_TRUE(daa.try_setting_params());
 
+	const matrix::Vector2d uav_lat_lon(46.52342, 6.524234);
+	constexpr float uav_altitude_m = 400.f;
+	const matrix::Vector3f uav_velocity_ned_m_s(10.f, 0.f, -2.f);
+	constexpr float uav_heading_rad = 0.f;
 	const aircraft_state_s uav_state{
-		matrix::Vector2d(46.52342, 6.524234),
-		400.f,
-		matrix::Vector2f(10.f, 2.f),
-		0.f
+		uav_lat_lon,
+		uav_altitude_m,
+		uav_velocity_ned_m_s,
+		uav_heading_rad
 	};
 
 	aircraft_state_s traffic_state{};
+	const matrix::Vector3f traffic_velocity_ned_m_s(-5.f, 0.f, -4.f);
+	const float traffic_heading_rad = math::radians(180.f);
+	const float east_bearing_rad = math::radians(90.f);
+	constexpr float expectation_tolerance = 0.1f;
 	double traffic_lat{0.0};
 	double traffic_lon{0.0};
-	constexpr float dist_m = 39.f;
-	waypoint_from_heading_and_distance(uav_state.lat_lon(0), uav_state.lat_lon(1), 90.f, dist_m, &traffic_lat, &traffic_lon);
-	traffic_state.lat_lon = matrix::Vector2d(traffic_lat, traffic_lon);
-	traffic_state.altitude = 409.f;
-	traffic_state.hor_vert_velocity = matrix::Vector2f(5.f, 4.f);
-	traffic_state.heading = 180.f;
-	const float expected_relative_speed = hypotf(uav_state.hor_vert_velocity(0), uav_state.hor_vert_velocity(1))
-					      + hypotf(traffic_state.hor_vert_velocity(0), traffic_state.hor_vert_velocity(1));
+	traffic_state.velocity_ned = traffic_velocity_ned_m_s;
+	traffic_state.heading = traffic_heading_rad;
+
+	auto place_traffic_due_east = [&](float horizontal_distance_m, float traffic_altitude_m) {
+		waypoint_from_heading_and_distance(uav_state.lat_lon(0), uav_state.lat_lon(1), east_bearing_rad, horizontal_distance_m,
+						   &traffic_lat, &traffic_lon);
+		traffic_state.lat_lon = matrix::Vector2d(traffic_lat, traffic_lon);
+		traffic_state.altitude = traffic_altitude_m;
+	};
+
+	const float uav_speed_m_s = calculate_speed_magnitude(uav_velocity_ned_m_s);
+	const float traffic_speed_m_s = calculate_speed_magnitude(traffic_velocity_ned_m_s);
+	const float expected_relative_speed_m_s = uav_speed_m_s + traffic_speed_m_s;
+	constexpr float near_horizontal_distance_m = 39.f;
+	constexpr float near_vertical_separation_m = 9.f;
+	const float near_traffic_altitude_m = uav_altitude_m + near_vertical_separation_m;
+	place_traffic_due_east(near_horizontal_distance_m, near_traffic_altitude_m);
 
 	// WHEN: The near-conflict geometry is evaluated through the public stats API.
 	daa_stats_s daa_stats{};
 	EXPECT_EQ(daa.calculate_daa_stats(uav_state, traffic_state, daa_stats), detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL);
-	EXPECT_NEAR(daa_stats.aircraft_dist_hor, dist_m, 0.1f);
-	EXPECT_NEAR(daa_stats.aircraft_dist_vert, 9.f, 0.1f);
-	EXPECT_NEAR(daa_stats.expected_min_dist_time_sec, dist_m / expected_relative_speed, 0.1f);
+	EXPECT_NEAR(daa_stats.aircraft_dist_hor, near_horizontal_distance_m, expectation_tolerance);
+	EXPECT_NEAR(daa_stats.aircraft_dist_vert, near_vertical_separation_m, expectation_tolerance);
+	EXPECT_NEAR(daa_stats.expected_min_dist_time_sec, near_horizontal_distance_m / expected_relative_speed_m_s, expectation_tolerance);
 
 	// WHEN: The traffic is moved well outside every protection volume.
-	constexpr float dist_far_m = 900.f;
-	waypoint_from_heading_and_distance(uav_state.lat_lon(0), uav_state.lat_lon(1), 90.f, dist_far_m, &traffic_lat, &traffic_lon);
-	traffic_state.lat_lon = matrix::Vector2d(traffic_lat, traffic_lon);
-	traffic_state.altitude = 800.f;
+	constexpr float far_horizontal_distance_m = 900.f;
+	constexpr float far_vertical_separation_m = 400.f;
+	const float far_traffic_altitude_m = uav_altitude_m + far_vertical_separation_m;
+	place_traffic_due_east(far_horizontal_distance_m, far_traffic_altitude_m);
 
 	// THEN: The API reports no conflict while preserving the measured separation.
 	EXPECT_EQ(daa.calculate_daa_stats(uav_state, traffic_state, daa_stats), detect_and_avoid_s::DAA_CONFLICT_LVL_NONE);
-	EXPECT_NEAR(daa_stats.aircraft_dist_hor, dist_far_m, 0.1f);
-	EXPECT_NEAR(daa_stats.aircraft_dist_vert, 400.f, 0.1f);
-	EXPECT_NEAR(daa_stats.expected_min_dist_time_sec, dist_far_m / expected_relative_speed, 0.1f);
+	EXPECT_NEAR(daa_stats.aircraft_dist_hor, far_horizontal_distance_m, expectation_tolerance);
+	EXPECT_NEAR(daa_stats.aircraft_dist_vert, far_vertical_separation_m, expectation_tolerance);
+	EXPECT_NEAR(daa_stats.expected_min_dist_time_sec, far_horizontal_distance_m / expected_relative_speed_m_s, expectation_tolerance);
 }

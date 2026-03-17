@@ -49,7 +49,7 @@
 struct aircraft_state_s {
 	matrix::Vector2d lat_lon;
 	float altitude;
-	matrix::Vector2f hor_vert_velocity;
+	matrix::Vector3f velocity_ned;
 	float heading;
 };
 
@@ -67,10 +67,31 @@ inline bool is_vector2f_finite(const matrix::Vector2f &vect) {return (PX4_ISFINI
 inline bool is_vector3f_finite(const matrix::Vector3f &vect) {return (PX4_ISFINITE(vect(0)) && PX4_ISFINITE(vect(1)) && PX4_ISFINITE(vect(2)));};
 inline bool is_vector2f_positive_and_finite(const matrix::Vector2f &bounds) {return (is_vector2f_positive(bounds) && is_vector2f_finite(bounds));};
 inline bool is_latency_valid(const float latency) {return (latency >= 0 && PX4_ISFINITE(latency));};
+inline float calculate_horizontal_speed(const matrix::Vector3f &velocity_ned)
+{
+	return hypotf(velocity_ned(0), velocity_ned(1));
+}
+
+inline float calculate_vertical_speed_magnitude(const matrix::Vector3f &velocity_ned)
+{
+	return fabsf(velocity_ned(2));
+}
+
+inline matrix::Vector2f calculate_horizontal_vertical_speed_magnitudes(const aircraft_state_s &aircraft_state)
+{
+	return matrix::Vector2f(calculate_horizontal_speed(aircraft_state.velocity_ned),
+				calculate_vertical_speed_magnitude(aircraft_state.velocity_ned));
+}
+
+inline float calculate_speed_magnitude(const matrix::Vector3f &velocity_ned)
+{
+	return sqrtf(velocity_ned(0) * velocity_ned(0) + velocity_ned(1) * velocity_ned(1) + velocity_ned(2) * velocity_ned(2));
+}
+
 inline float calculate_relative_uav_traffic_speed(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state)
 {
-	const float xyz_traffic_speed = hypotf(traffic_state.hor_vert_velocity(0), traffic_state.hor_vert_velocity(1));
-	const float xyz_uav_speed = hypotf(uav_state.hor_vert_velocity(0), uav_state.hor_vert_velocity(1));
+	const float xyz_traffic_speed = calculate_speed_magnitude(traffic_state.velocity_ned);
+	const float xyz_uav_speed = calculate_speed_magnitude(uav_state.velocity_ned);
 
 	// Assume worst-case scenario, uav and traffic pointing at each other
 	return xyz_traffic_speed + xyz_uav_speed;

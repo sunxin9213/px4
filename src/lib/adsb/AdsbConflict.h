@@ -61,18 +61,26 @@ public:
 	void transponder_report_to_aircraft_state(const transponder_report_s &transponder_report,
 			aircraft_state_s &traffic_state);
 	void uav_state_to_aircraft_state(const matrix::Vector2d &uav_lat_lon, const float uav_alt, const float uav_heading,
-					 const matrix::Vector3f &uav_vel_ENU, aircraft_state_s &uav_state);
+					 const matrix::Vector3f &uav_vel_ned, aircraft_state_s &uav_state);
 
 	uint8_t calculate_daa_stats(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state,
 				    daa_stats_s &daa_stats);
 
 	bool handle_traffic(const matrix::Vector2d &uav_lat_lon, const float uav_alt,
 			    const float uav_heading,
-			    const matrix::Vector3f &uav_vel_ENU, const transponder_report_s &transponder_report, detect_and_avoid_s &daa_output);
+			    const matrix::Vector3f &uav_vel_ned, const transponder_report_s &transponder_report, detect_and_avoid_s &daa_output);
 
 	bool try_updating_params();
 
 private:
+	/**
+	 * @brief Convert traffic speed from a transponder report into a NED velocity vector.
+	 *
+	 * If the report heading is not finite, the horizontal speed is returned in the north direction
+	 * so heading-agnostic standards can still use the speed magnitude. Standards that depend on the
+	 * actual traffic track direction must require a finite heading separately.
+	 */
+	static matrix::Vector3f velocity_ned_from_transponder_report(const transponder_report_s &transponder_report);
 
 	DaaF3442 _daaF3442;
 	DaaCrosstrack _daaCrosstrack;

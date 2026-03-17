@@ -53,9 +53,14 @@ void set_crosstrack_params(float horizontal_separation_m, float vertical_separat
 	param_set(param_handle(px4::params::NAV_TRAFF_COLL_T), &collision_time_s);
 }
 
+matrix::Vector3f velocity_ned_from_track(float heading_rad, float horizontal_speed_m_s, float vertical_speed_up_m_s)
+{
+	return matrix::Vector3f(cosf(heading_rad) * horizontal_speed_m_s, sinf(heading_rad) * horizontal_speed_m_s, -vertical_speed_up_m_s);
+}
+
 aircraft_state_s create_aircraft_state(const matrix::Vector2d &reference_lat_lon, float reference_altitude,
 				       float distance_m, float bearing_rad, float altitude_offset_m, float heading_rad,
-				       const matrix::Vector2f &hor_vert_velocity)
+				       const matrix::Vector3f &velocity_ned)
 {
 	double lat{0.0};
 	double lon{0.0};
@@ -64,7 +69,7 @@ aircraft_state_s create_aircraft_state(const matrix::Vector2d &reference_lat_lon
 	return aircraft_state_s{
 		matrix::Vector2d(lat, lon),
 		reference_altitude + altitude_offset_m,
-		hor_vert_velocity,
+		velocity_ned,
 		heading_rad
 	};
 }
@@ -74,7 +79,7 @@ aircraft_state_s create_aircraft_state(const traffic_data_s &traffic)
 	return aircraft_state_s{
 		matrix::Vector2d(traffic.lat_traffic, traffic.lon_traffic),
 		traffic.alt_traffic,
-		matrix::Vector2f(traffic.vxy_traffic, traffic.vz_traffic),
+		velocity_ned_from_track(traffic.heading_traffic, traffic.vxy_traffic, traffic.vz_traffic),
 		traffic.heading_traffic
 	};
 }
@@ -122,11 +127,11 @@ TEST_F(DaaCrosstrackTest, InvalidTrafficHeadingReturnsNoConflict)
 	const aircraft_state_s uav_state{
 		kUavLatLon,
 		kUavAlt,
-		matrix::Vector2f(0.f, 0.f),
+		matrix::Vector3f(0.f, 0.f, 0.f),
 		0.f
 	};
 	aircraft_state_s traffic_state = create_aircraft_state(kUavLatLon, kUavAlt, 200.f, math::radians(90.f), 0.f,
-					 std::numeric_limits<float>::quiet_NaN(), matrix::Vector2f(30.f, 0.f));
+					 std::numeric_limits<float>::quiet_NaN(), matrix::Vector3f(0.f, -30.f, 0.f));
 
 	// WHEN: The crosstrack implementation evaluates that encounter.
 	daa_stats_s daa_stats{};
@@ -148,11 +153,11 @@ TEST_F(DaaCrosstrackTest, DetectsApproachingConflictAndReportsExpectedStats)
 	const aircraft_state_s uav_state{
 		kUavLatLon,
 		kUavAlt,
-		matrix::Vector2f(0.f, 0.f),
+		matrix::Vector3f(0.f, 0.f, 0.f),
 		0.f
 	};
 	const aircraft_state_s traffic_state = create_aircraft_state(kUavLatLon, kUavAlt, 200.f, math::radians(90.f), 0.f,
-					       math::radians(270.f), matrix::Vector2f(30.f, 0.f));
+					       math::radians(270.f), matrix::Vector3f(0.f, -30.f, 0.f));
 
 	// WHEN: The crosstrack implementation evaluates the encounter.
 	daa_stats_s daa_stats{};
@@ -174,7 +179,7 @@ TEST_F(DaaCrosstrackTest, MatchesLegacyNotebookDataset)
 	const aircraft_state_s uav_state{
 		kUavLatLon,
 		kUavAlt,
-		matrix::Vector2f(0.f, 0.f),
+		matrix::Vector3f(0.f, 0.f, 0.f),
 		0.f
 	};
 

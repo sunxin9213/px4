@@ -40,26 +40,37 @@
 
 AdsbConflict::AdsbConflict() {}
 
+matrix::Vector3f AdsbConflict::velocity_ned_from_transponder_report(const transponder_report_s &transponder_report)
+{
+	const float horizontal_speed_m_s = transponder_report.hor_velocity;
+	const float vertical_speed_up_m_s = transponder_report.ver_velocity;
+
+	if (!PX4_ISFINITE(transponder_report.heading)) {
+		return matrix::Vector3f(horizontal_speed_m_s, 0.f, -vertical_speed_up_m_s);
+	}
+
+	return matrix::Vector3f(cosf(transponder_report.heading) * horizontal_speed_m_s,
+				sinf(transponder_report.heading) * horizontal_speed_m_s,
+				-vertical_speed_up_m_s);
+}
+
 void AdsbConflict::transponder_report_to_aircraft_state(const transponder_report_s &transponder_report,
 		aircraft_state_s &traffic_state)
 {
 	traffic_state.lat_lon = matrix::Vector2d(transponder_report.lat, transponder_report.lon);
 	traffic_state.altitude = transponder_report.altitude;
 	traffic_state.heading = transponder_report.heading;
-	traffic_state.hor_vert_velocity = matrix::Vector2f(transponder_report.hor_velocity, transponder_report.ver_velocity);
+	traffic_state.velocity_ned = velocity_ned_from_transponder_report(transponder_report);
 }
 
 void AdsbConflict::uav_state_to_aircraft_state(const matrix::Vector2d &uav_lat_lon, const float uav_alt,
 		const float uav_heading,
-		const matrix::Vector3f &uav_vel_ENU, aircraft_state_s &uav_state)
+		const matrix::Vector3f &uav_vel_ned, aircraft_state_s &uav_state)
 {
 	uav_state.lat_lon = uav_lat_lon;
 	uav_state.altitude = uav_alt;
 	uav_state.heading = uav_heading;
-	// TODO: the standards should be the ones that take the absolute value in case in the future we want a standard which uses regular vel
-	// Both F3442 and Crosstrack standards intentionally use symmetric and conservative, utilizing absolute horizontal
-	// and vertical speed magnitudes to account for sudden manoeuvres
-	uav_state.hor_vert_velocity = 	matrix::Vector2f(hypotf(uav_vel_ENU(0), uav_vel_ENU(1)), fabsf(uav_vel_ENU(2)));
+	uav_state.velocity_ned = uav_vel_ned;
 }
 
 /**
@@ -67,7 +78,7 @@ void AdsbConflict::uav_state_to_aircraft_state(const matrix::Vector2d &uav_lat_l
  */
 bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const float uav_alt,
 				  const float uav_heading,
-				  const matrix::Vector3f &uav_vel_ENU, const transponder_report_s &transponder_report, detect_and_avoid_s &daa_output)
+				  const matrix::Vector3f &uav_vel_ned, const transponder_report_s &transponder_report, detect_and_avoid_s &daa_output)
 {
 	// Check input data not NAN
 	if (!(PX4_ISFINITE(transponder_report.lat) && PX4_ISFINITE(transponder_report.lon)
@@ -81,7 +92,7 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 		return false;
 	}
 
-	if (!is_vector3f_finite(uav_vel_ENU)) {
+	if (!is_vector3f_finite(uav_vel_ned)) {
 		PX4_DEBUG("DAA lib: Invalid uav vel, Early return");
 		return false;
 	}
@@ -94,7 +105,7 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 
 	// Process input data
 	aircraft_state_s uav_state{};
-	uav_state_to_aircraft_state(uav_lat_lon, uav_alt, uav_heading, uav_vel_ENU, uav_state);
+	uav_state_to_aircraft_state(uav_lat_lon, uav_alt, uav_heading, uav_vel_ned, uav_state);
 
 	aircraft_state_s traffic_state{};
 	transponder_report_to_aircraft_state(transponder_report, traffic_state);

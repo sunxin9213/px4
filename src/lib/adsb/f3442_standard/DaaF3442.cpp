@@ -203,8 +203,10 @@ uint8_t DaaF3442::calculate_daa_stats(const aircraft_state_s &uav_state, const a
 	daa_stats.expected_min_dist_time_sec = predict_head_on_min_distance_time(uav_state, traffic_state, horizontal_dist);
 
 	const matrix::Vector2f distance(fabsf(horizontal_dist), fabsf(vertical_dist));
+	const matrix::Vector2f uav_vel_hor_vert = calculate_horizontal_vertical_speed_magnitudes(uav_state);
+	const matrix::Vector2f traffic_vel_hor_vert = calculate_horizontal_vertical_speed_magnitudes(traffic_state);
 
-	return calculate_conflict_level(distance, uav_state.hor_vert_velocity, traffic_state.hor_vert_velocity);
+	return calculate_conflict_level(distance, uav_vel_hor_vert, traffic_vel_hor_vert);
 }
 
 float DaaF3442::predict_head_on_min_distance_time(const aircraft_state_s &uav_state, const aircraft_state_s &traffic_state,

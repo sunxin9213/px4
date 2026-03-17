@@ -802,24 +802,23 @@ bool DetectAndAvoid::analyse_transponder_report(transponder_report_s &transponde
 	const matrix::Vector2d uav_lat_lon(_navigator->get_global_position()->lat, _navigator->get_global_position()->lon);
 	const float uav_alt = _navigator->get_global_position()->alt;
 	const vehicle_local_position_s &local_position = *_navigator->get_local_position();
-	// Velocity is positive vertically to match transponder_report vert velocity
-	matrix::Vector3f uav_vel_ENU(local_position.vy, local_position.vx, -1.f * local_position.vz);
+	matrix::Vector3f uav_vel_NED(local_position.vx, local_position.vy, local_position.vz);
 
 	// Set infinite velocities to zero to at least detect the fixed-size boundaries in the F3442
-	if (!PX4_ISFINITE(uav_vel_ENU(0))) {
-		uav_vel_ENU(0) = 0.f;
+	if (!PX4_ISFINITE(uav_vel_NED(0))) {
+		uav_vel_NED(0) = 0.f;
 	}
 
-	if (!PX4_ISFINITE(uav_vel_ENU(1))) {
-		uav_vel_ENU(1) = 0.f;
+	if (!PX4_ISFINITE(uav_vel_NED(1))) {
+		uav_vel_NED(1) = 0.f;
 	}
 
-	if (!PX4_ISFINITE(uav_vel_ENU(2))) {
-		uav_vel_ENU(2) = 0.f;
+	if (!PX4_ISFINITE(uav_vel_NED(2))) {
+		uav_vel_NED(2) = 0.f;
 	}
 
-	// Course over ground from the sanitized horizontal velocity.
-	const float uav_heading = atan2f(uav_vel_ENU(0), uav_vel_ENU(1));
+	// Course over ground from the sanitized horizontal NED velocity.
+	const float uav_heading = atan2f(uav_vel_NED(1), uav_vel_NED(0));
 
 	// Default to zero velocity if vel not valid PX4_ADSB_FLAGS_VALID_VELOCITY
 	if (!(transponder_report.flags & transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY)) {
@@ -834,7 +833,7 @@ bool DetectAndAvoid::analyse_transponder_report(transponder_report_s &transponde
 		transponder_report.ver_velocity = velocity_sign * _param_daa_dflt_vel.get();
 	}
 
-	return _adsb_traffic.handle_traffic(uav_lat_lon, uav_alt, uav_heading, uav_vel_ENU, transponder_report, daa_output);
+	return _adsb_traffic.handle_traffic(uav_lat_lon, uav_alt, uav_heading, uav_vel_NED, transponder_report, daa_output);
 }
 
 bool DetectAndAvoid::uav_pose_valid_and_updated() const
