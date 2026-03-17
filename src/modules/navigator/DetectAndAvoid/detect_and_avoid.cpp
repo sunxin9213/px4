@@ -1250,7 +1250,6 @@ bool DetectAndAvoid::stale_conflicts_removed()
 				// Notify removed conflict
 				if (conflict_lvl_requires_warning(removed_conflict.conflict_level)) {
 					notify_traffic_removed(removed_conflict, REMOVE_BUFFER_CAUSE::STALE_CONFLICT);
-					PX4_INFO("DAA stale traffic removed");
 				}
 
 				nb_conflicts_removed++;

@@ -172,7 +172,7 @@ void DetectAndAvoid::notify_traffic_ignored(const conflict_info_s &conflict_info
 
 	_time_last_traffic_ignored = hrt_absolute_time();
 
-	mavlink_log_info(&_mavlink_log_pub, "DAA %s ignored (%d) lvl %d. Caution.\t",
+	mavlink_log_info(&_mavlink_log_pub, "DAA %s ignored (%d) lvl %d.\t",
 			 unique_id_str,
 			 static_cast<uint8_t>(cause),
 			 conflict_info.conflict_level);
@@ -194,7 +194,7 @@ void DetectAndAvoid::notify_traffic_removed(const conflict_info_s &conflict_info
 	char unique_id_str[UTM_GUID_MSG_LENGTH];
 	convert_unique_id_to_string(conflict_info.unique_id, unique_id_str, sizeof(unique_id_str));
 
-	mavlink_log_warning(&_mavlink_log_pub, "DAA %s out (%d) lvl %d (%ds). Caution.\t",
+	mavlink_log_warning(&_mavlink_log_pub, "DAA %s out (%d) lvl %d (%ds).\t",
 			    unique_id_str,
 			    static_cast<uint8_t>(cause),
 			    conflict_info.conflict_level,
@@ -222,19 +222,19 @@ bool DetectAndAvoid::mavlink_log_conflict_by_level(const uint8_t conflict_level,
 
 	case detect_and_avoid_s::DAA_CONFLICT_LVL_LOW:
 	case detect_and_avoid_s::DAA_CONFLICT_LVL_MEDIUM: {
-			mavlink_log_warning(&_mavlink_log_pub, "%s. Caution.\t", message_buffer);
+			mavlink_log_warning(&_mavlink_log_pub, "%s.\t", message_buffer);
 			log_level = events::Log::Warning;
 			break;
 		}
 
 	case detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH: {
-			mavlink_log_warning(&_mavlink_log_pub, "%s. Act?\t", message_buffer);
+			mavlink_log_warning(&_mavlink_log_pub, "%s.\t", message_buffer);
 			log_level = events::Log::Critical;
 			break;
 		}
 
 	case detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL: {
-			mavlink_log_warning(&_mavlink_log_pub, "%s. Act?\t", message_buffer);
+			mavlink_log_warning(&_mavlink_log_pub, "%s.\t", message_buffer);
 			log_level = events::Log::Emergency;
 			break;
 		}
@@ -262,7 +262,7 @@ void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_inf
 
 		char message_buffer[MAX_LOG_MSG_SIZE];
 		snprintf(message_buffer, MAX_LOG_MSG_SIZE,
-			 "DAA_S %s lvl UP %d. %d m",
+			 "DAA SEC: %s lvl UP %d. %d m",
 			 unique_id_str, conflict_level, aircraft_dist);
 
 		events::Log log_level = events::Log::Warning;
@@ -287,7 +287,7 @@ void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_inf
 		if (conflict_level == detect_and_avoid_s::DAA_CONFLICT_LVL_NONE) {
 
 			mavlink_log_info(&_mavlink_log_pub,
-					 "DAA_S %s solved. %d m.\t",
+					 "DAA SEC: %s solved. %d m.\t",
 					 unique_id_str,
 					 aircraft_dist);
 			/* EVENT
@@ -300,11 +300,10 @@ void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_inf
 					"Traffic, conflict solved",
 					conflict_info.unique_id.id, conflict_info.conflict_level, aircraft_dist);
 
-
 		} else {
 
 			mavlink_log_info(&_mavlink_log_pub,
-					 "DAA_S %s lvl DO %d. %d m.\t",
+					 "DAA SEC: %s lvl DOWN %d. %d m.\t",
 					 unique_id_str,
 					 conflict_level,
 					 aircraft_dist);
@@ -318,7 +317,6 @@ void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_inf
 					events::Log::Warning,
 					"Traffic reduction",
 					conflict_info.unique_id.id, conflict_info.conflict_level, aircraft_dist);
-
 		}
 	}
 }
@@ -335,7 +333,7 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 	if (conflict_level == previous_conflict_level) {
 
 		mavlink_log_info(&_mavlink_log_pub,
-				 "DAA_M %s lvl %d. %d m.\t",
+				 "DAA Main: %s lvl %d. %d m.\t",
 				 unique_id_str,
 				 conflict_level,
 				 aircraft_dist);
@@ -350,12 +348,11 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 				"DAA update",
 				conflict_info.unique_id.id, conflict_info.conflict_level, aircraft_dist);
 
-
 	} else if (conflict_level > previous_conflict_level) {
 
 		char message_buffer[MAX_LOG_MSG_SIZE];
 		snprintf(message_buffer, MAX_LOG_MSG_SIZE,
-			 "DAA_M %s lvl UP %d. %d m",
+			 "DAA Main: %s lvl UP %d. %d m",
 			 unique_id_str, conflict_level, aircraft_dist);
 
 		events::Log log_level = events::Log::Warning;
@@ -388,7 +385,7 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 		} else {
 
 			mavlink_log_info(&_mavlink_log_pub,
-					 "DAA_M %s lvl DO %d. %d m.\t",
+					 "DAA Main: %s lvl DOWN %d. %d m.\t",
 					 unique_id_str,
 					 conflict_level,
 					 aircraft_dist);
@@ -416,7 +413,7 @@ void DetectAndAvoid::notify_new_conflict(const conflict_info_s &conflict_info)
 
 	char message_buffer[MAX_LOG_MSG_SIZE];
 	snprintf(message_buffer, MAX_LOG_MSG_SIZE,
-		 "DAA_new %s lvl %d. %d m",
+		 "DAA New %s lvl %d. %d m",
 		 unique_id_str, conflict_level, aircraft_dist);
 
 	events::Log log_level = events::Log::Warning;
@@ -441,7 +438,7 @@ void DetectAndAvoid::notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause
 	switch (cause) {
 
 	case NOTIFY_LANDED_ACT_CAUSE::CONFLICT_AND_ARMED: {
-			mavlink_log_critical(&_mavlink_log_pub, "DAA don't takeoff until air conflict solved!\t");
+			mavlink_log_critical(&_mavlink_log_pub, "DAA do not takeoff until air conflict solved!\t");
 
 			events::send(events::ID("navigator_traffic_no_takeoff"), events::Log::Critical,
 				     "DAA do not takeoff! Conflict with automated act");
@@ -450,7 +447,7 @@ void DetectAndAvoid::notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause
 
 	case NOTIFY_LANDED_ACT_CAUSE::CONFLICT_AND_DISARMED: {
 
-			mavlink_log_critical(&_mavlink_log_pub, "DAA don't arm until air conflict solved!\t");
+			mavlink_log_critical(&_mavlink_log_pub, "DAA do not arm until air conflict solved!\t");
 
 			events::send(events::ID("navigator_traffic_no_arming"), events::Log::Warning,
 				     "DAA do not arm! Conflict with automated act");
