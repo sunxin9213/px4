@@ -230,12 +230,14 @@ void DetectAndAvoid::on_active()
 		most_urgent_conflict_updated = true;
 	}
 
-	if (update_conflict_buffer()) {
+	new_conflicts_pending_notif_s new_conflicts_pending_notif{};
+
+	if (update_conflict_buffer(new_conflicts_pending_notif)) {
 		update_most_urgent_conflict();
 		most_urgent_conflict_updated = true;
 	}
 
-	notify_daa_status_if_needed();
+	notify_if_needed(new_conflicts_pending_notif);
 
 	if (most_urgent_conflict_updated) {
 		publish_most_urgent_conflict();
@@ -380,19 +382,54 @@ void DetectAndAvoid::evaluate_and_publish_action()
 	}
 }
 
-void DetectAndAvoid::notify_daa_status_if_needed()
+void DetectAndAvoid::notify_if_needed(const new_conflicts_pending_notif_s &new_conflicts_pending_notif)
 {
+	bool main_conflict_pending_notif = false;
+
+	for (const unique_id_s &new_conflict_id : new_conflicts_pending_notif) {
+		if (same_unique_id(new_conflict_id, _most_urgent_conflict.unique_id)) {
+			main_conflict_pending_notif = true;
+			break;
+		}
+	}
+
+	// Necessary to avoid a double notification when a new conflict is also the main conflict
+	if (main_conflict_pending_notif) {
+		notify_daa_status(_most_urgent_conflict, _prev_most_urgent_conflict_level, true);
+		_time_last_status_notif = hrt_absolute_time();
+	}
+
+	for (const unique_id_s &new_conflict_id : new_conflicts_pending_notif) {
+		if (main_conflict_pending_notif && same_unique_id(new_conflict_id, _most_urgent_conflict.unique_id)) {
+			continue;
+		}
+
+		const int conflict_idx = find_unique_id_in_buffer(new_conflict_id);
+
+		// No need to notify new conflicts that are not in the buffer anymore
+		if (!is_valid_buffer_idx(conflict_idx)) {
+			continue;
+		}
+
+		notify_new_conflict(_traffic_buffer[conflict_idx]);
+	}
+
+	if (main_conflict_pending_notif) {
+		return;
+	}
+
 	// Always notify if the most urgent conflict level has changed.
 	// Note that the conflict level can de-escalate but the action will not change.
 	if (must_notify(_most_urgent_conflict.conflict_level, _time_last_status_notif,
-			static_cast<hrt_abstime>(_daa_notif_state_s) * 1_s, _prev_most_urgent_conflict_level)) {
+			static_cast<hrt_abstime>(_daa_notif_state_s) * 1_s,
+			_prev_most_urgent_conflict_level)) {
 		notify_daa_status(_most_urgent_conflict, _prev_most_urgent_conflict_level);
 
 		_time_last_status_notif = hrt_absolute_time();
 	}
 }
 
-bool DetectAndAvoid::update_conflict_buffer()
+bool DetectAndAvoid::update_conflict_buffer(new_conflicts_pending_notif_s &new_conflicts_pending_notif)
 {
 	bool buffer_updated = false;
 	transponder_report_s transponder_report{};
@@ -468,9 +505,10 @@ bool DetectAndAvoid::update_conflict_buffer()
 				continue; // Buffer not updated
 			}
 
-			// Always notify a new conflict
 			if (conflict_lvl_requires_warning(current_conflict.conflict_level)) {
-				notify_new_conflict(current_conflict);
+				// Defer warning logs until the full ORB queue has been drained and
+				// the final per-cycle priority order is known.
+				new_conflicts_pending_notif.push_back(current_conflict.unique_id);
 			}
 
 		} else {

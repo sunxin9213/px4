@@ -181,6 +181,8 @@ protected:
 	px4::Array<conflict_info_s, DAA_MAX_TRAFFIC> _traffic_buffer{};
 
 private:
+	using new_conflicts_pending_notif_s = px4::Array<unique_id_s, transponder_report_s::ORB_QUEUE_LENGTH>;
+
 	struct fake_traffic_origin_s {
 		double lat{0.0};
 		double lon{0.0};
@@ -274,12 +276,13 @@ private:
 
 	/* Notifications */
 	orb_advert_t _mavlink_log_pub{nullptr};
-	void notify_daa_status_if_needed();
+	void notify_if_needed(const new_conflicts_pending_notif_s &new_conflicts_pending_notif);
 	bool must_notify(const uint8_t current_conflict_level, const hrt_abstime time_last_notified,
 			 const hrt_abstime interval, const uint8_t previous_conflict_level = 0) const;
 	void notify_new_action(const conflict_info_s &conflict_info, const DAA_ACTION action);
 	void notify_action_on_ground(const NOTIFY_LANDED_ACT_CAUSE cause);
-	void notify_daa_status(const conflict_info_s &conflict_info, const uint8_t previous_conflict_level);
+	void notify_daa_status(const conflict_info_s &conflict_info, const uint8_t previous_conflict_level,
+			       bool new_and_main = false);
 	void maybe_notify_ignored_traffic(const conflict_info_s &conflict, const IGNORE_TRAFFIC_CAUSE cause);
 	void notify_traffic_ignored(const conflict_info_s &conflict_info, const IGNORE_TRAFFIC_CAUSE cause);
 	void notify_traffic_removed(const conflict_info_s &conflict_info, const REMOVE_BUFFER_CAUSE cause);

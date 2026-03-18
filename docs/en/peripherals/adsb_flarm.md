@@ -148,12 +148,15 @@ Available modes:
 - `spam_same`
 - `spam_new`
 - `flags`
+- `queue_fill`
 
 Example:
 
 ```sh
 navigator fake_traffic escalation
 ```
+
+Use `navigator fake_traffic help` for the short mode list and `navigator fake_traffic stop` to cancel a pending scripted run.
 
 ::: warning
 `navigator fake_traffic` injects traffic into the normal DAA pipeline. If the configured action for the triggered conflict level is `Hold`, `Return`, `Land`, or `Terminate`, PX4 can request that action exactly as it would for real traffic.

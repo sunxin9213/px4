@@ -69,6 +69,7 @@ static constexpr float DFLT_lon_uav = 30.f;
 static constexpr float DFLT_alt_uav = 600.f;
 static constexpr hrt_abstime ORB_WAIT_TIMEOUT_US = 200000;
 static constexpr useconds_t ORB_WAIT_POLL_INTERVAL_US = 1000;
+static constexpr useconds_t FAKE_TRAFFIC_BATCH_WAIT_US = 5000;
 static int g_dataman_refcount = 0;
 
 // To run: make tests TESTFILTER=detect_and_avoid
@@ -1101,6 +1102,95 @@ TEST_F(DetectAndAvoidTest, ProcessesAllQueuedTrafficReports)
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
 }
 
+// WHY: The scripted queue-fill scenario should be three distinct full-queue batches, not one oversized burst.
+// WHAT: Run `queue_fill` across consecutive navigator cycles and verify each batch publishes `ORB_QUEUE_LENGTH` reports while
+// keeping the original close conflict as the most urgent one.
+TEST_F(DetectAndAvoidTest, QueueFillScriptRunsThreeFullQueueCycles)
+{
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	sync_navigator_topics();
+
+	ASSERT_GT(transponder_report_s::ORB_QUEUE_LENGTH, 1u);
+
+	drain_mavlink_logs();
+	navigator->run_fake_traffic(DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL);
+	navigator->check_traffic();
+
+	conflict_info_s conflict;
+	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+	ASSERT_EQ(conflict.unique_id.id, 0xDDF0A1u);
+	ASSERT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+
+	const std::vector<std::string> step_1_logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(step_1_logs, "DAA New and Main:"), 1u);
+	EXPECT_EQ(count_logs_with_prefix(step_1_logs, "DAA Main:"), 0u);
+	EXPECT_FALSE(any_log_contains(step_1_logs, "DAA New 5100"));
+
+	px4_usleep(FAKE_TRAFFIC_BATCH_WAIT_US);
+	navigator->check_traffic();
+	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+
+	EXPECT_EQ(conflict.unique_id.id, 0xDDF0A1u);
+	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+
+	const std::vector<std::string> step_2_logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(step_2_logs, "DAA New and Main:"), 0u);
+	EXPECT_EQ(count_logs_with_prefix(step_2_logs, "DAA New "), static_cast<size_t>(DAA_MAX_TRAFFIC - 1));
+	EXPECT_TRUE(any_log_contains(step_2_logs, "DAA New 5100"));
+
+	px4_usleep(FAKE_TRAFFIC_BATCH_WAIT_US);
+	navigator->check_traffic();
+	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+
+	EXPECT_EQ(conflict.unique_id.id, 0xDDF0A1u);
+	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+
+	const std::vector<std::string> step_3_logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(step_3_logs, "DAA New and Main:"), 0u);
+	EXPECT_EQ(count_logs_with_prefix(step_3_logs, "DAA New "), static_cast<size_t>(DAA_MAX_TRAFFIC - 1));
+	EXPECT_TRUE(any_log_contains(step_3_logs, "DAA New 5200"));
+
+	px4_usleep(FAKE_TRAFFIC_BATCH_WAIT_US);
+	drain_mavlink_logs();
+	navigator->check_traffic();
+	const std::vector<std::string> step_4_logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(step_4_logs, "DAA New and Main:"), 0u);
+	EXPECT_EQ(count_logs_with_prefix(step_4_logs, "DAA New "), 0u);
+}
+
+// WHY: Operators need a way to cancel a queued fake-traffic script before it publishes more synthetic traffic.
+// WHAT: Arm a fake-traffic mode, stop it before the next navigator cycle, and verify no synthetic conflicts are emitted.
+TEST_F(DetectAndAvoidTest, StopFakeTrafficCancelsPendingScript)
+{
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	sync_navigator_topics();
+
+	navigator->run_fake_traffic(DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL);
+	navigator->stop_fake_traffic();
+	drain_mavlink_logs();
+
+	navigator->check_traffic();
+
+	conflict_info_s conflict;
+	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+
+	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_NONE);
+
+	const std::vector<std::string> logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA New and Main:"), 0u);
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA New "), 0u);
+}
+
 // WHY: Zero latitude is a valid coordinate and must not be rejected as an uninitialized value.
 // WHAT: Publish traffic on the equator and verify it still produces a conflict.
 TEST_F(DetectAndAvoidTest, AcceptsTrafficOnZeroLatitude)
@@ -1563,6 +1653,86 @@ TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 	const detect_and_avoid_most_urgent_s &callsign_status = _detect_and_avoid_most_urgent_sub.get();
 	EXPECT_EQ(callsign_status.unique_id, colliding_unique_id);
 	EXPECT_EQ(callsign_status.unique_id_encoding, detect_and_avoid_most_urgent_s::UNIQUE_ID_ENCODING_ADSB_CALLSIGN);
+}
+
+// WHY: A new conflict that is immediately the most urgent one should notify the operator only once.
+// WHAT: Inject a single warning-level conflict and verify it emits one combined "new and main" message instead of separate new and main logs.
+TEST_F(DetectAndAvoidTest, NewMostUrgentConflictUsesCombinedNotification)
+{
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	sync_navigator_topics();
+	drain_mavlink_logs();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+
+	const float critical_distance = breach_dist.nmac_hor - 1.f;
+	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	const std::vector<std::string> logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA New and Main:"), 1u);
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA Main:"), 0u);
+	EXPECT_FALSE(any_log_contains(logs, "DAA New DDF0A1"));
+}
+
+// WHY: If a new conflict becomes the most urgent one without changing the highest conflict level, the operator still needs a combined main notification.
+// WHAT: Add a closer conflict at the same level as the current main conflict and verify it emits the combined "new and main" message immediately.
+TEST_F(DetectAndAvoidTest, NewMostUrgentConflictSameLevelStillNotifiesAsMain)
+{
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	sync_navigator_topics();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+
+	const float far_critical_distance = breach_dist.nmac_hor - 1.f;
+	const float close_critical_distance = breach_dist.nmac_hor - 10.f;
+	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", far_critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	drain_mavlink_logs();
+
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", close_critical_distance, 0.0f, 0.0f,
+				critical_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	conflict_info_s conflict;
+	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+	ASSERT_EQ(conflict.unique_id.id, 7249787u);
+	ASSERT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
+
+	const std::vector<std::string> logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA New and Main:"), 1u);
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA Main:"), 0u);
+	EXPECT_FALSE(any_log_contains(logs, "DAA New 6E9F7B"));
+	EXPECT_TRUE(any_log_contains(logs, "DAA New and Main: 6E9F7B lvl 4."));
 }
 
 // WHY: Escalating the primary conflict should not also emit a secondary-traffic notification for the same update.

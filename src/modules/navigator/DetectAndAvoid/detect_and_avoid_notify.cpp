@@ -321,22 +321,37 @@ void DetectAndAvoid::notify_existing_traffic(const conflict_info_s &conflict_inf
 	}
 }
 
-void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, const uint8_t previous_conflict_level)
+void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, const uint8_t previous_conflict_level,
+				       const bool new_and_main)
 {
 	const uint16_t aircraft_dist = static_cast<uint16_t>(fabsf(conflict_info.aircraft_dist));
 	const uint8_t conflict_level = conflict_info.conflict_level;
+	const char *const prefix = new_and_main ? "DAA New and Main:" : "DAA Main:";
 
 	char unique_id_str[UTM_GUID_MSG_LENGTH];
 	convert_unique_id_to_string(conflict_info.unique_id, unique_id_str, sizeof(unique_id_str));
 
 	// No change in conflict level, warning only
 	if (conflict_level == previous_conflict_level) {
+		char message_buffer[MAX_LOG_MSG_SIZE];
+		snprintf(message_buffer, MAX_LOG_MSG_SIZE,
+			 "%s %s lvl %d. %d m",
+			 prefix,
+			 unique_id_str,
+			 conflict_level,
+			 aircraft_dist);
 
-		mavlink_log_info(&_mavlink_log_pub,
-				 "DAA Main: %s lvl %d. %d m.\t",
-				 unique_id_str,
-				 conflict_level,
-				 aircraft_dist);
+		events::Log log_level = events::Log::Warning;
+
+		if (new_and_main) {
+			if (!mavlink_log_conflict_by_level(conflict_level, message_buffer, log_level)) {
+				return;
+			}
+
+		} else {
+			mavlink_log_info(&_mavlink_log_pub, "%s.\t", message_buffer);
+		}
+
 		/* EVENT
 		 * @description
 		 * - ID: {1}
@@ -344,7 +359,7 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 		 * - distance: {3m}
 		 */
 		events::send<uint64_t, uint8_t, uint32_t>(events::ID("navigator_closest_traffic_update"),
-				events::Log::Warning,
+				log_level,
 				"DAA update",
 				conflict_info.unique_id.id, conflict_info.conflict_level, aircraft_dist);
 
@@ -352,8 +367,8 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 
 		char message_buffer[MAX_LOG_MSG_SIZE];
 		snprintf(message_buffer, MAX_LOG_MSG_SIZE,
-			 "DAA Main: %s lvl UP %d. %d m",
-			 unique_id_str, conflict_level, aircraft_dist);
+			 "%s %s lvl UP %d. %d m",
+			 prefix, unique_id_str, conflict_level, aircraft_dist);
 
 		events::Log log_level = events::Log::Warning;
 
@@ -385,7 +400,8 @@ void DetectAndAvoid::notify_daa_status(const conflict_info_s &conflict_info, con
 		} else {
 
 			mavlink_log_info(&_mavlink_log_pub,
-					 "DAA Main: %s lvl DOWN %d. %d m.\t",
+					 "%s %s lvl DOWN %d. %d m.\t",
+					 prefix,
 					 unique_id_str,
 					 conflict_level,
 					 aircraft_dist);
