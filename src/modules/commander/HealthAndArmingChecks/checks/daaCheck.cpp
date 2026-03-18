@@ -41,9 +41,13 @@
 
 #include "daaCheck.hpp"
 
-void DaaChecks::checkAndReport(const Context &, Report &reporter)
+void DaaChecks::checkAndReport(const Context &context, Report &reporter)
 {
 	if (_param_daa_en.get() <= 0) {
+		return;
+	}
+
+	if (context.isArmed()) {
 		return;
 	}
 
@@ -66,6 +70,6 @@ void DaaChecks::checkAndReport(const Context &, Report &reporter)
 				    events::Log::Error, "Air conflict detected");
 
 	if (reporter.mavlink_log_pub()) {
-		mavlink_log_critical(reporter.mavlink_log_pub(), "Air conflict detected\t");
+		mavlink_log_critical(reporter.mavlink_log_pub(), "In conflict with automated DAA action\t");
 	}
 }

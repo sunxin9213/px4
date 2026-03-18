@@ -362,3 +362,57 @@ TEST_F(ReporterTest, daaCheckIgnoresStaleConflict)
 	// THEN: Stale DAA data no longer blocks arming or re-emits the conflict event.
 	EXPECT_FALSE(saw_daa_conflict_event);
 }
+
+// WHY: DAA is implemented as an arming check and must not emit prearm failures after the vehicle is armed.
+// WHAT: Publish a fresh blocking conflict while the vehicle is armed and verify the DAA arming event is not sent.
+TEST_F(ReporterTest, daaCheckIgnoresConflictWhileArmed)
+{
+	param_control_autosave(false);
+	param_reset_all();
+
+	// GIVEN: DAA arming checks are enabled and the vehicle is armed
+	const int32_t daa_enabled = 1;
+	const int32_t daa_timeout_s = 1;
+	param_set(param_handle(px4::params::DAA_EN), &daa_enabled);
+	param_set(param_handle(px4::params::DAA_TRAFF_TOUT), &daa_timeout_s);
+
+	uORB::Publication<detect_and_avoid_most_urgent_s> daa_pub{ORB_ID(detect_and_avoid_most_urgent)};
+	DaaChecks daa_checks;
+
+	vehicle_status_s status{};
+	status.nav_state = vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION;
+	status.arming_state = vehicle_status_s::ARMING_STATE_ARMED;
+	Context context{status};
+
+	failsafe_flags_s failsafe_flags{};
+	Report reporter{failsafe_flags, 0_s};
+	uORB::Subscription event_sub{ORB_ID(event)};
+	event_s event{};
+
+	while (event_sub.update(&event)) {}
+
+	// WHEN: A conflict with automated action is published while the vehicle is armed
+	detect_and_avoid_most_urgent_s daa_status{};
+	daa_status.timestamp = hrt_absolute_time();
+	daa_status.has_action = true;
+	daa_status.conflict_level = 3;
+	daa_status.aircraft_dist = 15.f;
+	daa_pub.publish(daa_status);
+
+	// THEN: The conflict does not block arming and does not emit the conflict event.
+	reporter.reset();
+	daa_checks.checkAndReport(context, reporter);
+	reporter.finalize();
+	reporter.report(false);
+	EXPECT_TRUE(reporter.canArm(vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION));
+
+	bool saw_daa_conflict_event = false;
+
+	while (event_sub.update(&event)) {
+		if (event.id == events::ID("check_daa_conflict")) {
+			saw_daa_conflict_event = true;
+		}
+	}
+
+	EXPECT_FALSE(saw_daa_conflict_event);
+}

@@ -248,12 +248,13 @@ Action behavior:
 
 ## Arming, Preflight, and Ground Behavior
 
-The commander health checks subscribe to `detect_and_avoid_most_urgent`.
+The commander health checks subscribe to `detect_and_avoid_most_urgent` while the vehicle is disarmed.
 
 Preflight behavior:
 
 - If DAA is enabled and the most urgent conflict requires an automatic action, arming is rejected until the conflict clears.
 - If the most urgent conflict is configured as `Warn only`, arming is not blocked.
+- Once the vehicle is armed, commander stops emitting the prearm DAA conflict warning. In-flight conflict handling continues through the navigator action logic and DAA status messages.
 
 Ground behavior:
 
@@ -383,11 +384,10 @@ Message families and timing:
       - FAILED_INCLUSION = 3,
       - FAILED_TO_GET_LVL = 4,
       - INVALID_INDEX = 5
-- **Actions:** `DAA <ID>: Hold!`, `Return!`, `Land!`, and the on-ground `do not arm` / `do not takeoff` warnings only appear when a conflict level is configured with an automatic action stronger than `Warn only`. The default DAA parameters are warn-only so by default these action messages are not emitted.
+- **Actions:** `DAA <ID>: Hold!`, `Return!`, `Land!`, `Terminate!`, and the on-ground `DAA do not arm until air conflict solved!` / `DAA do not takeoff until air conflict solved!` warnings only appear when a conflict level is configured with an automatic action stronger than `Warn only`. The default DAA parameters are warn-only so by default these action messages are not emitted.
 - **No more conflicts:** `DAA all conflicts solved.`: emitted immediately when the most urgent conflict clears and no warning-level conflicts remain.
 
 Note: `<ID>` is the chosen unique identifier for that traffic item: ICAO if present, otherwise ADS-B callsign, otherwise a shortened UAS ID.
-
 
 ## Testing and Simulation
 
@@ -469,13 +469,30 @@ Under those assumptions, the expected operator-visible messages are:
   - Callsign case `LX00777A`: the same level sequence as above, but with `LX00777A` as the identifier.
   - UAS ID fallback case: the same level sequence as above, but with the shortened board-dependent UAS ID string as the identifier e.g., `eaebecedee`.
 - `escalation` thirty step conflict with single incmoing aircraft flying towards the UAV.
-  - No DAA warning is expected from `3000 m` down to about `2300 m`.
-  - At about `2200 m`: `DAA New and Main: 9F3FA3 lvl UP 1. 2200 m.`
-  - At about `1800 m`: `DAA Main: 9F3FA3 lvl UP 2. 1800 m.`
-  - At about `600 m`: `DAA Main: 9F3FA3 lvl UP 3. 600 m.`
-  - At about `100 m`: `DAA Main: 9F3FA3 lvl UP 4. 100 m.`
-  - After timeout: `DAA 9F3FA3 out (0) lvl 4 (21s).` followed by `DAA all conflicts solved.`
-  - No `DAA SEC` or automatic-action messages are expected with the default warn-only parameters.
+  - Example with default warn-only parameters:
+
+     - No DAA warning is expected from `3000 m` down to about `2300 m`.
+     - At about `2200 m`: `DAA New and Main: 9F3FA3 lvl UP 1. 2200 m.`
+     - At about `1800 m`: `DAA Main: 9F3FA3 lvl UP 2. 1800 m.`
+     - At about `600 m`: `DAA Main: 9F3FA3 lvl UP 3. 600 m.`
+     - At about `100 m`: `DAA Main: 9F3FA3 lvl UP 4. 100 m.`
+     - After timeout: `DAA 9F3FA3 out (0) lvl 4 (21s).` followed by `DAA all conflicts solved.`
+     - No `DAA SEC` or automatic-action messages are expected with the default warn-only parameters.
+
+   - Example with actions defined as Hold, Return, Land, and Terminate: `DAA: Actions lvl: low: 2, med: 3, high: 4, crit: 5`:
+     - `DAA New and Main: 9F3FA3 lvl UP 1. 2366 m.`
+     - Hold triggered on augmented WC breach: `DAA 9F3FA3: Hold! lvl 1. 2366 m.`
+     - `DAA Main: 9F3FA3 lvl UP 2. 1773 m.`
+     - Return triggered on augmented NMAC breach: `DAA 9F3FA3: Return! lvl 2. 1773 m.`
+        - `[commander] Returning to launch`
+        - `[navigator] RTL: start return at 519 m (30 m above destination)`
+     - `DAA Main: 9F3FA3 lvl 2. 849 m.`
+     - `DAA Main: 9F3FA3 lvl UP 3. 527 m.`
+     - Land triggered on WC breach: `DAA 9F3FA3: Land! lvl 3. 527 m.`
+        - `[commander] Landing at current position`
+     - `DAA Main: 9F3FA3 lvl UP 4. 124 m.`
+     - Terminate triggered on NMAC breach: `DAA 9F3FA3 act: Terminate! lvl 4 dist 124m`
+       - `[failsafe] Failsafe activated`
 - `spam_same` fourty step conflict with an aircraft spamming transponder reports from the same location.
   - First sample only: `DAA New and Main: 61F77C lvl UP 3. 199 m.`
   - The remaining `39` updates refresh the same conflict entry but do not emit extra status lines because the level does not change and the whole scenario finishes before [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE) elapses. Eventually the traffic becomes stale: ` DAA 61F77C out (0) lvl 3 (20s).` followed by `DAA all conflicts solved.`.
