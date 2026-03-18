@@ -67,6 +67,69 @@ namespace navigator
 Navigator *g_navigator;
 }
 
+#if CONFIG_NAVIGATOR_ADSB
+namespace
+{
+int print_fake_traffic_usage(const char *reason = nullptr)
+{
+	if (reason) {
+		PX4_WARN("%s\n", reason);
+	}
+
+	PX4_INFO_RAW("Usage:\n");
+	PX4_INFO_RAW("  navigator fake_traffic [mode]\n");
+	PX4_INFO_RAW("  navigator fake_traffic stop\n");
+	PX4_INFO_RAW("  navigator fake_traffic help\n");
+	PX4_INFO_RAW("\n");
+	PX4_INFO_RAW("Modes:\n");
+	PX4_INFO_RAW("  unique_ids   identifier fallback checks\n");
+	PX4_INFO_RAW("  escalation   one target getting closer\n");
+	PX4_INFO_RAW("  spam_same    repeated updates for one target\n");
+	PX4_INFO_RAW("  spam_new     many new targets\n");
+	PX4_INFO_RAW("  flags        invalid velocity-flag case\n");
+	PX4_INFO_RAW("  queue_fill   3 batches of ORB_QUEUE_LENGTH\n");
+	PX4_INFO_RAW("\n");
+	PX4_INFO_RAW("Warning: fake traffic runs through the normal DAA pipeline and can trigger configured actions.\n");
+	return 0;
+}
+
+bool parse_fake_traffic_mode(const char *mode_name, DetectAndAvoid::FAKE_TRAFF_MODE &mode)
+{
+	if (!strcmp(mode_name, "unique_ids")) {
+		mode = DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS;
+		return true;
+	}
+
+	if (!strcmp(mode_name, "escalation")) {
+		mode = DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION;
+		return true;
+	}
+
+	if (!strcmp(mode_name, "spam_same")) {
+		mode = DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME;
+		return true;
+	}
+
+	if (!strcmp(mode_name, "spam_new")) {
+		mode = DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW;
+		return true;
+	}
+
+	if (!strcmp(mode_name, "flags")) {
+		mode = DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS;
+		return true;
+	}
+
+	if (!strcmp(mode_name, "queue_fill")) {
+		mode = DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL;
+		return true;
+	}
+
+	return false;
+}
+} // namespace
+#endif // CONFIG_NAVIGATOR_ADSB
+
 Navigator::Navigator() :
 	ModuleParams(nullptr),
 	_loop_perf(perf_alloc(PC_ELAPSED, "navigator")),
@@ -1268,6 +1331,11 @@ void Navigator::run_fake_traffic(DetectAndAvoid::FAKE_TRAFF_MODE mode)
 					   get_global_position()->alt);
 }
 
+void Navigator::stop_fake_traffic()
+{
+	_detect_and_avoid.stop_fake_traffic();
+}
+
 void Navigator::check_traffic()
 {
 	_detect_and_avoid.on_active();
@@ -1321,31 +1389,32 @@ int Navigator::custom_command(int argc, char *argv[])
 		DetectAndAvoid::FAKE_TRAFF_MODE mode = DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS;
 
 		if (argc > 1) {
-			if (!strcmp(argv[1], "unique_ids")) {
-				mode = DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS;
+			if (!strcmp(argv[1], "help")) {
+				return print_fake_traffic_usage();
+			}
 
-			} else if (!strcmp(argv[1], "escalation")) {
-				mode = DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION;
+			if (!strcmp(argv[1], "stop")) {
+				if (argc > 2) {
+					return print_fake_traffic_usage("fake_traffic stop takes no extra arguments");
+				}
 
-			} else if (!strcmp(argv[1], "spam_same")) {
-				mode = DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME;
+				get_instance()->stop_fake_traffic();
+				PX4_INFO("DAA: fake traffic stopped");
+				return 0;
+			}
 
-			} else if (!strcmp(argv[1], "spam_new")) {
-				mode = DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW;
-
-			} else if (!strcmp(argv[1], "flags")) {
-				mode = DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS;
-
-			} else {
-				return print_usage("unknown fake_traffic mode");
+			if (!parse_fake_traffic_mode(argv[1], mode)) {
+				return print_fake_traffic_usage("unknown fake_traffic mode");
 			}
 		}
 
 		get_instance()->run_fake_traffic(mode);
 
 		return 0;
-#endif // CONFIG_NAVIGATOR_ADSB
+
 	}
+
+#endif // CONFIG_NAVIGATOR_ADSB
 
 	return print_usage("unknown command");
 }
@@ -1696,8 +1765,7 @@ controller.
 	PRINT_MODULE_USAGE_NAME("navigator", "controller");
 	PRINT_MODULE_USAGE_COMMAND("start");
 	PRINT_MODULE_USAGE_COMMAND_DESCR("fencefile", "load a geofence file from SD card, stored at etc/geofence.txt");
-	PRINT_MODULE_USAGE_COMMAND_DESCR("fake_traffic",
-					 "publish synthetic DAA traffic. WARNING: can trigger configured DAA actions, including terminate. Modes: unique_ids, escalation, spam_same, spam_new, flags");
+	PRINT_MODULE_USAGE_COMMAND_DESCR("fake_traffic", "run synthetic DAA traffic; use 'navigator fake_traffic help'");
 	PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 
 	return 0;

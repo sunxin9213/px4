@@ -153,6 +153,7 @@ public:
 	 */
 	void check_traffic();
 	void run_fake_traffic(DetectAndAvoid::FAKE_TRAFF_MODE mode = DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS);
+	void stop_fake_traffic();
 #endif // CONFIG_NAVIGATOR_ADSB
 
 	/**

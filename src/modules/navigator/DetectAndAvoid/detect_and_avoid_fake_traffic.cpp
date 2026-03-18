@@ -47,7 +47,7 @@ namespace
 {
 // Each fake-traffic mode is a deterministic script. `run_fake_traffic()` only
 // stores the selected mode and an ownship position snapshot; `process_fake_traffic()`
-// later publishes one scripted report at a time from the navigator update loop.
+// later publishes the scripted reports that are due from the navigator update loop.
 static constexpr uint16_t k_default_fake_traffic_flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
 		transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING |
 		transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY |
@@ -177,6 +177,104 @@ static constexpr fake_traffic_script_step_s k_spam_new_script[] {
 	}, // E16498 CRITICAL
 };
 
+static constexpr fake_traffic_script_step_s k_flags_script[] {
+	{
+		0, "L07NOVEL", 100.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_velocity_not_valid_flags, 0
+	}
+};
+
+template <size_t N>
+bool get_script_step(const fake_traffic_script_step_s(&script)[N], const uint8_t step_idx,
+		     fake_traffic_script_step_s &step)
+{
+	if (step_idx >= N) {
+		return false;
+	}
+
+	step = script[step_idx];
+	return true;
+}
+
+bool get_scripted_fake_traffic_step(const DetectAndAvoid::FAKE_TRAFF_MODE mode, const uint8_t step_idx,
+				    fake_traffic_script_step_s &step)
+{
+	switch (mode) {
+	case DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS:
+		return get_script_step(k_unique_id_script, step_idx, step);
+
+	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW:
+		return get_script_step(k_spam_new_script, step_idx, step);
+
+	case DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS:
+		return get_script_step(k_flags_script, step_idx, step);
+
+	default:
+		return false;
+	}
+}
+
+bool get_queue_fill_step(const uint8_t report_idx, fake_traffic_script_step_s &step)
+{
+	constexpr uint8_t batch_count = 3;
+	constexpr uint8_t reports_per_batch = transponder_report_s::ORB_QUEUE_LENGTH;
+	constexpr uint8_t total_report_count = batch_count * reports_per_batch;
+	constexpr uint8_t replace_count = (reports_per_batch < (DAA_MAX_TRAFFIC - 1))
+					  ? reports_per_batch : (DAA_MAX_TRAFFIC - 1);
+	constexpr hrt_abstime batch_delay = 2_s;
+	constexpr uint32_t main_icao = 0xDDF0A1u;
+	constexpr uint32_t step_2_icao_base = 0x510000u;
+	constexpr uint32_t step_3_icao_base = 0x520000u;
+	constexpr float main_distance = 100.f;
+	constexpr float step_2_first_distance = 800.f;
+	constexpr float step_2_distance_delta = 10.f;
+	constexpr float step_3_distance_delta = 20.f;
+	constexpr float step_2_closest_distance = step_2_first_distance - ((reports_per_batch - 1u) * step_2_distance_delta);
+	constexpr float step_3_first_distance = step_2_closest_distance - (replace_count * step_3_distance_delta);
+
+	if (report_idx >= total_report_count) {
+		return false;
+	}
+
+	// `queue_fill` is a three-batch scenario. Each batch publishes exactly
+	// `reports_per_batch` reports, but only one batch is allowed per navigator
+	// cycle so the queue drain and the scripted step count stay distinct.
+	const uint8_t batch_idx = report_idx / reports_per_batch;
+	const uint8_t report_idx_in_batch = report_idx % reports_per_batch;
+	const bool end_of_batch = (report_idx_in_batch + 1u) == reports_per_batch;
+	const hrt_abstime delay_to_next = (end_of_batch && (batch_idx + 1u) < batch_count) ? batch_delay : 0;
+
+	switch (batch_idx) {
+	case 0:
+		step = {
+			main_icao, "DDF0A1", main_distance, 0.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_to_next
+		};
+		return true;
+
+	case 1:
+		step = {
+			static_cast<uint32_t>(step_2_icao_base + report_idx_in_batch + 1u), "",
+			step_2_first_distance - (report_idx_in_batch * step_2_distance_delta),
+			0.1f * static_cast<float>(report_idx_in_batch), 0.0f, 0.0f, 20.0f, 0.0f,
+			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_to_next
+		};
+		return true;
+
+	case 2:
+		step = {
+			static_cast<uint32_t>(step_3_icao_base + report_idx_in_batch + 1u), "",
+			step_3_first_distance + (report_idx_in_batch * step_3_distance_delta),
+			0.1f * static_cast<float>(report_idx_in_batch), 0.0f, 0.0f, 20.0f, 0.0f,
+			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_to_next
+		};
+		return true;
+
+	default:
+		return false;
+	}
+}
+
 const char *fake_traffic_mode_to_string(const DetectAndAvoid::FAKE_TRAFF_MODE mode)
 {
 	switch (mode) {
@@ -195,6 +293,9 @@ const char *fake_traffic_mode_to_string(const DetectAndAvoid::FAKE_TRAFF_MODE mo
 	case DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS:
 		return "flags";
 
+	case DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL:
+		return "queue_fill";
+
 	default:
 		return nullptr;
 	}
@@ -205,47 +306,42 @@ bool get_fake_traffic_step(const DetectAndAvoid::FAKE_TRAFF_MODE mode, const uin
 {
 	switch (mode) {
 	case DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS:
+	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW:
+	case DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS:
+		return get_scripted_fake_traffic_step(mode, step_idx, step);
 
-		step = k_unique_id_script[step_idx];
-		return step_idx < sizeof(k_unique_id_script) / sizeof(k_unique_id_script[0]);
+	case DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION: {
+			static constexpr uint8_t step_count = 30;
+			static constexpr hrt_abstime delay_esc = 2_s;
 
-	case DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION:
+			if (step_idx >= step_count) {
+				return false;
+			}
 
-		constexpr hrt_abstime delay_to_next = 2_s;
-
-		step = {10436515, "9F3FA3", 3000.f - (100.f * step_idx), 1.0f, 0.0f, 0.0f, 50.0f, 0.0f,
-			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_to_next
-		       };
-
-
-		return step_idx < 29;
-
-	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME:
-		if (step_idx >= 40) {
-			return false;
+			step = {
+				10436515, "9F3FA3", 3000.f - (100.f * step_idx), 1.0f, 0.0f, 0.0f, 50.0f, 0.0f,
+				transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_esc
+			};
+			return true;
 		}
 
-		constexpr hrt_abstime delay_to_next = 100_ms;
+	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME: {
+			static constexpr uint8_t step_count = 40;
+			static constexpr hrt_abstime delay_spam = 100_ms;
 
-		step = {6420348, "61F77C", 200.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
-			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_to_next
-		       };
+			if (step_idx >= step_count) {
+				return false;
+			}
 
-		return step_idx < 39;
+			step = {
+				6420348, "61F77C", 200.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+				transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_spam
+			};
+			return true;
+		}
 
-	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW:
-
-		step = k_spam_new_script[step_idx];
-
-		return step_idx < sizeof(k_spam_new_script) / sizeof(k_spam_new_script[0]);
-
-	case DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS:
-
-		step = {0, "L07NOVEL", 100.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_velocity_not_valid_flags, 0
-		       };
-
-		return step_idx < 0;
+	case DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL:
+		return get_queue_fill_step(step_idx, step);
 
 	default:
 		return false;
@@ -273,6 +369,7 @@ void DetectAndAvoid::run_fake_traffic(const FAKE_TRAFF_MODE mode, const double l
 		_fake_traffic_state.origin.alt = alt_uav;
 	}
 
+	PX4_WARN("DAA: fake traffic can trigger configured actions, including terminate");
 	PX4_INFO("DAA: fake traffic '%s' scheduled", mode_name);
 }
 
@@ -284,10 +381,11 @@ void DetectAndAvoid::stop_fake_traffic()
 
 void DetectAndAvoid::process_fake_traffic()
 {
-	// The shell command only arms the script
-	fake_traffic_script_step_s step {};
-	fake_traffic_origin_s origin{};
+	// The shell command only arms the script.
+	// `queue_fill` is the only burst mode. All other modes publish at most one
+	// report per navigator update, even if a future script adds zero-delay steps.
 	const hrt_abstime now = hrt_absolute_time();
+	uint8_t max_reports_per_cycle = 1;
 
 	{
 		const LockGuard lg{_fake_traffic_mutex};
@@ -296,24 +394,44 @@ void DetectAndAvoid::process_fake_traffic()
 			return;
 		}
 
-		if ((_fake_traffic_state.next_publish_at != 0) && (now < _fake_traffic_state.next_publish_at)) {
-			return;
-		}
-
-		if (!get_fake_traffic_step(_fake_traffic_state.mode, _fake_traffic_state.next_step_idx, step)) {
-			_fake_traffic_state.clear();
-			return;
-		}
-
-		origin = _fake_traffic_state.origin;
-
-		++_fake_traffic_state.next_step_idx;
-		_fake_traffic_state.next_publish_at = now + step.delay_to_next;
+		max_reports_per_cycle = (_fake_traffic_state.mode == DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL) ?
+				transponder_report_s::ORB_QUEUE_LENGTH : 1u;
 	}
 
-	fake_traffic(step.icao_address, step.callsign, step.distance, step.direction,
-		     step.traffic_heading, step.altitude_diff, step.hor_velocity, step.ver_velocity,
-		     step.emitter_type, origin.lat, origin.lon, origin.alt, step.flags);
+	for (uint8_t published_reports = 0; published_reports < max_reports_per_cycle; ++published_reports) {
+		fake_traffic_script_step_s step{};
+		fake_traffic_origin_s origin{};
+
+		{
+			const LockGuard lg{_fake_traffic_mutex};
+
+			if (!_fake_traffic_state.active) {
+				return;
+			}
+
+			if ((_fake_traffic_state.next_publish_at != 0) && (now < _fake_traffic_state.next_publish_at)) {
+				return;
+			}
+
+			if (!get_fake_traffic_step(_fake_traffic_state.mode, _fake_traffic_state.next_step_idx, step)) {
+				_fake_traffic_state.clear();
+				return;
+			}
+
+			origin = _fake_traffic_state.origin;
+
+			++_fake_traffic_state.next_step_idx;
+			_fake_traffic_state.next_publish_at = now + step.delay_to_next;
+		}
+
+		fake_traffic(step.icao_address, step.callsign, step.distance, step.direction,
+			     step.traffic_heading, step.altitude_diff, step.hor_velocity, step.ver_velocity,
+			     step.emitter_type, origin.lat, origin.lon, origin.alt, step.flags);
+
+		if (step.delay_to_next != 0) {
+			return;
+		}
+	}
 }
 
 void DetectAndAvoid::fake_traffic(uint32_t icao_address, const char *callsign, float distance, float direction,

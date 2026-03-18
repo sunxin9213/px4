@@ -143,7 +143,8 @@ public:
 		ESCALATION = 1,
 		SPAM_SAME = 2,
 		SPAM_NEW = 3,
-		FLAGS = 4
+		FLAGS = 4,
+		QUEUE_FILL = 5
 	};
 
 	/* Unique ID conversion */
@@ -166,6 +167,7 @@ public:
 	 * full script so the synthetic traffic stays anchored to a fixed test origin.
 	 */
 	void run_fake_traffic(FAKE_TRAFF_MODE mode, double lat_uav, double lon_uav, float alt_uav);
+	void stop_fake_traffic();
 
 	void fake_traffic(uint32_t icao_address, const char *const callsign, float distance, float direction = 0,
 			  float traffic_heading = 0,
@@ -224,7 +226,7 @@ private:
 
 	/* Handle traffic buffer */
 	bool try_removing_stale_conflicts();
-	bool update_conflict_buffer();
+	bool update_conflict_buffer(new_conflicts_pending_notif_s &new_conflicts_pending_notif);
 	bool handle_existing_conflict(const conflict_info_s &current_conflict, const int current_conflict_idx);
 	bool handle_new_conflict(const conflict_info_s &current_conflict);
 	bool stale_conflicts_removed();
@@ -307,7 +309,6 @@ private:
 	static bool is_null_terminated(const char *array, size_t max_length);
 	static bool same_unique_id(const unique_id_s &lhs, const unique_id_s &rhs);
 	void process_fake_traffic();
-	void stop_fake_traffic();
 
 	/* Debug functions */
 #if defined(DEBUG_BUILD)
