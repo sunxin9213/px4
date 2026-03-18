@@ -1238,7 +1238,7 @@ TEST_F(DetectAndAvoidTest, NegativeNotificationIntervalIsClampedToZero)
 
 	wait_for_topic_update(_mavlink_log_sub);
 	const std::vector<std::string> logs = drain_mavlink_logs();
-	EXPECT_TRUE(any_log_contains(logs, "don't takeoff"));
+	EXPECT_TRUE(any_log_contains(logs, "do not takeoff"));
 }
 
 // WHY: The first landed warning should not depend on system uptime; otherwise large positive notification intervals can suppress the initial safety message.
@@ -1282,7 +1282,7 @@ TEST_F(DetectAndAvoidTest, FirstLandedWarningIsImmediateWithPositiveInterval)
 	const std::vector<std::string> logs = drain_mavlink_logs();
 
 	// THEN: The first on-ground warning is emitted immediately instead of waiting for the interval to elapse.
-	EXPECT_TRUE(any_log_contains(logs, "don't takeoff"));
+	EXPECT_TRUE(any_log_contains(logs, "do not takeoff"));
 }
 
 // WHY: Conflict-shaping parameters are reboot-required, so an active DAA instance must keep using the latched values until the next activation.
@@ -1565,6 +1565,61 @@ TEST_F(DetectAndAvoidTest, DifferentEncodingsDoNotShareBufferSlot)
 	EXPECT_EQ(callsign_status.unique_id_encoding, detect_and_avoid_most_urgent_s::UNIQUE_ID_ENCODING_ADSB_CALLSIGN);
 }
 
+// WHY: Escalating the primary conflict should not also emit a secondary-traffic notification for the same update.
+// WHAT: Raise the most urgent conflict while another traffic item remains active and verify only the main-status log is emitted.
+TEST_F(DetectAndAvoidTest, MostUrgentEscalationDoesNotSendSecondaryNotification)
+{
+	// GIVEN: One primary medium conflict and one secondary low conflict are active.
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
+	const float hor_velocity = 20.f;
+	const float ver_velocity = 0.f;
+
+	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
+	sync_navigator_topics();
+
+	breach_distances_s breach_dist;
+	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
+
+	const float medium_distance = breach_dist.wc_hor + 1.f;
+	const float medium_alt_diff = breach_dist.wc_vert + 1.f;
+	const float high_distance = breach_dist.nmac_hor + 1.f;
+	const float high_alt_diff = breach_dist.nmac_vert + 1.f;
+	const float low_distance = breach_dist.aug_nmac_hor + 1.f;
+	const float low_alt_diff = breach_dist.aug_nmac_vert + 1.f;
+
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", medium_distance, 0.0f, 0.0f,
+				medium_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(7249787, "6E9F7B", low_distance, 0.0f, 0.0f, low_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	drain_mavlink_logs();
+
+	// WHEN: The most urgent conflict escalates but stays the most urgent entry.
+	publish_traffic_and_check([&]() {
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", high_distance, 0.0f, 0.0f, high_alt_diff,
+				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
+	});
+
+	conflict_info_s conflict;
+	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
+	ASSERT_EQ(conflict.unique_id.id, 14545057u);
+	ASSERT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_HIGH);
+
+	// THEN: Only the most-urgent notification is emitted for that update.
+	const std::vector<std::string> logs = drain_mavlink_logs();
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA Main:"), 1u);
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA SEC:"), 0u);
+}
+
 // WHY: De-escalating the primary conflict should not also emit a secondary-traffic notification for the same update.
 // WHAT: Lower the most urgent conflict while another traffic item remains active and verify only the main-status log is emitted.
 TEST_F(DetectAndAvoidTest, MostUrgentDeescalationDoesNotSendSecondaryNotification)
@@ -1616,8 +1671,8 @@ TEST_F(DetectAndAvoidTest, MostUrgentDeescalationDoesNotSendSecondaryNotificatio
 
 	// THEN: Only the most-urgent notification is emitted for that update.
 	const std::vector<std::string> logs = drain_mavlink_logs();
-	EXPECT_EQ(count_logs_with_prefix(logs, "DAA_M"), 1u);
-	EXPECT_EQ(count_logs_with_prefix(logs, "DAA_S"), 0u);
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA Main:"), 1u);
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA SEC:"), 0u);
 }
 
 // WHY: Secondary traffic still needs explicit operator feedback when its conflict resolves.
@@ -1672,7 +1727,7 @@ TEST_F(DetectAndAvoidTest, SecondaryConflictResolutionSendsSecondaryNotification
 
 	// THEN: The operator receives a single secondary solved notification.
 	const std::vector<std::string> logs = drain_mavlink_logs();
-	EXPECT_EQ(count_logs_with_prefix(logs, "DAA_S"), 1u);
+	EXPECT_EQ(count_logs_with_prefix(logs, "DAA SEC:"), 1u);
 	EXPECT_TRUE(any_log_contains(logs, "solved"));
 }
 

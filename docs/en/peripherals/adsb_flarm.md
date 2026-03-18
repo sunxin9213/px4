@@ -133,34 +133,42 @@ Simulated ADS-B traffic can trigger real failsafe actions.
 Use with care in real flight!
 :::
 
-To enable this feature:
+To use this feature:
 
-1. Uncomment the code in `AdsbConflict::run_fake_traffic()`([AdsbConflict.cpp](https://github.com/PX4/PX4-Autopilot/blob/main/src/lib/adsb/AdsbConflict.cpp#L342C1-L342C1)).
-2. Rebuild and run PX4.
-3. Execute the [`navigator fake_traffic` command](../modules/modules_controller.md#navigator) in the [QGroundControl MAVLink Shell](https://docs.qgroundcontrol.com/master/en/qgc-user-guide/analyze_view/mavlink_console.html) (or some other [PX4 Console or MAVLink shell](../debug/consoles.md), such as the PX4 simulator terminal).
+1. Build and run PX4.
+1. Open the [QGroundControl MAVLink Shell](https://docs.qgroundcontrol.com/master/en/qgc-user-guide/analyze_view/mavlink_console.html) or another [PX4 Console or MAVLink shell](../debug/consoles.md).
+1. Run [`navigator fake_traffic`](../modules/modules_controller.md#navigator).
 
-The code in `run_fake_traffic()` is then executed.
-You should see ADS-B warnings in the Console/MAVLink shell, and QGC should also show an ADS-B traffic popup.
+No source edits or uncommenting are required.
 
-By default `run_fake_traffic()` publishes a number of traffic messages (it calls [`AdsbConflict::fake_traffic()`](#fake-traffic-method) to emit each report).
-These simulate ADS-B traffic where there may be a conflict, where there won't be a conflict, as well as spamming the traffic buffer.
+Available modes:
 
-::: details Information about the test methods
+- `unique_ids` (default)
+- `escalation`
+- `spam_same`
+- `spam_new`
+- `flags`
 
-The relevant methods are defined in [AdsbConflict.cpp](https://github.com/PX4/PX4-Autopilot/blob/main/src/lib/adsb/AdsbConflict.cpp#L342C1-L342C1).
+Example:
 
-#### `run_fake_traffic()` method
+```sh
+navigator fake_traffic escalation
+```
 
-The `run_fake_traffic()` method is run when the `navigator fake_traffic` command is called.
+::: warning
+`navigator fake_traffic` injects traffic into the normal DAA pipeline. If the configured action for the triggered conflict level is `Hold`, `Return`, `Land`, or `Terminate`, PX4 can request that action exactly as it would for real traffic.
+:::
 
-The method calls the `fake_traffic()` method to generate simulated transponder messages around the current vehicle position.
-It passes in the current vehicle position, and information about the simulated traffic, such as callsign, distances, directions, altitude differences, velocities, and emitter types.
+The command schedules a deterministic synthetic traffic script inside `DetectAndAvoid` and returns immediately.
+DAA then publishes scripted `transponder_report` samples from its regular update loop around the ownship latitude, longitude, and altitude captured when the command was issued.
 
-The (commented out) code in `run_fake_traffic()` simulates a number of different scenarios, including conflicts and non-conflicts, as well as spamming the traffic buffer.
+You should see DAA or ADS-B traffic messages in the shell, and a GCS may also show the reported traffic if forwarding is configured.
+
+For detailed scenario descriptions and expected output, see [Detect and Avoid > Testing and Simulation](../advanced_features/detect_and_avoid.md#testing-and-simulation).
 
 #### `fake_traffic()` method
 
-`AdsbConflict::fake_traffic()` is called by the [`run_fake_traffic()`](#run-fake-traffic-method) to create individual ADS-B transponder reports.
+`DetectAndAvoid::fake_traffic()` creates individual ADS-B transponder reports for the scripted `navigator fake_traffic` scenarios.
 
 This takes several parameters, which specify the characteristics of the fake traffic:
 
@@ -174,7 +182,7 @@ This takes several parameters, which specify the characteristics of the fake tra
 - `emitter_type`: Type of fake vehicle, as an enumerated value.
 - `icao_address`: ICAO address.
 - `lat_uav`: Lat of this vehicle (used to position fake traffic around vehicle)
-- `on_uav`: Lon of this vehicle (used to position fake traffic around vehicle)
+- `lon_uav`: Lon of this vehicle (used to position fake traffic around vehicle)
 - `alt_uav`: Altitude of the vehicle (as reference - used to position fake traffic around vehicle)
 
 The method creates a simulated transponder message near the vehicle, using following steps:
@@ -185,8 +193,6 @@ The method creates a simulated transponder message near the vehicle, using follo
 - If the board supports a Universally Unique Identifier (UUID), the method retrieves the UUID using `board_get_px4_guid` and copies it to the `uas_id` field of the structure.
   Otherwise, it generates a simulated GUID.
 - Publishes the simulated traffic message using `orb_publish`.
-
-:::
 
 <!-- See also implementation PR: https://github.com/PX4/PX4-Autopilot/pull/21283 -->
 <!-- See also bug to make this work without uncommenting: https://github.com/PX4/PX4-Autopilot/issues/21810 -->

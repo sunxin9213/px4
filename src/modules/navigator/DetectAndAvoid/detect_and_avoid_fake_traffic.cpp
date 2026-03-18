@@ -40,219 +40,281 @@
 
 #include "detect_and_avoid.h"
 
-#include <lib/mathlib/mathlib.h>
-#include <cstdlib>
+#include <containers/LockGuard.hpp>
 #include <cstring>
-#include <fcntl.h>
 
-#include <systemlib/err.h>
-#include <systemlib/mavlink_log.h>
-
-#include <uORB/uORB.h>
-
-// Run cmd: navigator fake_traffic unique_ids
-void DetectAndAvoid::fake_traffic_test_unique_ids(double &lat_uav, double &lon_uav, float &alt_uav)
+namespace
 {
-	float initial_dist = 1500;
-	float medium_dist = 800;
-	float close_dist = 200;
+// Each fake-traffic mode is a deterministic script. `run_fake_traffic()` only
+// stores the selected mode and an ownship position snapshot; `process_fake_traffic()`
+// later publishes one scripted report at a time from the navigator update loop.
+static constexpr uint16_t k_default_fake_traffic_flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_CALLSIGN;
 
-	// Test ICAO: 6E9F7B --> 7249787
-	fake_traffic(7249787, "6E9F7B", initial_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
+static constexpr uint16_t k_callsign_not_valid_flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE;
 
-	px4_usleep(1_s);
+static constexpr uint16_t k_velocity_not_valid_flags = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE |
+		transponder_report_s::PX4_ADSB_FLAGS_VALID_CALLSIGN;
 
-	fake_traffic(7249787, "6E9F7B", medium_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
+// Publish one final far-away sample to clear the same traffic entry cleanly.
+static constexpr float k_fake_traffic_resolve_distance = 5000.f;
 
-	px4_usleep(1_s);
+struct fake_traffic_script_step_s {
+	uint32_t icao_address;
+	const char *callsign;
+	float distance;
+	float direction;
+	float traffic_heading;
+	float altitude_diff;
+	float hor_velocity;
+	float ver_velocity;
+	int emitter_type;
+	uint16_t flags;
+	hrt_abstime delay_to_next;
+};
 
-	fake_traffic(7249787, "6E9F7B", close_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
+// Three isolated sequences that exercise ICAO, callsign, and UAS-ID fallback.
+static constexpr fake_traffic_script_step_s k_unique_id_script[] {
+	{
+		7249787, "6E9F7B", 1500.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		7249787, "6E9F7B", 800.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		7249787, "6E9F7B", 200.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		7249787, "6E9F7B", k_fake_traffic_resolve_distance, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		0, "LX00777A", 1500.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		0, "LX00777A", 800.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		0, "LX00777A", 200.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		0, "LX00777A", k_fake_traffic_resolve_distance, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 2_s
+	},
+	{
+		0, "NOCALL", 1500.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_callsign_not_valid_flags, 2_s
+	},
+	{
+		0, "NOCALL", 800.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_callsign_not_valid_flags, 2_s
+	},
+	{
+		0, "NOCALL", 200.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_callsign_not_valid_flags, 2_s
+	},
+	{
+		0, "NOCALL", k_fake_traffic_resolve_distance, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_callsign_not_valid_flags, 2_s
+	},
+};
 
-	px4_usleep(2_s);
+// Deterministic ranges chosen to fill, evict, and ignore entries in the traffic buffer.
+static constexpr fake_traffic_script_step_s k_spam_new_script[] {
+	{
+		3673751, "", 1200.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // 380E97 LOW
+	{
+		6813217, "", 900.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // 67F621 LOW
+	{
+		11329143, "", 700.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // ACDE77 MEDIUM
+	{
+		4584054, "", 500.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // 45F276 HIGH
+	{
+		3447055, "", 100.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // 34990F CRITICAL
+	{
+		15426008, "", 130.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // EB61D8 CRITICAL
+	{
+		10611378, "", 550.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // A1EAB2 HIGH
+	{
+		12971298, "", 1100.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // C5ED22 LOW -> ignored
+	{
+		11728980, "", 750.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // B2F854 MEDIUM -> ignored
+	{
+		14771352, "", 140.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+		transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, 1_s
+	}, // E16498 CRITICAL
+};
 
-	// Test no ICAO: must use callsign
-	fake_traffic(0, "LX00777A", initial_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
-
-	px4_usleep(1_s);
-
-	fake_traffic(0, "LX00777A", medium_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
-
-	px4_usleep(1_s);
-
-	fake_traffic(0, "LX00777A", close_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
-
-	px4_usleep(2_s);
-
-	const uint16_t flags_callsign_not_valid = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
-			transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING |
-			transponder_report_s::PX4_ADSB_FLAGS_VALID_VELOCITY |
-			transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE;
-
-	// Uas id: Test no ICAO and Callsign but not valid
-	fake_traffic(0, "NOCALL", initial_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav, flags_callsign_not_valid);
-
-	px4_usleep(1_s);
-
-	// Test no ICAO and no Callsign
-	fake_traffic(0, "", medium_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
-
-	px4_usleep(1_s);
-
-	// Test no ICAO and no Callsign
-	fake_traffic(0, "", close_dist, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav);
-}
-
-// Run cmd: navigator fake_traffic escalation
-void DetectAndAvoid::fake_traffic_test_conflict_escalation(double &lat_uav, double &lon_uav, float &alt_uav)
-{
-	float distance = 3000;
-	const float traffic_horizontal_vel = 50;
-
-	for (int i = 0; i < 30; i++) {
-		/* Approach from 2km up to 100m*/
-		fake_traffic(10436515, "9F3FA3", distance, 1.0f, 0.0f, 0.0f, traffic_horizontal_vel, 0.0f,
-			     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-			     alt_uav);
-		distance -= 100;
-		px4_usleep(1_s);
-	}
-}
-
-// Run cmd: navigator fake_traffic spam_same
-void DetectAndAvoid::fake_traffic_test_spam_same(double &lat_uav, double &lon_uav, float &alt_uav)
-{
-	float distance = 200;
-
-	for (int i = 0; i < 40; i++) {
-		fake_traffic(6420348, "61F77C", distance, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
-			     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-			     alt_uav);
-		px4_usleep(100000);
-	}
-}
-
-// Run cmd: navigator fake_traffic spam_new
-void DetectAndAvoid::fake_traffic_test_spam_new(double &lat_uav, double &lon_uav, float &alt_uav)
-{
-	/*
-		Random ICAOs generated from
-		for (let i = 0; i < numberOfICAOs; i++) {
-			let intvalue = Math.floor(Math.random() * 0xFFFFFF); // Generate random integer
-			let icao2 = intvalue.toString(16).toUpperCase(); // Convert integer to hexadecimal string
-			console.log(`${intvalue}, // ---> ${icao2}`);
-		}
-	*/
-
-	const uint32_t icaos [30] {
-		3673751, 	// ---> 380E97
-		6813217, 	// ---> 67F621
-		11329143, 	// ---> ACDE77
-		4584054, 	// ---> 45F276
-		3447055, 	// ---> 34990F
-		15426008,	// ---> EB61D8
-		10611378,	// ---> A1EAB2
-		12971298,	// ---> C5ED22
-		11728980,	// ---> B2F854
-		14771352,	// ---> E16498
-		12454089,	// ---> BE08C9
-		15843460,	// ---> F1C084
-		3939258, 	// ---> 3C1BBA
-		22419, 		// ---> 5793
-		4441416, 	// ---> 43C548
-		9517833, 	// ---> 913B09
-		3532421, 	// ---> 35E685
-		8992977, 	// ---> 8938D1
-		11338563,	// ---> AD0343
-		4926782, 	// ---> 4B2D3E
-		4784487, 	// ---> 490167
-		11361472,	// ---> AD5CC0
-		15537465,	// ---> ED1539
-		13974302,	// ---> D53B1E
-		3409909, 	// ---> 3407F5
-		13797187,	// ---> D28743
-		3921849, 	// ---> 3BD7B9
-		1683141, 	// ---> 19AEC5
-		15246232, 	// ---> E8A398
-		2426589, 	// ---> 2506DD
-	};
-
-	for (int i = 0; i < 30; i++) {
-		// Random distance between 100 and 1500m
-		float distance = (float)(100 + (rand() % 1400));
-		fake_traffic(icaos[i], "", distance, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
-			     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-			     alt_uav);
-		px4_usleep(1_s);
-	}
-}
-
-// Run cmd: navigator fake_traffic flags
-void DetectAndAvoid::fake_traffic_test_invalid_flags(double &lat_uav, double &lon_uav, float &alt_uav)
-{
-	const uint16_t flags_velocity_not_valid = transponder_report_s::PX4_ADSB_FLAGS_VALID_COORDS |
-			transponder_report_s::PX4_ADSB_FLAGS_VALID_HEADING |
-			transponder_report_s::PX4_ADSB_FLAGS_VALID_ALTITUDE |
-			transponder_report_s::PX4_ADSB_FLAGS_VALID_CALLSIGN;
-
-	// Test no ICAO and no Callsign, no velocity flag, must use default
-	fake_traffic(0, "L07NOVEL", 100, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
-		     transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, lat_uav, lon_uav,
-		     alt_uav, flags_velocity_not_valid);
-}
-
-void DetectAndAvoid::run_fake_traffic(const uint8_t mode, double &lat_uav, double &lon_uav,
-				      float &alt_uav)
+const char *fake_traffic_mode_to_string(const DetectAndAvoid::FAKE_TRAFF_MODE mode)
 {
 	switch (mode) {
-	case FAKE_TRAFF_MODE::UNIQUE_IDS :
-		PX4_DEBUG("---------------- FAKE TRAFFIC UNIQUE ID ----------- \n");
-		fake_traffic_test_unique_ids(lat_uav, lon_uav, alt_uav);
-		break;
+	case DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS:
+		return "unique_ids";
 
-	case FAKE_TRAFF_MODE::ESCALATION :
-		PX4_DEBUG("---------------- FAKE TRAFFIC ESCALATION ----------- \n");
-		fake_traffic_test_conflict_escalation(lat_uav, lon_uav, alt_uav);
-		break;
+	case DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION:
+		return "escalation";
 
-	case FAKE_TRAFF_MODE::SPAM_SAME :
-		PX4_DEBUG("---------------- FAKE TRAFFIC SPAM_SAME ----------- \n");
-		fake_traffic_test_spam_same(lat_uav, lon_uav, alt_uav);
-		break;
+	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME:
+		return "spam_same";
 
-	case FAKE_TRAFF_MODE::SPAM_NEW :
-		PX4_DEBUG("---------------- FAKE TRAFFIC SPAM_NEW ----------- \n");
-		fake_traffic_test_spam_new(lat_uav, lon_uav, alt_uav);
-		break;
+	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW:
+		return "spam_new";
 
-	case FAKE_TRAFF_MODE::FLAGS :
-		PX4_DEBUG("---------------- FAKE TRAFFIC FLAGS ----------- \n");
-		fake_traffic_test_invalid_flags(lat_uav, lon_uav, alt_uav);
-		break;
+	case DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS:
+		return "flags";
 
 	default:
-		PX4_ERR("Fake traffic unkown mode");
-		break;
+		return nullptr;
 	}
 }
 
+bool get_fake_traffic_step(const DetectAndAvoid::FAKE_TRAFF_MODE mode, const uint8_t step_idx,
+			   fake_traffic_script_step_s &step)
+{
+	switch (mode) {
+	case DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS:
+
+		step = k_unique_id_script[step_idx];
+		return step_idx < sizeof(k_unique_id_script) / sizeof(k_unique_id_script[0]);
+
+	case DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION:
+
+		constexpr hrt_abstime delay_to_next = 2_s;
+
+		step = {10436515, "9F3FA3", 3000.f - (100.f * step_idx), 1.0f, 0.0f, 0.0f, 50.0f, 0.0f,
+			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_to_next
+		       };
+
+
+		return step_idx < 29;
+
+	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME:
+		if (step_idx >= 40) {
+			return false;
+		}
+
+		constexpr hrt_abstime delay_to_next = 100_ms;
+
+		step = {6420348, "61F77C", 200.f, 1.0f, 0.0f, 0.0f, 20.0f, 0.0f,
+			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_default_fake_traffic_flags, delay_to_next
+		       };
+
+		return step_idx < 39;
+
+	case DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW:
+
+		step = k_spam_new_script[step_idx];
+
+		return step_idx < sizeof(k_spam_new_script) / sizeof(k_spam_new_script[0]);
+
+	case DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS:
+
+		step = {0, "L07NOVEL", 100.f, 1.0f, 0.0f, 0.0f, 100.0f, 10.0f,
+			transponder_report_s::ADSB_EMITTER_TYPE_LIGHT, k_velocity_not_valid_flags, 0
+		       };
+
+		return step_idx < 0;
+
+	default:
+		return false;
+	}
+}
+} // namespace
+
+void DetectAndAvoid::run_fake_traffic(const FAKE_TRAFF_MODE mode, const double lat_uav, const double lon_uav,
+				      const float alt_uav)
+{
+	const char *const mode_name = fake_traffic_mode_to_string(mode);
+
+	if (mode_name == nullptr) {
+		PX4_ERR("DAA: unknown fake traffic mode %u", static_cast<unsigned>(mode));
+		return;
+	}
+
+	{
+		const LockGuard lg{_fake_traffic_mutex};
+		_fake_traffic_state.clear();
+		_fake_traffic_state.active = true;
+		_fake_traffic_state.mode = mode;
+		_fake_traffic_state.origin.lat = lat_uav;
+		_fake_traffic_state.origin.lon = lon_uav;
+		_fake_traffic_state.origin.alt = alt_uav;
+	}
+
+	PX4_INFO("DAA: fake traffic '%s' scheduled", mode_name);
+}
+
+void DetectAndAvoid::stop_fake_traffic()
+{
+	const LockGuard lg{_fake_traffic_mutex};
+	_fake_traffic_state.clear();
+}
+
+void DetectAndAvoid::process_fake_traffic()
+{
+	// The shell command only arms the script
+	fake_traffic_script_step_s step {};
+	fake_traffic_origin_s origin{};
+	const hrt_abstime now = hrt_absolute_time();
+
+	{
+		const LockGuard lg{_fake_traffic_mutex};
+
+		if (!_fake_traffic_state.active) {
+			return;
+		}
+
+		if ((_fake_traffic_state.next_publish_at != 0) && (now < _fake_traffic_state.next_publish_at)) {
+			return;
+		}
+
+		if (!get_fake_traffic_step(_fake_traffic_state.mode, _fake_traffic_state.next_step_idx, step)) {
+			_fake_traffic_state.clear();
+			return;
+		}
+
+		origin = _fake_traffic_state.origin;
+
+		++_fake_traffic_state.next_step_idx;
+		_fake_traffic_state.next_publish_at = now + step.delay_to_next;
+	}
+
+	fake_traffic(step.icao_address, step.callsign, step.distance, step.direction,
+		     step.traffic_heading, step.altitude_diff, step.hor_velocity, step.ver_velocity,
+		     step.emitter_type, origin.lat, origin.lon, origin.alt, step.flags);
+}
 
 void DetectAndAvoid::fake_traffic(uint32_t icao_address, const char *callsign, float distance, float direction,
 				  float traffic_heading,

@@ -67,6 +67,7 @@ DetectAndAvoid::DetectAndAvoid(Navigator *navigator) :
 void DetectAndAvoid::reset()
 {
 	_is_activated = false;
+	stop_fake_traffic();
 	clear_conflicts();
 }
 
@@ -221,6 +222,8 @@ void DetectAndAvoid::on_active()
 
 		return;
 	}
+
+	process_fake_traffic();
 
 	if (try_removing_stale_conflicts()) {
 		update_most_urgent_conflict();

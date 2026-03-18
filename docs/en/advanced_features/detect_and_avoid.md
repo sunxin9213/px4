@@ -28,7 +28,9 @@ The Detect and Avoid (DAA) module monitors traffic from `transponder_report`, ev
   - [Traffic Inputs and Identification](#traffic-inputs-and-identification)
   - [Key Parameters](#key-parameters)
   - [Telemetry and Logging](#telemetry-and-logging)
+  - [Operator Messages](#operator-messages)
   - [Testing and Simulation](#testing-and-simulation)
+    - [Expected F3442 Output](#expected-f3442-output)
   - [Current Limitations](#current-limitations)
   - [F3442 Volume Appendix](#f3442-volume-appendix)
   - [Adding a New Standard](#adding-a-new-standard)
@@ -357,6 +359,33 @@ These topics are useful for:
 - Preflight debugging
 - Verifying conflict escalation and action selection
 
+## Operator Messages
+
+DAA emits MAVLink log messages for the operator in addition to publishing the uORB topics above. In general, messages are emitted immediately if the conflict level changed and periodically for the most urgent conflict only.
+
+Message families and timing:
+
+- `DAA New <ID> lvl <N>. <dist> m.`: emitted immediately when a new warning-level conflict enters the active buffer.
+- `DAA Main: <ID> lvl UP <N>. <dist> m.`: emitted immediately when the most urgent conflict level increases. This is not throttled by [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
+- `DAA Main: <ID> lvl DOWN <N>. <dist> m.`: emitted immediately when the most urgent conflict level decreases but remains active.
+- `DAA Main: <ID> lvl <N>. <dist> m.`: periodic message for the current most urgent conflict when its level stays unchanged. The message period is [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
+- `DAA all conflicts solved.`: emitted immediately when the most urgent conflict clears and no warning-level conflicts remain.
+- `DAA SEC: <ID> lvl UP <N>. <dist> m.`, `DAA SEC: <ID> lvl DOWN <N>. <dist> m.`, `DAA SEC: <ID> solved. <dist> m.`: emitted immediately for non-primary traffic whose level changes while another conflict remains most urgent.
+- `DAA <ID> out (<cause>) lvl <N> (<age>s).`: emitted immediately when a buffered conflict is removed because it became stale or because it was evicted to make room for a more urgent conflict. The cause is mapped to:
+	 - STALE_CONFLICT = 0,
+	 - BUFFER_FULL = 1
+- `DAA <ID> ignored (<cause>) lvl <N>.`: emitted when traffic could not be inserted or updated. This warning is rate-limited to once every `2 s`. The cause can be:
+   - BUFFER_FULL = 0,
+   - FAILED_UPDATE = 1,
+   - FAILED_REMOVAL = 2,
+   - FAILED_INCLUSION = 3,
+   - FAILED_TO_GET_LVL = 4,
+   - INVALID_INDEX = 5
+- `DAA <ID>: Hold!`, `Return!`, `Land!`, and the on-ground `do not arm` / `do not takeoff` warnings only appear when a conflict level is configured with an automatic action stronger than `Warn only`. The default DAA parameters are warn-only so by default these action messages are not emitted.
+
+Note: `<ID>` is the chosen unique identifier for that traffic item: ICAO if present, otherwise ADS-B callsign, otherwise a shortened UAS ID.
+
+
 ## Testing and Simulation
 
 DAA includes synthetic traffic generation through the navigator shell command:
@@ -379,16 +408,20 @@ Example:
 navigator fake_traffic escalation
 ```
 
+::: warning
+`navigator fake_traffic` injects traffic into the normal DAA pipeline. If the configured action for the triggered conflict level is `Hold`, `Return`, `Land`, or `Terminate`, PX4 can request that action exactly as it would for real traffic.
+:::
+
 Run these scenarios with a valid vehicle position, because the synthetic reports are generated around the current ownship latitude, longitude, and altitude.
 
-The synthetic traffic generator publishes `transponder_report` samples around the current vehicle position to exercise warning, prioritization, ID handling, and buffer management behavior.
+The command schedules a deterministic synthetic traffic sequence and returns immediately. DAA then publishes the scripted `transponder_report` samples from its normal update loop around the current ownship latitude, longitude, and altitude.
 
 Scenario guide:
 
-- `unique_ids`: Publishes three short approach sequences that all move from about `1500 m` to `200 m`, but each sequence removes one identifier source. The first traffic uses a valid ICAO address, the second removes ICAO so DAA must fall back to the ADS-B callsign, and the third removes ICAO plus a valid callsign so DAA must fall back to UAS ID. Use this to verify identifier priority and confirm that repeated updates for the same aircraft keep the same buffer entry.
-- `escalation`: Publishes one aircraft roughly once per second while its range decreases from about `3000 m` to `100 m`. Use this to watch conflict levels rise, confirm when the most urgent conflict changes, and verify that the configured action thresholds trigger at the expected ranges.
-- `spam_same`: Publishes the same aircraft `40` times at `10 Hz` while keeping it at about `200 m`. Use this to confirm that repeated updates from one target refresh the existing conflict instead of generating repeated "new traffic" behavior or excessive notifications.
-- `spam_new`: Publishes `30` different ICAO identities, one per second, with random distances between about `100 m` and `1500 m`. Because DAA keeps only a fixed-size active-conflict buffer, this scenario is useful for checking prioritization, least-urgent eviction, and ignored-traffic throttling once the buffer fills.
+- `unique_ids`: Publishes three isolated four-step approach sequences: about `1500 m`, `800 m`, `200 m`, then `5000 m` to clear the conflict. The first traffic uses a valid ICAO address, the second removes ICAO so DAA must fall back to the ADS-B callsign, and the third removes ICAO plus a valid callsign so DAA must fall back to UAS ID. Use this to verify identifier priority without overlap between the three identifier cases.
+- `escalation`: Publishes one aircraft roughly once per second while its range decreases from about `3000 m` to `100 m`. Use this to watch conflict levels rise, confirm when the most urgent conflict level changes, and verify that the configured action thresholds trigger at the expected ranges.
+- `spam_same`: Publishes the same aircraft `40` times at `10 Hz` while keeping it at about `200 m`. Use this to confirm that repeated updates from one target are not generating excessive notifications (expect a period of [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE)).
+- `spam_new`: Publishes `10` different ICAO identities, one per second, with fixed distances chosen to fill the `5`-entry conflict buffer, evict the least urgent items deterministically, and exercise ignored-traffic throttling once the buffer is full.
 - `flags`: Publishes one aircraft with valid position, altitude, heading, and callsign, but with the velocity-valid flag intentionally cleared. In `F3442` mode the report is still accepted because only coordinates and altitude are mandatory; the missing traffic velocity is treated as zero, and if [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL) is enabled the vertical speed is replaced by [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL). In `Crosstrack` mode the same report is rejected because velocity is required there.
 
 What to watch while running a scenario:
@@ -403,6 +436,68 @@ Useful shell commands:
 listener detect_and_avoid
 listener detect_and_avoid_most_urgent
 ```
+
+### Expected F3442 Output
+
+The sequences below assume the default F3442 configuration:
+
+- [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD) = `F3442`
+- [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT) = `Warn only`
+- [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT) = `Warn only`
+- [DAA_LVL_HIGH_ACT](../advanced_config/parameter_reference.md#DAA_LVL_HIGH_ACT) = `Warn only`
+- [DAA_LVL_CRIT_ACT](../advanced_config/parameter_reference.md#DAA_LVL_CRIT_ACT) = `Warn only`
+- [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL) = `1`
+- [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL) = `10 m/s`
+- Ownship horizontal and vertical speed = `0`
+- Ownship and traffic altitude are equal
+
+Under those assumptions, the expected operator-visible messages are:
+
+- `unique_ids` four step process repeated for the three unique identifier cases:
+  - ICAO case `6E9F7B`:
+    - Step 1: `DAA New 6E9F7B lvl 2. 1499 m.` and `DAA Main: 6E9F7B lvl UP 2. 1499 m.`
+    - Step 2: `6E9F7B` at 800m stays at the same conflict level (2), so it does not emit another `DAA Main` line before [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE) expires.
+    - Step 3: `DAA Main: 6E9F7B lvl UP 3. 199 m.`
+    - Step 4: move conflict 5000m away and expect: `DAA all conflicts solved.`
+  - Callsign case `LX00777A`: the same level sequence as above, but with `LX00777A` as the identifier.
+  - UAS ID fallback case: the same level sequence as above, but with the shortened board-dependent UAS ID string as the identifier e.g., `eaebecedee`.
+- `escalation` thirty step conflict with single incmoing aircraft flying towards the UAV.
+  - No DAA warning is expected from `3000 m` down to about `2300 m`.
+  - At about `2200 m`: `DAA New 9F3FA3 lvl 1. 2200 m.` and `DAA Main: 9F3FA3 lvl UP 1. 2200 m.`
+  - At about `1800 m`: `DAA Main: 9F3FA3 lvl UP 2. 1800 m.`
+  - At about `600 m`: `DAA Main: 9F3FA3 lvl UP 3. 600 m.`
+  - At about `100 m`: `DAA Main: 9F3FA3 lvl UP 4. 100 m.`
+  - After timeout: `DAA 9F3FA3 out (0) lvl 4 (21s).` followed by `DAA all conflicts solved.`
+  - No `DAA SEC` or automatic-action messages are expected with the default warn-only parameters.
+- `spam_same` fourty step conflict with an aircraft spamming transponder reports from the same location.
+  - First sample only: `DAA New 61F77C lvl 3. 199 m.` and `DAA Main: 61F77C lvl UP 3. 199 m.`
+  - The remaining `39` updates refresh the same conflict entry but do not emit extra status lines because the level does not change and the whole scenario finishes before [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE) elapses. Eventually the traffic becomes stale: ` DAA 61F77C out (0) lvl 3 (20s).` followed by `DAA all conflicts solved.`.
+- `spam_new` ten steps multi-aircraft conflict which fills the buffer.
+
+| Step | ICAO | Nominal range | Expected result |
+| --- | --- | --- | --- |
+| 1 | `380E97` | `1200 m` | `DAA New 380E97 lvl 1. 1200 m.` and `DAA Main: 380E97 lvl UP 1. 1200 m.` |
+| 2 | `67F621` | `900 m` | `DAA New 67F621 lvl 1. 900 m.` |
+| 3 | `ACDE77` | `700 m` | `DAA New ACDE77 lvl 2. 700 m.` and `DAA Main: ACDE77 lvl UP 2. 700 m.` |
+| 4 | `45F276` | `500 m` | `DAA New 45F276 lvl 3. 500 m.` and `DAA Main: 45F276 lvl UP 3. 500 m.` |
+| 5 | `34990F` | `100 m` | `DAA New 34990F lvl 4. 100 m.` and `DAA Main: 34990F lvl UP 4. 100 m.` The buffer is now full. |
+| 6 | `EB61D8` | `130 m` | New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA 380E97 out (1) lvl 1 (5s).` and then we add the new traffic: `DAA New EB61D8 lvl 4. 130 m.` |
+| 7 | `A1EAB2` | `550 m` | New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA 67F621 out (1) lvl 1 (5s).` then `DAA New A1EAB2 lvl 3. 550 m.` |
+| 8 | `C5ED22` | `1100 m` | `DAA C5ED22 ignored (0) lvl 1.` ignored for cause BUFFER_FULL and all other conflicts are more important. |
+| 9 | `B2F854` | `750 m` | No new operator message is expected, because the traffic is ignored again while ignored-traffic warnings are still inside the `2 s` rate limit |
+| 10 | `E16498` | `140 m` |  New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA ACDE77 out (1) lvl 2 (7s).` then `DAA New E16498 lvl 4. 140 m.` and `DAA Main: 34990F lvl 4. 100 m.` |
+ - `spam_new` notes:
+    - Note that the main conflict: `DAA Main: 34990F lvl 4. 100 m.` appears periodically during the scenario at the rate of [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
+    - After the last step, all conflicts are eventually marked as stale and resolved:
+      - `DAA 34990F out (0) lvl 4 (20s).`
+      - `DAA 45F276 out (0) lvl 3 (21s).`
+      - `DAA A1EAB2 out (0) lvl 3 (20s).`
+      - `DAA EB61D8 out (0) lvl 4 (21s).`
+      - `DAA E16498 out (0) lvl 4 (21s).`
+      - `DAA all conflicts solved.`
+- `flags`
+  - In `F3442`: `DAA New L07NOVEL lvl 4. 100 m.` and `DAA Main: L07NOVEL lvl UP 4. 100 m.` followed by the periodic notification: `DAA Main: L07NOVEL lvl 4. 100 m.` and finally: `DAA L07NOVEL out (0) lvl 4 (20s).` and `DAA all conflicts solved.`.
+  - In `Crosstrack`: no DAA conflict message is expected, because the same report is rejected when the velocity-valid flag is missing.
 
 ## Current Limitations
 

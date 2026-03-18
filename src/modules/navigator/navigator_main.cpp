@@ -1262,7 +1262,7 @@ void Navigator::load_fence_from_file(const char *filename)
 }
 
 #if CONFIG_NAVIGATOR_ADSB
-void Navigator::run_fake_traffic(uint8_t mode)
+void Navigator::run_fake_traffic(DetectAndAvoid::FAKE_TRAFF_MODE mode)
 {
 	_detect_and_avoid.run_fake_traffic(mode, get_global_position()->lat, get_global_position()->lon,
 					   get_global_position()->alt);
@@ -1318,23 +1318,26 @@ int Navigator::custom_command(int argc, char *argv[])
 #if CONFIG_NAVIGATOR_ADSB
 
 	} else if (!strcmp(argv[0], "fake_traffic")) {
-		uint8_t mode = 0;
+		DetectAndAvoid::FAKE_TRAFF_MODE mode = DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS;
 
 		if (argc > 1) {
 			if (!strcmp(argv[1], "unique_ids")) {
-				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS);
+				mode = DetectAndAvoid::FAKE_TRAFF_MODE::UNIQUE_IDS;
 
 			} else if (!strcmp(argv[1], "escalation")) {
-				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION);
+				mode = DetectAndAvoid::FAKE_TRAFF_MODE::ESCALATION;
 
 			} else if (!strcmp(argv[1], "spam_same")) {
-				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME);
+				mode = DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_SAME;
 
 			} else if (!strcmp(argv[1], "spam_new")) {
-				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW);
+				mode = DetectAndAvoid::FAKE_TRAFF_MODE::SPAM_NEW;
 
 			} else if (!strcmp(argv[1], "flags")) {
-				mode = static_cast<uint8_t>(DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS);
+				mode = DetectAndAvoid::FAKE_TRAFF_MODE::FLAGS;
+
+			} else {
+				return print_usage("unknown fake_traffic mode");
 			}
 		}
 
@@ -1693,7 +1696,8 @@ controller.
 	PRINT_MODULE_USAGE_NAME("navigator", "controller");
 	PRINT_MODULE_USAGE_COMMAND("start");
 	PRINT_MODULE_USAGE_COMMAND_DESCR("fencefile", "load a geofence file from SD card, stored at etc/geofence.txt");
-	PRINT_MODULE_USAGE_COMMAND_DESCR("fake_traffic", "publishes synthetic traffic. Optional modes: unique_ids, escalation, spam_same, spam_new, flags");
+	PRINT_MODULE_USAGE_COMMAND_DESCR("fake_traffic",
+					 "publish synthetic DAA traffic. WARNING: can trigger configured DAA actions, including terminate. Modes: unique_ids, escalation, spam_same, spam_new, flags");
 	PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 
 	return 0;

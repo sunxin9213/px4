@@ -42,6 +42,8 @@
 
 #include "../mission_block.h"
 
+#include <pthread.h>
+
 #include <matrix/math.hpp>
 #include <lib/geo/geo.h>
 #include <px4_platform_common/module_params.h>
@@ -135,7 +137,8 @@ public:
 
 	void updateParams() override;
 
-	enum FAKE_TRAFF_MODE {
+	// Fake traffic scripts used for manual DAA validation from the navigator shell.
+	enum FAKE_TRAFF_MODE : uint8_t {
 		UNIQUE_IDS = 0,
 		ESCALATION = 1,
 		SPAM_SAME = 2,
@@ -156,9 +159,13 @@ public:
 	bool eval_conflict_escalation_action(const DAA_ACTION requested_action) const; // Public for F_TESTs
 	bool conflict_lvl_requires_action(const uint8_t conflict_level) const;
 
-	/* Fake traffic */
-	void run_fake_traffic(const uint8_t mode, double &lat_uav, double &lon_uav,
-			      float &alt_uav);
+	/*
+	 * Fake traffic
+	 * `run_fake_traffic()` only arms a deterministic script. The current ownship
+	 * latitude, longitude, and altitude are snapshotted once and reused for the
+	 * full script so the synthetic traffic stays anchored to a fixed test origin.
+	 */
+	void run_fake_traffic(FAKE_TRAFF_MODE mode, double lat_uav, double lon_uav, float alt_uav);
 
 	void fake_traffic(uint32_t icao_address, const char *const callsign, float distance, float direction = 0,
 			  float traffic_heading = 0,
@@ -174,6 +181,33 @@ protected:
 	px4::Array<conflict_info_s, DAA_MAX_TRAFFIC> _traffic_buffer{};
 
 private:
+	struct fake_traffic_origin_s {
+		double lat{0.0};
+		double lon{0.0};
+		float alt{0.f};
+	};
+
+	struct fake_traffic_state_s {
+		// True while a shell-triggered fake traffic script is still being replayed.
+		bool active{false};
+		// Which deterministic scenario is currently being replayed.
+		FAKE_TRAFF_MODE mode{FAKE_TRAFF_MODE::UNIQUE_IDS};
+		// Index of the next scripted report to publish for the active mode.
+		uint8_t next_step_idx{0};
+		// Absolute time when the next scripted report may be published.
+		hrt_abstime next_publish_at{0};
+		// Fixed ownship origin captured when the script was armed.
+		fake_traffic_origin_s origin{};
+
+		void clear()
+		{
+			active = false;
+			mode = FAKE_TRAFF_MODE::UNIQUE_IDS;
+			next_step_idx = 0;
+			next_publish_at = 0;
+			origin = {};
+		}
+	};
 
 	uORB::Publication<detect_and_avoid_s>		_detect_and_avoid_pub{ORB_ID(detect_and_avoid)};
 	uORB::Publication<detect_and_avoid_most_urgent_s>		_detect_and_avoid_most_urgent_pub{ORB_ID(detect_and_avoid_most_urgent)};
@@ -220,6 +254,10 @@ private:
 	/* Process transponder data */
 	uORB::Publication<transponder_report_s> _fake_traffic_pub{ORB_ID(transponder_report)};
 	uORB::Subscription _traffic_sub{ORB_ID(transponder_report)};
+	// The shell command and the navigator update loop can touch fake traffic state
+	// from different threads, so protect the pending script with a mutex.
+	pthread_mutex_t _fake_traffic_mutex = PTHREAD_MUTEX_INITIALIZER;
+	fake_traffic_state_s _fake_traffic_state{};
 	AdsbConflict _adsb_traffic;
 	bool analyse_transponder_report(transponder_report_s &transponder_report, detect_and_avoid_s &daa_output);
 	bool uav_pose_valid_and_updated() const;
@@ -265,22 +303,8 @@ private:
 	static void convert_uas_id_uint64_to_str(const uint64_t uas_id_int, char uas_id_char_arr[UTM_GUID_MSG_LENGTH]);
 	static bool is_null_terminated(const char *array, size_t max_length);
 	static bool same_unique_id(const unique_id_s &lhs, const unique_id_s &rhs);
-
-	/* Fake traffic */
-	void fake_traffic_test_unique_ids(double &lat_uav, double &lon_uav,
-					  float &alt_uav);
-
-	void fake_traffic_test_conflict_escalation(double &lat_uav, double &lon_uav,
-			float &alt_uav);
-
-	void fake_traffic_test_spam_same(double &lat_uav, double &lon_uav,
-					 float &alt_uav);
-
-	void fake_traffic_test_spam_new(double &lat_uav, double &lon_uav,
-					float &alt_uav);
-
-	void fake_traffic_test_invalid_flags(double &lat_uav, double &lon_uav,
-					     float &alt_uav);
+	void process_fake_traffic();
+	void stop_fake_traffic();
 
 	/* Debug functions */
 #if defined(DEBUG_BUILD)
