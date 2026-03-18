@@ -501,7 +501,7 @@ bool DetectAndAvoid::update_conflict_buffer(new_conflicts_pending_notif_s &new_c
 		// Update buffer with current conflict and notify if necessary
 		if (new_conflict) {
 
-			if (!handle_new_conflict(current_conflict)) {
+			if (!handle_new_conflict(current_conflict, new_conflicts_pending_notif)) {
 				continue; // Buffer not updated
 			}
 
@@ -993,7 +993,8 @@ bool DetectAndAvoid::handle_existing_conflict(const conflict_info_s &current_con
 }
 
 // Return true if buffer changed
-bool DetectAndAvoid::handle_new_conflict(const conflict_info_s &current_conflict)
+bool DetectAndAvoid::handle_new_conflict(const conflict_info_s &current_conflict,
+		const new_conflicts_pending_notif_s &new_conflicts_pending_notif)
 {
 	if (!is_buffer_full()) {
 		if (!try_adding_conflict_to_buffer(current_conflict)) {
@@ -1036,8 +1037,11 @@ bool DetectAndAvoid::handle_new_conflict(const conflict_info_s &current_conflict
 	debug_print_conflict_info(removed_conflict);
 #endif
 
-	// Notify removed conflict if action requests it
-	if (conflict_lvl_requires_warning(removed_conflict.conflict_level)) {
+	// New conflicts are notified only after the full queue drain completes.
+	// If a same-cycle provisional entry is displaced before that point, it was
+	// never user-visible and should not emit a misleading removal warning.
+	if (conflict_lvl_requires_warning(removed_conflict.conflict_level)
+	    && !pending_new_conflict_notification_exists(removed_conflict.unique_id, new_conflicts_pending_notif)) {
 		notify_traffic_removed(removed_conflict, REMOVE_BUFFER_CAUSE::BUFFER_FULL);
 	}
 
@@ -1049,6 +1053,18 @@ bool DetectAndAvoid::handle_new_conflict(const conflict_info_s &current_conflict
 	}
 
 	return true; // New conflict successfully included in buffer
+}
+
+bool DetectAndAvoid::pending_new_conflict_notification_exists(const unique_id_s &target_unique_id,
+		const new_conflicts_pending_notif_s &new_conflicts_pending_notif)
+{
+	for (const unique_id_s &pending_unique_id : new_conflicts_pending_notif) {
+		if (same_unique_id(pending_unique_id, target_unique_id)) {
+			return true;
+		}
+	}
+
+	return false;
 }
 
 // Helper function for notifying about ignored traffic if necessary

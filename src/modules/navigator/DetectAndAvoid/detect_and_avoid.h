@@ -228,7 +228,7 @@ private:
 	bool try_removing_stale_conflicts();
 	bool update_conflict_buffer(new_conflicts_pending_notif_s &new_conflicts_pending_notif);
 	bool handle_existing_conflict(const conflict_info_s &current_conflict, const int current_conflict_idx);
-	bool handle_new_conflict(const conflict_info_s &current_conflict);
+	bool handle_new_conflict(const conflict_info_s &current_conflict, const new_conflicts_pending_notif_s &new_conflicts_pending_notif);
 	bool stale_conflicts_removed();
 	bool try_removing_conflict_from_buffer(const int conflict_idx, conflict_info_s &removed_conflict);
 	bool try_adding_conflict_to_buffer(const conflict_info_s &conflict);
@@ -308,6 +308,8 @@ private:
 	static void convert_uas_id_uint64_to_str(const uint64_t uas_id_int, char uas_id_char_arr[UTM_GUID_MSG_LENGTH]);
 	static bool is_null_terminated(const char *array, size_t max_length);
 	static bool same_unique_id(const unique_id_s &lhs, const unique_id_s &rhs);
+	static bool pending_new_conflict_notification_exists(const unique_id_s &target_unique_id,
+			const new_conflicts_pending_notif_s &new_conflicts_pending_notif);
 	void process_fake_traffic();
 
 	/* Debug functions */

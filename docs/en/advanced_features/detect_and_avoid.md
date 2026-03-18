@@ -365,15 +365,15 @@ DAA emits MAVLink log messages for the operator in addition to publishing the uO
 
 Message families and timing:
 
-- **New conflict:** `DAA New <ID> lvl <N>. <dist> m.`: emitted immediately when a new warning-level conflict enters the active buffer but is not the current most urgent conflict.
+- **New conflict:** `DAA New <ID> lvl <N>. <dist> m.`: emitted after the current `check_traffic()` queue drain completes when a new warning-level conflict remains in the active buffer but is not the current most urgent conflict.
 - **Main conflict:**
    - `DAA Main: <ID> lvl UP <N>. <dist> m.`: emitted immediately when the most urgent conflict level increases.
    - `DAA Main: <ID> lvl DOWN <N>. <dist> m.`: emitted immediately when the most urgent conflict level decreases but remains active.
    - `DAA Main: <ID> lvl <N>. <dist> m.`: periodic message for the current most urgent conflict when its level stays unchanged. The message period is [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
-- **New and Main conflict:**`DAA New and Main: <ID> lvl <N>. <dist> m.`, `DAA New and Main: <ID> lvl UP <N>. <dist> m.`, `DAA New and Main: <ID> lvl DOWN <N>. <dist> m.`: emitted immediately when a new warning-level conflict is also the current most urgent conflict.
+- **New and Main conflict:** `DAA New and Main: <ID> lvl <N>. <dist> m.`, `DAA New and Main: <ID> lvl UP <N>. <dist> m.`, `DAA New and Main: <ID> lvl DOWN <N>. <dist> m.`: emitted after the current `check_traffic()` queue drain completes when a new warning-level conflict is also the current most urgent conflict.
 - **Secondary conflicts:** `DAA SEC: <ID> lvl UP <N>. <dist> m.`, `DAA SEC: <ID> lvl DOWN <N>. <dist> m.`, `DAA SEC: <ID> solved. <dist> m.`: emitted immediately for non-primary traffic whose level changes while another conflict remains most urgent.
 - **Buffer handling:**
-   - `DAA <ID> out (<cause>) lvl <N> (<age>s).`: emitted immediately when a buffered conflict is removed because it became stale or because it was evicted to make room for a more urgent conflict. The cause is mapped to:
+   - `DAA <ID> out (<cause>) lvl <N> (<age>s).`: emitted immediately when a previously buffered conflict is removed because it became stale or because it was evicted to make room for a more urgent conflict. New conflicts that are inserted and then displaced within the same queue drain before any `DAA New` notification are intentionally silent. The cause is mapped to:
 	    - STALE_CONFLICT = 0,
 	    - BUFFER_FULL = 1
    - `DAA <ID> ignored (<cause>) lvl <N>.`: emitted when traffic could not be inserted or updated. This warning is rate-limited to once every `2 s`. The cause can be:
@@ -479,11 +479,15 @@ Under those assumptions, the expected operator-visible messages are:
 - `spam_same` fourty step conflict with an aircraft spamming transponder reports from the same location.
   - First sample only: `DAA New and Main: 61F77C lvl UP 3. 199 m.`
   - The remaining `39` updates refresh the same conflict entry but do not emit extra status lines because the level does not change and the whole scenario finishes before [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE) elapses. Eventually the traffic becomes stale: ` DAA 61F77C out (0) lvl 3 (20s).` followed by `DAA all conflicts solved.`.
-- `queue_fill` one-cycle queue-drain burst.
+- `queue_fill` three-cycle queue-drain burst.
   - **Step 1:** the first queue is filled with the same aircraft, expect a single message: `DAA New and Main: DDF0A1 lvl UP 4. 100 m.`
-  - **Step 2:** the second queue is filled with different aircrafts getting closer and closer. Expect messages for all new aircrafts:
-    - `DAA New 51000D lvl 1. 1100 m.`, `DAA New 51000E lvl 1. 1050 m.`, ... with aircrafts being removed from the buffer as the buffer gets filled: `DAA 51000A out (1) lvl 1 (0s).`
-  - **Step 3:** the third queue is filled with different aircrafts getting farther and farther. Since the closest aircraft is closer than the aircrafts in step 3, expect four entries to replace the existing lower-priority traffic: `DAA New 520001 lvl 1. 850 m.`, `DAA New 520002 lvl 1. 875 m.`, ... and the rest to be ignored ignored: `DAA 520005 ignored (0) lvl 1.`
+  - **Step 2:** the second queue is filled with different aircrafts getting closer and closer. DAA drains the full queue before it emits `DAA New` lines, so only the four entries that survive the batch are reported:
+    - `DAA New 51000D lvl 2. 680 m.`, `DAA New 51000E lvl 2. 670 m.`, `DAA New 51000F lvl 2. 660 m.`, `DAA New 510010 lvl 2. 650 m.`
+    - Earlier step-2 candidates `510001` through `51000C` are accepted provisionally and then replaced within the same drain, so they do not emit `out` or `ignored` operator messages.
+  - **Step 3:** the third queue is filled with different aircrafts getting farther and farther. The first four entries are still more important than the surviving step-2 traffic, so expect:
+    - `DAA New 520001 lvl 3. 569 m.`, `DAA New 520002 lvl 3. 589 m.`, `DAA New 520003 lvl 3. 609 m.`, `DAA New 520004 lvl 2. 629 m.`
+    - Because those four replace already-known step-2 conflicts from the previous cycle, expect removals: `DAA 51000D out (1) lvl 2 (2s).`, `DAA 51000E out (1) lvl 2 (2s).`, `DAA 51000F out (1) lvl 2 (2s).`, `DAA 510010 out (1) lvl 2 (2s).`
+    - The remaining step-3 traffic is less important than the buffer contents, so it is ignored. Because ignored notifications are throttled, the first operator-visible message is typically `DAA 520005 ignored (0) lvl 2.`
 - `spam_new` ten steps multi-aircraft conflict which fills the buffer.
 
 | Step | ICAO | Nominal range | Expected result |

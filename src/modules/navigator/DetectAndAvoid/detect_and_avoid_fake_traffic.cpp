@@ -381,9 +381,6 @@ void DetectAndAvoid::stop_fake_traffic()
 
 void DetectAndAvoid::process_fake_traffic()
 {
-	// The shell command only arms the script.
-	// `queue_fill` is the only burst mode. All other modes publish at most one
-	// report per navigator update, even if a future script adds zero-delay steps.
 	const hrt_abstime now = hrt_absolute_time();
 	uint8_t max_reports_per_cycle = 1;
 
@@ -394,8 +391,10 @@ void DetectAndAvoid::process_fake_traffic()
 			return;
 		}
 
+		// `queue_fill` is the only burst mode. All other modes publish at most one
+		// report per navigator update, even if a future script adds zero-delay steps.
 		max_reports_per_cycle = (_fake_traffic_state.mode == DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL) ?
-				transponder_report_s::ORB_QUEUE_LENGTH : 1u;
+					transponder_report_s::ORB_QUEUE_LENGTH : 1u;
 	}
 
 	for (uint8_t published_reports = 0; published_reports < max_reports_per_cycle; ++published_reports) {

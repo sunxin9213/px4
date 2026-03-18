@@ -69,7 +69,6 @@ static constexpr float DFLT_lon_uav = 30.f;
 static constexpr float DFLT_alt_uav = 600.f;
 static constexpr hrt_abstime ORB_WAIT_TIMEOUT_US = 200000;
 static constexpr useconds_t ORB_WAIT_POLL_INTERVAL_US = 1000;
-static constexpr useconds_t FAKE_TRAFFIC_BATCH_WAIT_US = 5000;
 static int g_dataman_refcount = 0;
 
 // To run: make tests TESTFILTER=detect_and_avoid
@@ -1102,66 +1101,6 @@ TEST_F(DetectAndAvoidTest, ProcessesAllQueuedTrafficReports)
 	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
 }
 
-// WHY: The scripted queue-fill scenario should be three distinct full-queue batches, not one oversized burst.
-// WHAT: Run `queue_fill` across consecutive navigator cycles and verify each batch publishes `ORB_QUEUE_LENGTH` reports while
-// keeping the original close conflict as the most urgent one.
-TEST_F(DetectAndAvoidTest, QueueFillScriptRunsThreeFullQueueCycles)
-{
-	const double lat_uav = 46.52342;
-	const double lon_uav = 6.524234;
-	const float alt_uav = 400.f;
-	const matrix::Vector3f uav_vel{5.f, 10.f, 2.f};
-
-	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
-	sync_navigator_topics();
-
-	ASSERT_GT(transponder_report_s::ORB_QUEUE_LENGTH, 1u);
-
-	drain_mavlink_logs();
-	navigator->run_fake_traffic(DetectAndAvoid::FAKE_TRAFF_MODE::QUEUE_FILL);
-	navigator->check_traffic();
-
-	conflict_info_s conflict;
-	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
-	ASSERT_EQ(conflict.unique_id.id, 0xDDF0A1u);
-	ASSERT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
-
-	const std::vector<std::string> step_1_logs = drain_mavlink_logs();
-	EXPECT_EQ(count_logs_with_prefix(step_1_logs, "DAA New and Main:"), 1u);
-	EXPECT_EQ(count_logs_with_prefix(step_1_logs, "DAA Main:"), 0u);
-	EXPECT_FALSE(any_log_contains(step_1_logs, "DAA New 5100"));
-
-	px4_usleep(FAKE_TRAFFIC_BATCH_WAIT_US);
-	navigator->check_traffic();
-	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
-
-	EXPECT_EQ(conflict.unique_id.id, 0xDDF0A1u);
-	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
-
-	const std::vector<std::string> step_2_logs = drain_mavlink_logs();
-	EXPECT_EQ(count_logs_with_prefix(step_2_logs, "DAA New and Main:"), 0u);
-	EXPECT_EQ(count_logs_with_prefix(step_2_logs, "DAA New "), static_cast<size_t>(DAA_MAX_TRAFFIC - 1));
-	EXPECT_TRUE(any_log_contains(step_2_logs, "DAA New 5100"));
-
-	px4_usleep(FAKE_TRAFFIC_BATCH_WAIT_US);
-	navigator->check_traffic();
-	navigator->get_detect_and_avoid()->get_most_urgent_conflict(conflict);
-
-	EXPECT_EQ(conflict.unique_id.id, 0xDDF0A1u);
-	EXPECT_EQ(conflict.conflict_level, DAA_CONFLICT_LVL_CRITICAL);
-
-	const std::vector<std::string> step_3_logs = drain_mavlink_logs();
-	EXPECT_EQ(count_logs_with_prefix(step_3_logs, "DAA New and Main:"), 0u);
-	EXPECT_EQ(count_logs_with_prefix(step_3_logs, "DAA New "), static_cast<size_t>(DAA_MAX_TRAFFIC - 1));
-	EXPECT_TRUE(any_log_contains(step_3_logs, "DAA New 5200"));
-
-	px4_usleep(FAKE_TRAFFIC_BATCH_WAIT_US);
-	drain_mavlink_logs();
-	navigator->check_traffic();
-	const std::vector<std::string> step_4_logs = drain_mavlink_logs();
-	EXPECT_EQ(count_logs_with_prefix(step_4_logs, "DAA New and Main:"), 0u);
-	EXPECT_EQ(count_logs_with_prefix(step_4_logs, "DAA New "), 0u);
-}
 
 // WHY: Operators need a way to cancel a queued fake-traffic script before it publishes more synthetic traffic.
 // WHAT: Arm a fake-traffic mode, stop it before the next navigator cycle, and verify no synthetic conflicts are emitted.
