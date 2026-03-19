@@ -25,9 +25,8 @@ namespace sym
  *     cov_updated: Matrix22
  */
 template <typename Scalar>
-void Predictcov(const Scalar dt, const Scalar yaw_acc_var,
-		const matrix::Matrix<Scalar, 2, 2> &covariance,
-		matrix::Matrix<Scalar, 2, 2> *const cov_updated = nullptr)
+matrix::Matrix<Scalar, 2, 2> Predictcov(const Scalar dt, const Scalar yaw_acc_var,
+					const matrix::Matrix<Scalar, 2, 2> &covariance)
 {
 	// Total ops: 18
 
@@ -39,18 +38,18 @@ void Predictcov(const Scalar dt, const Scalar yaw_acc_var,
 	const Scalar _tmp2 = (Scalar(1) / Scalar(2)) * std::pow(dt, Scalar(2)) * yaw_acc_var;
 
 	// Output terms (1)
-	if (cov_updated != nullptr) {
-		matrix::Matrix<Scalar, 2, 2> &_cov_updated = (*cov_updated);
+	matrix::Matrix<Scalar, 2, 2> _cov_updated;
 
-		_cov_updated(0, 0) =
-		_tmp1 * dt + covariance(0, 0) + covariance(1, 0) * dt + (Scalar(1) / Scalar(3)) * [&]() {
-			const Scalar base = dt;
-			return base * base * base;
-		}() * yaw_acc_var;
-		_cov_updated(1, 0) = _tmp0 + _tmp2 + covariance(1, 0);
-		_cov_updated(0, 1) = _tmp1 + _tmp2;
-		_cov_updated(1, 1) = covariance(1, 1) + dt * yaw_acc_var;
-	}
+	_cov_updated(0, 0) =
+	_tmp1 * dt + covariance(0, 0) + covariance(1, 0) * dt + (Scalar(1) / Scalar(3)) * [&]() {
+		const Scalar base = dt;
+		return base * base * base;
+	}() * yaw_acc_var;
+	_cov_updated(1, 0) = _tmp0 + _tmp2 + covariance(1, 0);
+	_cov_updated(0, 1) = _tmp1 + _tmp2;
+	_cov_updated(1, 1) = covariance(1, 1) + dt * yaw_acc_var;
+
+	return _cov_updated;
 }  // NOLINT(readability/fn_size)
 
 // NOLINTNEXTLINE(readability/fn_size)

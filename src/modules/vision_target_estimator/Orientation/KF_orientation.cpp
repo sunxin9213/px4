@@ -67,9 +67,9 @@ void KF_orientation::predict(float dt)
 	_state_covariance = cov_next;
 }
 
-void KF_orientation::getTransitionMatrix(float dt, matrix::SquareMatrix<float, State::size> &phi) const
+matrix::SquareMatrix<float, State::size> KF_orientation::getTransitionMatrix(float dt) const
 {
-	sym::Gettransitionmatrix(dt, &phi);
+	return sym::Gettransitionmatrix(dt);
 }
 
 void KF_orientation::predictState(float dt, const EmptyInput &input,
@@ -80,12 +80,12 @@ void KF_orientation::predictState(float dt, const EmptyInput &input,
 {
 	(void)input;
 
-	sym::Predictstate(dt, x_in, &x_out);
+	x_out = sym::Predictstate(dt, x_in);
 	x_out(State::yaw) = matrix::wrap_pi(x_out(State::yaw));
 
 	// Keep invalid values from injecting covariance and use generated covariance propagation.
 	const float yaw_acc_var = (PX4_ISFINITE(_yaw_acc_var) && (_yaw_acc_var > 0.f)) ? _yaw_acc_var : 0.f;
-	sym::Predictcov(dt, yaw_acc_var, P_in, &P_out);
+	P_out = sym::Predictcov(dt, yaw_acc_var, P_in);
 }
 
 void KF_orientation::computeInnovation(const matrix::Vector<float, State::size> &state,

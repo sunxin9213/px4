@@ -51,11 +51,13 @@ def add_epsilon_sign(expr, var, eps):
 def generate_px4_function(function_name, output_names):
     from symforce.codegen import Codegen, CppConfig
     import os
-    import fileinput
+
+    return_key = output_names[0] if output_names is not None and len(output_names) == 1 else None
 
     codegen = Codegen.function(
             function_name,
             output_names=output_names,
+            return_key=return_key,
             config=CppConfig(zero_initialization_sparsity_threshold=1))
     metadata = codegen.generate_function(
             output_dir="generated",
@@ -64,18 +66,21 @@ def generate_px4_function(function_name, output_names):
     for f in metadata.generated_files:
         print("  |- {}".format(os.path.relpath(f, metadata.output_dir)))
 
-    # Replace cstdlib and Eigen functions by PX4 equivalents
-    with fileinput.FileInput(os.path.abspath(metadata.generated_files[0]), inplace=True) as file:
-        for line in file:
-            line = line.replace("std::max", "math::max")
-            line = line.replace("std::min", "math::min")
-            line = line.replace("Eigen", "matrix")
-            line = line.replace("matrix/Dense", "matrix/math.hpp")
+    generated_path = os.path.abspath(metadata.generated_files[0])
 
-            # don't allow underscore + uppercase identifier naming (always reserved for any use)
-            line = re.sub(r'_([A-Z])', lambda x: '_' + x.group(1).lower(), line)
+    with open(generated_path) as generated_file:
+        content = generated_file.read()
 
-            print(line, end='')
+    content = content.replace("std::max", "math::max")
+    content = content.replace("std::min", "math::min")
+    content = content.replace("Eigen", "matrix")
+    content = content.replace("matrix/Dense", "matrix/math.hpp")
+
+    # don't allow underscore + uppercase identifier naming (always reserved for any use)
+    content = re.sub(r'_([A-Z])', lambda x: '_' + x.group(1).lower(), content)
+
+    with open(generated_path, "w") as generated_file:
+        generated_file.write(content)
 
 def generate_python_function(function_name, output_names):
     from symforce.codegen import Codegen, PythonConfig

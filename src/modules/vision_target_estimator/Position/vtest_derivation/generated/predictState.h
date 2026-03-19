@@ -25,8 +25,8 @@ namespace sym
  *     predict_state: Matrix31
  */
 template <typename Scalar>
-void Predictstate(const Scalar dt, const matrix::Matrix<Scalar, 3, 1> &state, const Scalar acc,
-		  matrix::Matrix<Scalar, 3, 1> *const predict_state = nullptr)
+matrix::Matrix<Scalar, 3, 1> Predictstate(const Scalar dt, const matrix::Matrix<Scalar, 3, 1> &state,
+		const Scalar acc)
 {
 	// Total ops: 8
 
@@ -35,14 +35,14 @@ void Predictstate(const Scalar dt, const matrix::Matrix<Scalar, 3, 1> &state, co
 	// Intermediate terms (0)
 
 	// Output terms (1)
-	if (predict_state != nullptr) {
-		matrix::Matrix<Scalar, 3, 1> &_predict_state = (*predict_state);
+	matrix::Matrix<Scalar, 3, 1> _predict_state;
 
-		_predict_state(0, 0) =
-			-Scalar(0.5) * acc * std::pow(dt, Scalar(2)) - dt * state(1, 0) + state(0, 0);
-		_predict_state(1, 0) = acc * dt + state(1, 0);
-		_predict_state(2, 0) = state(2, 0);
-	}
+	_predict_state(0, 0) =
+		-Scalar(0.5) * acc * std::pow(dt, Scalar(2)) - dt * state(1, 0) + state(0, 0);
+	_predict_state(1, 0) = acc * dt + state(1, 0);
+	_predict_state(2, 0) = state(2, 0);
+
+	return _predict_state;
 }  // NOLINT(readability/fn_size)
 
 // NOLINTNEXTLINE(readability/fn_size)

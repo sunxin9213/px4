@@ -25,9 +25,8 @@ namespace sym
  *     innov_cov_updated: Scalar
  */
 template <typename Scalar>
-void Computeinnovcov(const Scalar meas_unc, const matrix::Matrix<Scalar, 3, 3> &covariance,
-		     const matrix::Matrix<Scalar, 1, 3> &meas_matrix,
-		     Scalar *const innov_cov_updated = nullptr)
+Scalar Computeinnovcov(const Scalar meas_unc, const matrix::Matrix<Scalar, 3, 3> &covariance,
+		       const matrix::Matrix<Scalar, 1, 3> &meas_matrix)
 {
 	// Total ops: 21
 
@@ -36,20 +35,20 @@ void Computeinnovcov(const Scalar meas_unc, const matrix::Matrix<Scalar, 3, 3> &
 	// Intermediate terms (0)
 
 	// Output terms (1)
-	if (innov_cov_updated != nullptr) {
-		Scalar &_innov_cov_updated = (*innov_cov_updated);
+	Scalar _innov_cov_updated;
 
-		_innov_cov_updated = meas_matrix(0, 0) * (covariance(0, 0) * meas_matrix(0, 0) +
-				     covariance(1, 0) * meas_matrix(0, 1) +
-				     covariance(2, 0) * meas_matrix(0, 2)) +
-				     meas_matrix(0, 1) * (covariance(0, 1) * meas_matrix(0, 0) +
-						     covariance(1, 1) * meas_matrix(0, 1) +
-						     covariance(2, 1) * meas_matrix(0, 2)) +
-				     meas_matrix(0, 2) * (covariance(0, 2) * meas_matrix(0, 0) +
-						     covariance(1, 2) * meas_matrix(0, 1) +
-						     covariance(2, 2) * meas_matrix(0, 2)) +
-				     meas_unc;
-	}
+	_innov_cov_updated = meas_matrix(0, 0) * (covariance(0, 0) * meas_matrix(0, 0) +
+			     covariance(1, 0) * meas_matrix(0, 1) +
+			     covariance(2, 0) * meas_matrix(0, 2)) +
+			     meas_matrix(0, 1) * (covariance(0, 1) * meas_matrix(0, 0) +
+					     covariance(1, 1) * meas_matrix(0, 1) +
+					     covariance(2, 1) * meas_matrix(0, 2)) +
+			     meas_matrix(0, 2) * (covariance(0, 2) * meas_matrix(0, 0) +
+					     covariance(1, 2) * meas_matrix(0, 1) +
+					     covariance(2, 2) * meas_matrix(0, 2)) +
+			     meas_unc;
+
+	return _innov_cov_updated;
 }  // NOLINT(readability/fn_size)
 
 // NOLINTNEXTLINE(readability/fn_size)

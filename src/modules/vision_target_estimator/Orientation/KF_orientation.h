@@ -102,7 +102,7 @@ public:
 	void setYawAccVar(float var) { _yaw_acc_var = var; }
 
 private:
-	void getTransitionMatrix(float dt, matrix::SquareMatrix<float, State::size> &phi) const;
+	matrix::SquareMatrix<float, State::size> getTransitionMatrix(float dt) const;
 
 	void predictState(float dt, const EmptyInput &input,
 			  const matrix::Vector<float, State::size> &x_in,

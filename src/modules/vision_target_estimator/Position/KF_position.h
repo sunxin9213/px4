@@ -98,7 +98,7 @@ public:
 	void setTargetAccVar(float var) { _acc_var = var; }
 
 private:
-	void getTransitionMatrix(float dt, matrix::SquareMatrix<float, vtest::State::size> &phi) const;
+	matrix::SquareMatrix<float, vtest::State::size> getTransitionMatrix(float dt) const;
 
 	void predictState(float dt, float acc,
 			  const matrix::Vector<float, vtest::State::size> &x_in,

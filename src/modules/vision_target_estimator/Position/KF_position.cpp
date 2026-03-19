@@ -71,9 +71,9 @@ void KF_position::predict(float dt, float acc_uav)
 	_state_covariance = cov_next;
 }
 
-void KF_position::getTransitionMatrix(float dt, matrix::SquareMatrix<float, vtest::State::size> &phi) const
+matrix::SquareMatrix<float, vtest::State::size> KF_position::getTransitionMatrix(float dt) const
 {
-	sym::Gettransitionmatrix(dt, &phi);
+	return sym::Gettransitionmatrix(dt);
 }
 
 void KF_position::predictState(float dt, float acc,
@@ -82,11 +82,8 @@ void KF_position::predictState(float dt, float acc,
 			       matrix::Vector<float, vtest::State::size> &x_out,
 			       matrix::SquareMatrix<float, vtest::State::size> &P_out)
 {
-	sym::Predictstate(dt, x_in, acc, &x_out);
-
-	matrix::Matrix<float, vtest::State::size, vtest::State::size> cov_updated;
-	sym::Predictcov(dt, _input_var, _bias_var, _acc_var, P_in, &cov_updated);
-	P_out = cov_updated;
+	x_out = sym::Predictstate(dt, x_in, acc);
+	P_out = sym::Predictcov(dt, _input_var, _bias_var, _acc_var, P_in);
 }
 
 void KF_position::computeInnovation(const matrix::Vector<float, vtest::State::size> &state,
@@ -95,7 +92,7 @@ void KF_position::computeInnovation(const matrix::Vector<float, vtest::State::si
 				    float &innov, float &innov_var) const
 {
 	innov = meas.val - (meas.H.transpose() * state)(0, 0);
-	sym::Computeinnovcov(meas.unc, cov, meas.H.transpose(), &innov_var);
+	innov_var = sym::Computeinnovcov(meas.unc, cov, meas.H.transpose());
 }
 
 void KF_position::pushHistory(const uint64_t time_us)
