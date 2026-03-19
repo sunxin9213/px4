@@ -340,7 +340,6 @@ private:
 		uint8_t stable_delta_count{0};
 		hrt_abstime averaging_start_time{0};
 		hrt_abstime last_sample_time{0};
-		matrix::Vector3f last_raw_bias{};
 		AlphaFilter<matrix::Vector3f> initial_lpf{};
 	};
 

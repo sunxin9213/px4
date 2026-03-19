@@ -746,7 +746,6 @@ void VTEPosition::startBiasAveraging(const Vector3f &bias_sample, const hrt_abst
 	_bias.stable_delta_count = 0;
 	_bias.averaging_start_time = sample_time;
 	_bias.last_sample_time = sample_time;
-	_bias.last_raw_bias = bias_sample;
 
 	publishBiasInitStatus(bias_sample, bias_sample, 0.f, sample_time);
 }
@@ -757,7 +756,8 @@ bool VTEPosition::updateBiasAveraging(const Vector3f &bias_sample, const hrt_abs
 		return false;
 	}
 
-	const float bias_delta = (bias_sample - _bias.last_raw_bias).norm();
+	const Vector3f filtered_bias_before_update = _bias.initial_lpf.getState();
+	const float bias_delta = (bias_sample - filtered_bias_before_update).norm();
 
 	if (sample_time > _bias.last_sample_time) {
 		const float dt = static_cast<float>(sample_time - _bias.last_sample_time) * kMicrosecondsToSeconds;
@@ -769,7 +769,6 @@ bool VTEPosition::updateBiasAveraging(const Vector3f &bias_sample, const hrt_abs
 	}
 
 	_bias.last_sample_time = sample_time;
-	_bias.last_raw_bias = bias_sample;
 
 	const Vector3f filtered_bias_logged = _bias.initial_lpf.getState();
 	publishBiasInitStatus(bias_sample, filtered_bias_logged, bias_delta, sample_time);
@@ -800,7 +799,6 @@ void VTEPosition::resetBiasAveraging()
 	_bias.stable_delta_count = 0;
 	_bias.averaging_start_time = 0;
 	_bias.last_sample_time = 0;
-	_bias.last_raw_bias.zero();
 	_bias.initial_lpf.reset(Vector3f{});
 }
 
