@@ -1398,7 +1398,7 @@ int Navigator::custom_command(int argc, char *argv[])
 					return print_fake_traffic_usage("fake_traffic stop takes no extra arguments");
 				}
 
-				get_instance()->stop_fake_traffic();
+				get_instance<Navigator>(desc)->stop_fake_traffic();
 				PX4_INFO("DAA: fake traffic stopped");
 				return 0;
 			}
@@ -1408,7 +1408,7 @@ int Navigator::custom_command(int argc, char *argv[])
 			}
 		}
 
-		get_instance()->run_fake_traffic(mode);
+		get_instance<Navigator>(desc)->run_fake_traffic(mode);
 
 		return 0;
 
