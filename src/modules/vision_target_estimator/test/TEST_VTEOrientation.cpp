@@ -136,7 +136,7 @@ protected:
 	{
 		vte::SensorFusionMaskU mask{};
 		mask.flags.use_vision_pos = 1;
-		_vte->set_vte_aid_mask(mask.value);
+		_vte->setVteAidMask(mask.value);
 	}
 
 	std::unique_ptr<VTEOrientationTestable> _vte;
@@ -169,7 +169,7 @@ TEST_F(VTEOrientationTest, InitFromVisionYawPublishesOrientation)
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_NEAR(aid.observation_variance, kDefaultEvYawVar, kTolerance);
-	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
 }
 
 TEST_F(VTEOrientationTest, DoesNotFuseWhenVisionDisabled)
@@ -220,7 +220,7 @@ TEST_F(VTEOrientationTest, RejectsStaleMeasurement)
 	enableVisionFusion();
 
 	const hrt_abstime meas_timeout = 1_ms;
-	_vte->set_meas_recent_timeout(meas_timeout);
+	_vte->setMeasRecentTimeout(meas_timeout);
 
 	const hrt_abstime stale_time = vte_test::nowUs() - (meas_timeout + 1_ms);
 	publishVisionYaw(0.1f, 0.01f, stale_time);
@@ -260,7 +260,7 @@ TEST_F(VTEOrientationTest, RangeScaledYawNoise)
 	_vte->updateParamsPublic();
 
 	const float range = 2.f;
-	_vte->set_range_sensor(range, true, vte_test::advanceMicroseconds(kStepUs));
+	_vte->setRangeSensor(range, true, vte_test::advanceMicroseconds(kStepUs));
 	publishVisionYaw(0.2f, 0.0f, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();
 
@@ -283,7 +283,7 @@ TEST_F(VTEOrientationTest, RangeNoiseFallbackUsesDefaultDistance)
 	setParamInt("VTE_EV_NOISE_MD", 1);
 	_vte->updateParamsPublic();
 
-	_vte->set_range_sensor(NAN, true, vte_test::advanceMicroseconds(kStepUs));
+	_vte->setRangeSensor(NAN, true, vte_test::advanceMicroseconds(kStepUs));
 	publishVisionYaw(0.2f, 0.0f, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();
 
@@ -316,7 +316,7 @@ TEST_F(VTEOrientationTest, RejectsOutlierNis)
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_EQ(aid.fusion_status,
-		  static_cast<uint8_t>(vte::FusionStatus::REJECT_NIS));
+		  static_cast<uint8_t>(vte::FusionStatus::kRejectNis));
 
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
@@ -406,7 +406,7 @@ TEST_F(VTEOrientationTest, FusesOosmYawMeasurement)
 
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
-	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::FUSED_OOSM));
+	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::kFusedOosm));
 	EXPECT_GT(aid.history_steps, 0u);
 }
 
@@ -436,7 +436,7 @@ TEST_F(VTEOrientationTest, ResetsFilterOnStalePredictionGap)
 
 	ASSERT_TRUE(_aid_sub->update());
 	EXPECT_EQ(_aid_sub->get().fusion_status,
-		  static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+		  static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
 
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
@@ -449,7 +449,7 @@ TEST_F(VTEOrientationTest, TargetValidityTimeout)
 	// WHY: Orientation validity must reflect the configured timeout.
 	// WHAT: Set timeout to zero and confirm orientation_valid is false.
 	enableVisionFusion();
-	_vte->set_target_valid_timeout(0);
+	_vte->setTargetValidTimeout(0);
 
 	publishVisionYaw(0.1f, 0.01f, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();

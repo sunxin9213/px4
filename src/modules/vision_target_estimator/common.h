@@ -71,19 +71,19 @@ constexpr int kExpectedStaticPositionStateCount = 3;
 constexpr int kExpectedMovingPositionStateCount = 5;
 
 enum class FusionStatus : uint8_t {
-	IDLE = 0,
-	FUSED_CURRENT,
-	FUSED_OOSM,
-	REJECT_NIS,
-	REJECT_COV,
-	REJECT_TOO_OLD,
-	REJECT_TOO_NEW,
-	REJECT_STALE,
-	REJECT_EMPTY
+	kIdle = 0,
+	kFusedCurrent,
+	kFusedOosm,
+	kRejectNis,
+	kRejectCov,
+	kRejectTooOld,
+	kRejectTooNew,
+	kRejectStale,
+	kRejectEmpty
 };
 
 struct FusionResult {
-	FusionStatus status{FusionStatus::IDLE};
+	FusionStatus status{FusionStatus::kIdle};
 	float innov{0.f};
 	float innov_var{0.f};
 	float test_ratio{-1.f}; // Normalized NIS (beta / threshold)

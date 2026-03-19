@@ -79,21 +79,21 @@ public:
 
 	void resetFilter();
 
-	void set_range_sensor(float dist, bool valid, hrt_abstime timestamp);
-	void set_vte_timeout(uint32_t tout) { _vte_timeout_us = tout; }
-	void set_target_valid_timeout(uint32_t tout)
+	void setRangeSensor(float dist, bool valid, hrt_abstime timestamp);
+	void setVteTimeout(uint32_t tout) { _vte_timeout_us = tout; }
+	void setTargetValidTimeout(uint32_t tout)
 	{
 		_target_valid_timeout_us = tout;
 	}
-	void set_meas_recent_timeout(uint32_t tout)
+	void setMeasRecentTimeout(uint32_t tout)
 	{
 		_meas_recent_timeout_us = tout;
 	}
-	void set_meas_updated_timeout(uint32_t tout)
+	void setMeasUpdatedTimeout(uint32_t tout)
 	{
 		_meas_updated_timeout_us = tout;
 	}
-	void set_vte_aid_mask(uint16_t mask_value)
+	void setVteAidMask(uint16_t mask_value)
 	{
 		_vte_aid_mask.value = mask_value;
 	}
@@ -123,9 +123,9 @@ protected:
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 
 private:
-	enum class ObsType : uint8_t { Fiducial_marker, Type_count };
+	enum class ObsType : uint8_t { kFiducialMarker, kTypeCount };
 
-	static constexpr size_t kObsTypeCount = static_cast<size_t>(ObsType::Type_count);
+	static constexpr size_t kObsTypeCount = static_cast<size_t>(ObsType::kTypeCount);
 	static constexpr size_t obsIndex(ObsType type)
 	{
 		return static_cast<size_t>(type);

@@ -82,26 +82,26 @@ public:
 
 	void resetFilter();
 
-	void set_mission_position(double lat_deg, double lon_deg, float alt_m);
-	void set_range_sensor(float dist, bool valid, hrt_abstime timestamp);
-	void set_local_velocity(const matrix::Vector3f &vel_xyz, bool valid, hrt_abstime timestamp);
-	void set_local_position(const matrix::Vector3f &xyz, bool valid, hrt_abstime timestamp);
-	void set_gps_pos_offset(const matrix::Vector3f &xyz, bool gps_is_offset);
-	void set_vel_offset(const matrix::Vector3f &xyz);
-	void set_vte_timeout(uint32_t tout) { _vte_timeout_us = tout; }
-	void set_target_valid_timeout(uint32_t tout)
+	void setMissionPosition(double lat_deg, double lon_deg, float alt_m);
+	void setRangeSensor(float dist, bool valid, hrt_abstime timestamp);
+	void setLocalVelocity(const matrix::Vector3f &vel_xyz, bool valid, hrt_abstime timestamp);
+	void setLocalPosition(const matrix::Vector3f &xyz, bool valid, hrt_abstime timestamp);
+	void setGpsPosOffset(const matrix::Vector3f &xyz, bool gps_is_offset);
+	void setVelOffset(const matrix::Vector3f &xyz);
+	void setVteTimeout(uint32_t tout) { _vte_timeout_us = tout; }
+	void setTargetValidTimeout(uint32_t tout)
 	{
 		_target_valid_timeout_us = tout;
 	}
-	void set_meas_recent_timeout(uint32_t tout)
+	void setMeasRecentTimeout(uint32_t tout)
 	{
 		_meas_recent_timeout_us = tout;
 	}
-	void set_meas_updated_timeout(uint32_t tout)
+	void setMeasUpdatedTimeout(uint32_t tout)
 	{
 		_meas_updated_timeout_us = tout;
 	}
-	void set_vte_aid_mask(uint16_t mask_value)
+	void setVteAidMask(uint16_t mask_value)
 	{
 		_vte_aid_mask.value = mask_value;
 	}
@@ -140,15 +140,15 @@ protected:
 private:
 	// Observation types used by the estimator. Keep ordering stable for array indexing.
 	enum class ObsType : uint8_t {
-		Target_gps_pos,
-		Mission_gps_pos,
-		Uav_gps_vel,
-		Target_gps_vel,
-		Fiducial_marker,
-		Type_count
+		kTargetGpsPos,
+		kMissionGpsPos,
+		kUavGpsVel,
+		kTargetGpsVel,
+		kFiducialMarker,
+		kTypeCount
 	};
 
-	static constexpr size_t kObsTypeCount = static_cast<size_t>(ObsType::Type_count);
+	static constexpr size_t kObsTypeCount = static_cast<size_t>(ObsType::kTypeCount);
 	static constexpr size_t obsIndex(ObsType type)
 	{
 		return static_cast<size_t>(type);

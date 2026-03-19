@@ -246,11 +246,11 @@ void VisionTargetEst::updateParams()
 		_vte_aid_mask.value = requested_aid_mask;
 
 		if (_vte_position_enabled) {
-			_vte_position.set_vte_aid_mask(requested_aid_mask);
+			_vte_position.setVteAidMask(requested_aid_mask);
 		}
 
 		if (_vte_orientation_enabled) {
-			_vte_orientation.set_vte_aid_mask(requested_aid_mask);
+			_vte_orientation.setVteAidMask(requested_aid_mask);
 		}
 
 		printAidMask();
@@ -267,11 +267,11 @@ void VisionTargetEst::updateParams()
 		_vte_timeout_us = new_vte_timeout_us;
 
 		if (_vte_position_enabled) {
-			_vte_position.set_vte_timeout(new_vte_timeout_us);
+			_vte_position.setVteTimeout(new_vte_timeout_us);
 		}
 
 		if (_vte_orientation_enabled) {
-			_vte_orientation.set_vte_timeout(new_vte_timeout_us);
+			_vte_orientation.setVteTimeout(new_vte_timeout_us);
 		}
 	}
 
@@ -286,11 +286,11 @@ void VisionTargetEst::updateParams()
 		_target_valid_timeout_us = new_target_valid_timeout_us;
 
 		if (_vte_position_enabled) {
-			_vte_position.set_target_valid_timeout(new_target_valid_timeout_us);
+			_vte_position.setTargetValidTimeout(new_target_valid_timeout_us);
 		}
 
 		if (_vte_orientation_enabled) {
-			_vte_orientation.set_target_valid_timeout(new_target_valid_timeout_us);
+			_vte_orientation.setTargetValidTimeout(new_target_valid_timeout_us);
 		}
 	}
 
@@ -305,11 +305,11 @@ void VisionTargetEst::updateParams()
 		_meas_recent_timeout_us = new_meas_recent_timeout_us;
 
 		if (_vte_position_enabled) {
-			_vte_position.set_meas_recent_timeout(new_meas_recent_timeout_us);
+			_vte_position.setMeasRecentTimeout(new_meas_recent_timeout_us);
 		}
 
 		if (_vte_orientation_enabled) {
-			_vte_orientation.set_meas_recent_timeout(new_meas_recent_timeout_us);
+			_vte_orientation.setMeasRecentTimeout(new_meas_recent_timeout_us);
 		}
 	}
 
@@ -324,11 +324,11 @@ void VisionTargetEst::updateParams()
 		_meas_updated_timeout_us = new_meas_updated_timeout_us;
 
 		if (_vte_position_enabled) {
-			_vte_position.set_meas_updated_timeout(new_meas_updated_timeout_us);
+			_vte_position.setMeasUpdatedTimeout(new_meas_updated_timeout_us);
 		}
 
 		if (_vte_orientation_enabled) {
-			_vte_orientation.set_meas_updated_timeout(new_meas_updated_timeout_us);
+			_vte_orientation.setMeasUpdatedTimeout(new_meas_updated_timeout_us);
 		}
 	}
 
@@ -424,11 +424,11 @@ bool VisionTargetEst::startPosEst()
 
 	if (_current_task.flags.for_prec_land) {
 		if (const position_setpoint_s *land_setpoint = findLandSetpoint()) {
-			_vte_position.set_mission_position(land_setpoint->lat, land_setpoint->lon, land_setpoint->alt);
+			_vte_position.setMissionPosition(land_setpoint->lat, land_setpoint->lon, land_setpoint->alt);
 
 		} else {
 			PX4_WARN("VTE for precision landing, land position cannot be used.");
-			_vte_position.set_mission_position(0.0, 0.0, NAN);
+			_vte_position.setMissionPosition(0.0, 0.0, NAN);
 		}
 	}
 
@@ -676,15 +676,15 @@ void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local
 	perf_begin(_cycle_perf_pos);
 
 	if (local_pose_updated) {
-		_vte_position.set_local_velocity(local_pose.vel_xyz, local_pose.vel_valid, local_pose.timestamp);
-		_vte_position.set_local_position(local_pose.xyz, local_pose.pos_valid, local_pose.timestamp);
-		_vte_position.set_range_sensor(local_pose.dist_bottom, local_pose.dist_valid, local_pose.timestamp);
+		_vte_position.setLocalVelocity(local_pose.vel_xyz, local_pose.vel_valid, local_pose.timestamp);
+		_vte_position.setLocalPosition(local_pose.xyz, local_pose.pos_valid, local_pose.timestamp);
+		_vte_position.setRangeSensor(local_pose.dist_bottom, local_pose.dist_valid, local_pose.timestamp);
 	}
 
-	_vte_position.set_gps_pos_offset(gps_pos_offset_ned, _gps_pos_is_offset);
+	_vte_position.setGpsPosOffset(gps_pos_offset_ned, _gps_pos_is_offset);
 
 	if (vel_offset_updated) {
-		_vte_position.set_vel_offset(vel_offset_ned);
+		_vte_position.setVelOffset(vel_offset_ned);
 	}
 
 	const matrix::Vector3f vehicle_acc_ned_sampled = _vehicle_acc_ned_sum / _acc_sample_count;
@@ -706,7 +706,7 @@ void VisionTargetEst::updateYawEst(const LocalPose &local_pose, const bool local
 	perf_begin(_cycle_perf_yaw);
 
 	if (local_pose_updated) {
-		_vte_orientation.set_range_sensor(local_pose.dist_bottom, local_pose.dist_valid, local_pose.timestamp);
+		_vte_orientation.setRangeSensor(local_pose.dist_bottom, local_pose.dist_valid, local_pose.timestamp);
 	}
 
 	_vte_orientation.update();

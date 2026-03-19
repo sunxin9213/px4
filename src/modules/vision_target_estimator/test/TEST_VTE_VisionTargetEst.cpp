@@ -686,10 +686,10 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsPositionEstimator)
 	ASSERT_TRUE(_vte->_vte_position.init());
 	vte::SensorFusionMaskU aid_mask{};
 	aid_mask.flags.use_vision_pos = 1;
-	_vte->_vte_position.set_vte_aid_mask(aid_mask.value);
+	_vte->_vte_position.setVteAidMask(aid_mask.value);
 
 	const hrt_abstime timestamp = vte_test::nowUs();
-	_vte->_vte_position.set_local_velocity(matrix::Vector3f{}, true, timestamp);
+	_vte->_vte_position.setLocalVelocity(matrix::Vector3f{}, true, timestamp);
 
 	uORB::Publication<fiducial_marker_pos_report_s> vision_pub{ORB_ID(fiducial_marker_pos_report)};
 	ASSERT_TRUE(vte_test::publishVisionPos(
@@ -698,7 +698,7 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsPositionEstimator)
 
 	_vte->_vte_position.update(matrix::Vector3f{0.f, 0.f, 0.f});
 	const hrt_abstime time_param_update = vte_test::nowUs();
-	_vte->_vte_position.set_vte_timeout(1_ms);
+	_vte->_vte_position.setVteTimeout(1_ms);
 	EXPECT_LT(_vte->_vte_position_stop_time, time_param_update); // running
 
 	vte_test::advanceMicroseconds(2_ms);
@@ -719,7 +719,7 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsOrientationEstimator)
 	ASSERT_TRUE(_vte->_vte_orientation.init());
 	vte::SensorFusionMaskU aid_mask{};
 	aid_mask.flags.use_vision_pos = 1;
-	_vte->_vte_orientation.set_vte_aid_mask(aid_mask.value);
+	_vte->_vte_orientation.setVteAidMask(aid_mask.value);
 
 	const hrt_abstime timestamp = vte_test::nowUs();
 	uORB::Publication<fiducial_marker_yaw_report_s> vision_yaw_pub{ORB_ID(fiducial_marker_yaw_report)};
@@ -727,7 +727,7 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsOrientationEstimator)
 
 	_vte->_vte_orientation.update();
 	const hrt_abstime time_param_update = vte_test::nowUs();
-	_vte->_vte_orientation.set_vte_timeout(1_ms);
+	_vte->_vte_orientation.setVteTimeout(1_ms);
 	EXPECT_LT(_vte->_vte_orientation_stop_time, time_param_update); // running
 
 	vte_test::advanceMicroseconds(2_ms);

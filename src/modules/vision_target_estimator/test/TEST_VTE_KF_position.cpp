@@ -178,7 +178,7 @@ TEST(KFPositionTest, InnovationMatchesH)
 	const StateVec cov_diag_before = filter.getStateCovarianceDiag();
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 1e6f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::FUSED_CURRENT);
+	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
 	const float expected_innov = meas.val - state_before(vtest::State::pos_rel);
 	const float expected_innov_var = cov_diag_before(vtest::State::pos_rel) + meas.unc;
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
@@ -211,7 +211,7 @@ TEST(KFPositionTest, FusesCurrentMeasurement)
 	const StateVec state = filter.getState();
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::FUSED_CURRENT);
+	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
 	EXPECT_NEAR(state(vtest::State::pos_rel), expected_pos, kTolerance);
 	EXPECT_NEAR(cov_diag(vtest::State::pos_rel), expected_p00, kTolerance);
 	EXPECT_NEAR(cov_diag(vtest::State::vel_uav), 1.f, kTolerance);
@@ -220,7 +220,7 @@ TEST(KFPositionTest, FusesCurrentMeasurement)
 	const hrt_abstime future_meas_time = now + 10_ms;
 	const vte::ScalarMeas future_meas = makeMeas(future_meas_time, 6.f, 1.f, H);
 	const vte::FusionResult future_res = filter.fuseScalarAtTime(future_meas, now, 100.f);
-	EXPECT_EQ(future_res.status, vte::FusionStatus::FUSED_CURRENT);
+	EXPECT_EQ(future_res.status, vte::FusionStatus::kFusedCurrent);
 }
 
 TEST(KFPositionTest, RejectsInvalidInnovationVariance)
@@ -239,7 +239,7 @@ TEST(KFPositionTest, RejectsInvalidInnovationVariance)
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const StateVec state = filter.getState();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::REJECT_COV);
+	EXPECT_EQ(res.status, vte::FusionStatus::kRejectCov);
 	EXPECT_NEAR(state(vtest::State::pos_rel), 1.f, kTolerance);
 	EXPECT_NEAR(state(vtest::State::vel_uav), 2.f, kTolerance);
 	EXPECT_NEAR(state(vtest::State::bias), 3.f, kTolerance);
@@ -259,7 +259,7 @@ TEST(KFPositionTest, RejectsOutlierNis)
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 0.1f);
 	const StateVec state = filter.getState();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::REJECT_NIS);
+	EXPECT_EQ(res.status, vte::FusionStatus::kRejectNis);
 	EXPECT_NEAR(state(vtest::State::pos_rel), 0.f, kTolerance);
 	EXPECT_NEAR(state(vtest::State::vel_uav), 0.f, kTolerance);
 	EXPECT_NEAR(state(vtest::State::bias), 0.f, kTolerance);
@@ -287,7 +287,7 @@ TEST(KFPositionTest, FusesMeasurementWithBiasInH)
 	const float k_pos = 2.f / S;
 	const float k_bias = 3.f / S;
 
-	EXPECT_EQ(res.status, vte::FusionStatus::FUSED_CURRENT);
+	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
 	EXPECT_NEAR(state(vtest::State::pos_rel), 1.f + k_pos * expected_innov, kTolerance);
 	EXPECT_NEAR(state(vtest::State::bias), 2.f + k_bias * expected_innov, kTolerance);
@@ -323,7 +323,7 @@ TEST(KFPositionTest, FusesOosmMeasurementWithHistory)
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kT0 + kNowOffsetLocal, 100.f);
 	const StateVec state_after = filter.getState();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::FUSED_OOSM);
+	EXPECT_EQ(res.status, vte::FusionStatus::kFusedOosm);
 	EXPECT_GT(res.history_steps, 0u);
 	EXPECT_GT(fabsf(state_after(vtest::State::pos_rel) - state_before(vtest::State::pos_rel)), 1e-4f);
 }
@@ -345,7 +345,7 @@ TEST(KFPositionTest, ClampCovarianceToMin)
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::FUSED_CURRENT);
+	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
 	EXPECT_GE(cov_diag(vtest::State::pos_rel), vte::KF_position::kMinVar);
 	EXPECT_GE(cov_diag(vtest::State::vel_uav), vte::KF_position::kMinVar);
 	EXPECT_GE(cov_diag(vtest::State::bias), vte::KF_position::kMinVar);

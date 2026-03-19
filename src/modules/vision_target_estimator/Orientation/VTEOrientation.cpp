@@ -125,7 +125,7 @@ bool VTEOrientation::initEstimator(const ObsValidMaskU &fusion_mask,
 
 	// Yaw init
 	if (fusion_mask.flags.fuse_vision) {
-		state_init(State::yaw) = observations[obsIndex(ObsType::Fiducial_marker)].meas;
+		state_init(State::yaw) = observations[obsIndex(ObsType::kFiducialMarker)].meas;
 	}
 
 	matrix::Vector<float, State::size> state_var_init;
@@ -179,7 +179,7 @@ void VTEOrientation::processObservations(ObsValidMaskU &fusion_mask,
 {
 	fusion_mask.flags.fuse_vision =
 		_vte_aid_mask.flags.use_vision_pos &&
-		processObsVision(observations[obsIndex(ObsType::Fiducial_marker)]);
+		processObsVision(observations[obsIndex(ObsType::kFiducialMarker)]);
 }
 
 bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw) const
@@ -223,7 +223,7 @@ bool VTEOrientation::processObsVision(TargetObs &obs)
 	obs.meas = wrap_pi(fiducial_marker_yaw.yaw_ned);
 	obs.meas_unc = yaw_unc;
 	obs.meas_h_theta(State::yaw) = 1.f;
-	obs.type = ObsType::Fiducial_marker;
+	obs.type = ObsType::kFiducialMarker;
 
 	return true;
 }
@@ -235,7 +235,7 @@ bool VTEOrientation::fuseActiveMeasurements(ObsValidMaskU &fusion_mask,
 
 	// Fuse vision position
 	if (fusion_mask.flags.fuse_vision) {
-		meas_fused |= fuseMeas(observations[obsIndex(ObsType::Fiducial_marker)]);
+		meas_fused |= fuseMeas(observations[obsIndex(ObsType::kFiducialMarker)]);
 	}
 
 	return meas_fused;
@@ -252,7 +252,7 @@ bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 			_last_predict, target_obs.timestamp)) * kMicrosecondsToMilliseconds;
 
 	if (!target_obs.updated) {
-		target_innov.fusion_status = static_cast<uint8_t>(FusionStatus::IDLE);
+		target_innov.fusion_status = static_cast<uint8_t>(FusionStatus::kIdle);
 		_vte_aid_ev_yaw_pub.publish(target_innov);
 		return false;
 	}
@@ -274,7 +274,7 @@ bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 
 	_vte_aid_ev_yaw_pub.publish(target_innov);
 
-	return (result.status == FusionStatus::FUSED_CURRENT || result.status == FusionStatus::FUSED_OOSM);
+	return (result.status == FusionStatus::kFusedCurrent || result.status == FusionStatus::kFusedOosm);
 }
 
 void VTEOrientation::publishTarget()
@@ -351,7 +351,7 @@ void VTEOrientation::updateParams()
 	}
 }
 
-void VTEOrientation::set_range_sensor(const float dist, const bool valid, hrt_abstime timestamp)
+void VTEOrientation::setRangeSensor(const float dist, const bool valid, hrt_abstime timestamp)
 {
 	_range_sensor.valid = valid && isMeasUpdated(timestamp) && (PX4_ISFINITE(dist) && dist > 0.f);
 	_range_sensor.dist_bottom = dist;

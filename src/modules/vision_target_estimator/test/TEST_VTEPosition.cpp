@@ -85,11 +85,11 @@ static const matrix::Vector3f kSmallVisionCov{0.01f, 0.01f, 0.01f};
 static const matrix::Vector3f kZeroVec{0.f, 0.f, 0.f};
 
 enum class FusionMaskOption {
-	VisionPos,
-	MissionPos,
-	TargetGpsPos,
-	UavGpsVel,
-	TargetGpsVel
+	kVisionPos,
+	kMissionPos,
+	kTargetGpsPos,
+	kUavGpsVel,
+	kTargetGpsVel
 };
 
 class VTEPositionTestable : public vte::VTEPosition
@@ -186,29 +186,29 @@ protected:
 
 		for (const FusionMaskOption source : sources) {
 			switch (source) {
-			case FusionMaskOption::VisionPos:
+			case FusionMaskOption::kVisionPos:
 				mask.flags.use_vision_pos = 1;
 				break;
 
-			case FusionMaskOption::MissionPos:
+			case FusionMaskOption::kMissionPos:
 				mask.flags.use_mission_pos = 1;
 				break;
 
-			case FusionMaskOption::TargetGpsPos:
+			case FusionMaskOption::kTargetGpsPos:
 				mask.flags.use_target_gps_pos = 1;
 				break;
 
-			case FusionMaskOption::UavGpsVel:
+			case FusionMaskOption::kUavGpsVel:
 				mask.flags.use_uav_gps_vel = 1;
 				break;
 
-			case FusionMaskOption::TargetGpsVel:
+			case FusionMaskOption::kTargetGpsVel:
 				mask.flags.use_target_gps_vel = 1;
 				break;
 			}
 		}
 
-		_vte->set_vte_aid_mask(mask.value);
+		_vte->setVteAidMask(mask.value);
 	}
 
 	void publishVisionPos(const matrix::Vector3f &rel_pos, const matrix::Quaternionf &q,
@@ -233,12 +233,12 @@ protected:
 
 	void setLocalVelocity(const matrix::Vector3f &vel_ned, hrt_abstime timestamp)
 	{
-		_vte->set_local_velocity(vel_ned, true, timestamp);
+		_vte->setLocalVelocity(vel_ned, true, timestamp);
 	}
 
 	void setLocalPosition(const matrix::Vector3f &pos_ned, hrt_abstime timestamp)
 	{
-		_vte->set_local_position(pos_ned, true, timestamp);
+		_vte->setLocalPosition(pos_ned, true, timestamp);
 	}
 
 	std::unique_ptr<VTEPositionTestable> _vte;
@@ -274,7 +274,7 @@ TEST_F(VTEPositionTest, InitRequiresVelocityEstimate)
 {
 	// WHY: Estimator must not initialize without a velocity estimate.
 	// WHAT: Provide a position measurement only and expect no output.
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 
 	const matrix::Vector3f rel_pos(1.f, 2.f, -3.f);
 	const hrt_abstime vision_time = vte_test::advanceMicroseconds(kStepUs);
@@ -290,7 +290,7 @@ TEST_F(VTEPositionTest, InitWithVisionAndLocalVelocity)
 {
 	// WHY: Vision + velocity should be sufficient to start the filter.
 	// WHAT: Verify initial state matches the vision position and local velocity.
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 
 	const matrix::Vector3f rel_pos(4.f, -2.f, 1.f);
 	const matrix::Vector3f vel_ned(1.f, 2.f, 3.f);
@@ -325,7 +325,7 @@ TEST_F(VTEPositionTest, InitialPositionUsesVisionFirstWhenBiasAveragingDisabled)
 	// WHY: Bias averaging can be disabled when the first relative source is already trusted.
 	// WHAT: Disable bias averaging, provide vision and GNSS together, and check vision
 	// initialization remains the active path.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::TargetGpsPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kTargetGpsPos});
 
 	const matrix::Vector3f vel_ned(0.1f, 0.2f, 0.3f);
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
@@ -365,7 +365,7 @@ TEST_F(VTEPositionTest, InitialPositionUsesVisionFirstWhenBiasAveragingDisabled)
 
 	ASSERT_TRUE(_aid_gps_target_sub->update());
 	const auto aid_gps = _aid_gps_target_sub->get();
-	EXPECT_EQ(aid_gps.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_EQ(aid_gps.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
 }
 
 TEST_F(VTEPositionTest, RejectsOutlierNis)
@@ -374,7 +374,7 @@ TEST_F(VTEPositionTest, RejectsOutlierNis)
 	// WHAT: Initialize with vision, then feed an outlier and expect REJECT_NIS.
 	vision_target_est_position_s state_before{};
 
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vte_test::advanceMicroseconds(kStepUs));
 
 	publishVisionPos(matrix::Vector3f(0.f, 0.f, 0.f), vte_test::identityQuat(),
@@ -394,7 +394,7 @@ TEST_F(VTEPositionTest, RejectsOutlierNis)
 
 	ASSERT_TRUE(_aid_fiducial_sub->update());
 	const auto aid = _aid_fiducial_sub->get();
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::REJECT_NIS));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kRejectNis));
 
 	ASSERT_TRUE(_vte_state_sub->update());
 	const auto state_after = _vte_state_sub->get();
@@ -408,7 +408,7 @@ TEST_F(VTEPositionTest, RejectsInvalidTargetGnssData)
 	// WHY: Invalid GNSS data should be rejected before fusion.
 	// WHAT: Feed out-of-range, sentinel, and altitude-invalid measurements and
 	// expect no aid update.
-	enableMask({FusionMaskOption::TargetGpsPos});
+	enableMask({FusionMaskOption::kTargetGpsPos});
 
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
 	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vel_time);
@@ -441,7 +441,7 @@ TEST_F(VTEPositionTest, FusesMeasurementsInTimestampOrder)
 {
 	// WHY: Fusions must occur in timestamp order to keep OOSM consistent.
 	// WHAT: Apply non-zero vision then GNSS updates and verify ordering in the innovations.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	static constexpr float kPosNoise = 1.f;
 	static constexpr float kPosVar = kPosNoise * kPosNoise;
@@ -460,7 +460,7 @@ TEST_F(VTEPositionTest, FusesMeasurementsInTimestampOrder)
 	static constexpr double kTargetNorthMeters = 20.0;
 
 	const hrt_abstime init_time = vte_test::advanceMicroseconds(kStepUs);
-	_vte->set_mission_position(kUavLat, kUavLon, kUavAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kUavAltM);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, kPosNoise, kPosNoise, vel_ned, 0.1f, true, init_time);
 	publishVisionPos(matrix::Vector3f{}, vte_test::identityQuat(),
 			 matrix::Vector3f(kPosVar, kPosVar, kPosVar), init_time);
@@ -478,7 +478,7 @@ TEST_F(VTEPositionTest, FusesMeasurementsInTimestampOrder)
 	const hrt_abstime gps_time = base_time + kGpsLagUs;
 
 	const double mission_lat = kUavLat + (kTargetNorthMeters / kMetersPerDegLat);
-	_vte->set_mission_position(mission_lat, kUavLon, kUavAltM);
+	_vte->setMissionPosition(mission_lat, kUavLon, kUavAltM);
 
 	publishUavGps(kUavLat, kUavLon, kUavAltM, kPosNoise, kPosNoise, vel_ned, 0.1f, true, gps_time);
 
@@ -512,7 +512,7 @@ TEST_F(VTEPositionTest, BiasAveragingTimeoutZeroActivatesBiasImmediately)
 	// WHY: A zero averaging timeout should immediately activate the bias.
 	// WHAT: Initialize from GNSS, then provide the first vision sample with averaging disabled and verify that
 	// the same update sets the bias and fuses vision.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	setParamFloat("VTE_BIA_AVG_TOUT", 0.f);
 	_vte->updateParamsPublic();
@@ -523,7 +523,7 @@ TEST_F(VTEPositionTest, BiasAveragingTimeoutZeroActivatesBiasImmediately)
 
 	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
@@ -555,7 +555,7 @@ TEST_F(VTEPositionTest, BiasAveragingDelaysVisionFusionUntilStable)
 	// WHY: The first vision sample after GNSS can be noisy and should not set the GNSS bias immediately.
 	// WHAT: Initialize from GNSS, provide one vision sample to start averaging,
 	// then require both consecutive agreement and a minimum averaging time before activating the bias.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	setParamFloat("VTE_BIA_AVG_THR", 0.05f);
 	setParamFloat("VTE_BIA_AVG_TOUT", 2.0f);
@@ -567,7 +567,7 @@ TEST_F(VTEPositionTest, BiasAveragingDelaysVisionFusionUntilStable)
 
 	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
@@ -688,7 +688,7 @@ TEST_F(VTEPositionTest, BiasAveragingUsesRawConsecutiveDeltaForStability)
 	// WHY: Stability should reflect agreement between consecutive raw bias samples, not just closeness to the LPF output.
 	// WHAT: Feed alternating vision samples that remain close to the LPF but disagree with each other and
 	// verify averaging stays active until the required consecutive raw deltas are below threshold.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	setParamFloat("VTE_BIA_AVG_THR", 0.05f);
 	setParamFloat("VTE_BIA_AVG_TOUT", 1.0f);
@@ -700,7 +700,7 @@ TEST_F(VTEPositionTest, BiasAveragingUsesRawConsecutiveDeltaForStability)
 
 	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
@@ -825,7 +825,7 @@ TEST_F(VTEPositionTest, BiasAveragingPropagatesValidGnssUsingVelocity)
 	// propagate that GNSS measurement with the UAV velocity estimate before comparing it to vision.
 	// WHAT: Keep the second vision sample inside the GNSS validity window, force a timeout exit, and verify
 	// the resulting bias matches the velocity-compensated GNSS/vision difference.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	setParamFloat("VTE_BIA_AVG_THR", 0.05f);
 	setParamFloat("VTE_BIA_AVG_TOUT", 0.06f);
@@ -837,7 +837,7 @@ TEST_F(VTEPositionTest, BiasAveragingPropagatesValidGnssUsingVelocity)
 
 	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
@@ -881,7 +881,7 @@ TEST_F(VTEPositionTest, BiasAveragingUsesTimeoutWhenSamplesDoNotStabilize)
 {
 	// WHY: Bias averaging must not wait forever when GNSS/vision agreement stays poor.
 	// WHAT: Force a tiny timeout with inconsistent vision samples and expect the LPF bias to activate once the timeout expires.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	setParamFloat("VTE_BIA_AVG_THR", 0.001f);
 	setParamFloat("VTE_BIA_AVG_TOUT", 0.002f);
@@ -893,7 +893,7 @@ TEST_F(VTEPositionTest, BiasAveragingUsesTimeoutWhenSamplesDoNotStabilize)
 
 	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
@@ -946,7 +946,7 @@ TEST_F(VTEPositionTest, BiasAveragingFallsBackToVisionWhenGnssBecomesStale)
 	// WHY: If the GNSS-relative sample expires during bias averaging, vision fusion should resume immediately.
 	// WHAT: Start averaging from GNSS, let the GNSS-relative sample go stale without refreshing it,
 	// then verify the estimator switches to the current vision position and fuses that sample.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	setParamFloat("VTE_BIA_AVG_THR", 0.05f);
 	setParamFloat("VTE_BIA_AVG_TOUT", 1.0f);
@@ -958,7 +958,7 @@ TEST_F(VTEPositionTest, BiasAveragingFallsBackToVisionWhenGnssBecomesStale)
 
 	const hrt_abstime init_gps_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, init_gps_time);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
@@ -997,9 +997,9 @@ TEST_F(VTEPositionTest, BiasAveragingFallsBackToVisionWhenGnssBecomesStale)
 	const float altitude_bias = (kUavAltM - kTargetAltM) - rel_pos(2);
 	const matrix::Vector3f expected_bias(-rel_pos(0), -rel_pos(1), altitude_bias);
 
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
-	EXPECT_EQ(aid.fusion_status[1], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
-	EXPECT_EQ(aid.fusion_status[2], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+	EXPECT_EQ(aid.fusion_status[1], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+	EXPECT_EQ(aid.fusion_status[2], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
 	EXPECT_NEAR(state.rel_pos[0], rel_pos(0), 0.1f);
 	EXPECT_NEAR(state.rel_pos[1], rel_pos(1), 0.1f);
 	EXPECT_NEAR(state.rel_pos[2], rel_pos(2), 0.1f);
@@ -1013,7 +1013,7 @@ TEST_F(VTEPositionTest, BiasSetImmediatelyWhenGnssArrivesAfterVisionTrusted)
 	// WHY: Once vision has already been fused, the estimator can use it directly to initialize GNSS bias.
 	// WHAT: Initialize from vision, let vision disappear for one cycle, then introduce GNSS and verify bias is set
 	// on the first sample where GNSS and vision are both available again.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
 
 	const matrix::Vector3f vel_ned(0.5f, -0.5f, 0.1f);
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
@@ -1030,7 +1030,7 @@ TEST_F(VTEPositionTest, BiasSetImmediatelyWhenGnssArrivesAfterVisionTrusted)
 
 	const hrt_abstime gps_only_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, gps_only_time);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 	_vte->update(matrix::Vector3f{});
 
 	ASSERT_TRUE(_vte_state_sub->update());
@@ -1057,7 +1057,7 @@ TEST_F(VTEPositionTest, VisionNoiseFloorAndRotation)
 {
 	// WHY: Vision measurements must be rotated to NED and respect noise floors.
 	// WHAT: Rotate a vector by 180deg yaw and check floor in the innovation message.
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 
 	const matrix::Vector3f vel_ned(0.1f, 0.1f, 0.1f);
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
@@ -1086,7 +1086,7 @@ TEST_F(VTEPositionTest, RejectsVisionWithInvalidCovarianceWhenNoiseModeOff)
 {
 	// WHY: Vision covariance must be finite when using message-provided noise.
 	// WHAT: Publish NaN covariance and ensure the measurement is rejected.
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 
 	setParamInt("VTE_EV_NOISE_MD", 0);
 	_vte->updateParamsPublic();
@@ -1109,7 +1109,7 @@ TEST_F(VTEPositionTest, RejectsVisionWithInvalidQuaternion)
 {
 	// WHY: Vision quaternion must be finite for rotation into NED.
 	// WHAT: Publish NaN quaternion and ensure the measurement is rejected.
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
 	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vel_time);
@@ -1129,7 +1129,7 @@ TEST_F(VTEPositionTest, RejectsVisionWithInvalidPosition)
 {
 	// WHY: Position measurements must be finite to compute innovations.
 	// WHAT: Publish NaN position and verify the update is rejected.
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
 	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vel_time);
@@ -1150,7 +1150,7 @@ TEST_F(VTEPositionTest, MissionGpsRelativePositionAndOffset)
 	// WHY: Mission GNSS measurements must apply offset and variance floors.
 	// WHAT: Publish GPS without offset, then apply an offset and verify
 	// observation changes.
-	enableMask({FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kMissionPos});
 
 	const matrix::Vector3f vel_ned(0.1f, 0.1f, 0.1f);
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
@@ -1158,7 +1158,7 @@ TEST_F(VTEPositionTest, MissionGpsRelativePositionAndOffset)
 
 	const hrt_abstime t0 = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.01f, 0.01f, vel_ned, 0.1f, true, t0);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 
 	_vte->update(matrix::Vector3f{});
 
@@ -1166,7 +1166,7 @@ TEST_F(VTEPositionTest, MissionGpsRelativePositionAndOffset)
 	const auto aid_no_offset = _aid_gps_mission_sub->get();
 
 	const matrix::Vector3f gps_offset(1.f, 2.f, 3.f);
-	_vte->set_gps_pos_offset(gps_offset, true);
+	_vte->setGpsPosOffset(gps_offset, true);
 	const hrt_abstime t1 = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.01f, 0.01f, vel_ned, 0.1f, true, t1);
 	_vte->update(matrix::Vector3f{});
@@ -1187,16 +1187,16 @@ TEST_F(VTEPositionTest, MissionGpsOffsetTimeoutRejectsMeasurement)
 	// WHY: GPS offset should expire if it becomes stale.
 	// WHAT: Force an offset timeout and ensure the mission GPS measurement is
 	// rejected.
-	enableMask({FusionMaskOption::MissionPos});
+	enableMask({FusionMaskOption::kMissionPos});
 
 	const matrix::Vector3f vel_ned(0.1f, 0.1f, 0.1f);
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
 	setLocalVelocity(vel_ned, vel_time);
-	_vte->set_meas_updated_timeout(1_ms);
+	_vte->setMeasUpdatedTimeout(1_ms);
 
 	const matrix::Vector3f gps_offset(1.f, 2.f, 3.f);
-	_vte->set_gps_pos_offset(gps_offset, true);
-	_vte->set_mission_position(kUavLat, kUavLon, kTargetAltM);
+	_vte->setGpsPosOffset(gps_offset, true);
+	_vte->setMissionPosition(kUavLat, kUavLon, kTargetAltM);
 
 	const hrt_abstime gps_time = vte_test::advanceMicroseconds(kStepUs);
 	publishUavGps(kUavLat, kUavLon, kUavAltM, 0.01f, 0.01f, vel_ned, 0.1f, true, gps_time);
@@ -1211,7 +1211,7 @@ TEST_F(VTEPositionTest, UavGpsVelocityOffsetTimeoutRejectsMeasurement)
 	// offset is stale.
 	// WHAT: Let the velocity offset expire before the next GPS
 	// sample and expect no velocity aid update.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::UavGpsVel});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kUavGpsVel});
 
 	const hrt_abstime init_vel_time = vte_test::advanceMicroseconds(kStepUs);
 	setLocalVelocity(matrix::Vector3f{}, init_vel_time);
@@ -1224,9 +1224,9 @@ TEST_F(VTEPositionTest, UavGpsVelocityOffsetTimeoutRejectsMeasurement)
 	ASSERT_TRUE(_vte_state_sub->update());
 	vte_test::flushSubscription(_aid_gps_vel_uav_sub);
 
-	_vte->set_meas_updated_timeout(1_ms);
-	_vte->set_gps_pos_offset(matrix::Vector3f(1.f, 0.f, 0.f), true);
-	_vte->set_vel_offset(matrix::Vector3f(0.2f, 0.3f, 0.4f));
+	_vte->setMeasUpdatedTimeout(1_ms);
+	_vte->setGpsPosOffset(matrix::Vector3f(1.f, 0.f, 0.f), true);
+	_vte->setVelOffset(matrix::Vector3f(0.2f, 0.3f, 0.4f));
 
 	vte_test::advanceMicroseconds(2_ms);
 
@@ -1243,7 +1243,7 @@ TEST_F(VTEPositionTest, UavGpsVelocityFusionAndSign)
 {
 	// WHY: UAV GPS velocity fusion should update state and sign-converted outputs.
 	// WHAT: Fuse GPS velocity and verify landing_target_pose uses negative sign.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::UavGpsVel});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kUavGpsVel});
 
 	const matrix::Vector3f init_vel(0.f, 0.f, 0.f);
 	const hrt_abstime init_vel_time = vte_test::advanceMicroseconds(kStepUs);
@@ -1294,7 +1294,7 @@ TEST_F(VTEPositionTest, TargetGpsInterpolationVariance)
 {
 	// WHY: GNSS time misalignment should increase measurement variance.
 	// WHAT: Publish delayed UAV GPS and verify propagation uncertainty is included.
-	enableMask({FusionMaskOption::TargetGpsPos});
+	enableMask({FusionMaskOption::kTargetGpsPos});
 
 	static constexpr float kGpsPosNoise = 0.02f;
 	setParamFloat("VTE_GPS_P_NOISE", kGpsPosNoise);
@@ -1330,15 +1330,15 @@ TEST_F(VTEPositionTest, TargetGpsInterpolationUsesLeverArmCorrectedVelocity)
 	// antenna velocity.
 	// WHAT: Apply a lever-arm velocity correction and verify
 	// the propagated target observation reflects it.
-	enableMask({FusionMaskOption::TargetGpsPos});
-	_vte->set_meas_updated_timeout(400_ms);
+	enableMask({FusionMaskOption::kTargetGpsPos});
+	_vte->setMeasUpdatedTimeout(400_ms);
 
 	const matrix::Vector3f vel_com_ned(7.f, 0.f, 0.f);
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
 	setLocalVelocity(vel_com_ned, vel_time);
 
-	_vte->set_gps_pos_offset(matrix::Vector3f(0.5f, 0.f, 0.f), true);
-	_vte->set_vel_offset(matrix::Vector3f(3.f, 0.f, 0.f));
+	_vte->setGpsPosOffset(matrix::Vector3f(0.5f, 0.f, 0.f), true);
+	_vte->setVelOffset(matrix::Vector3f(3.f, 0.f, 0.f));
 
 	const hrt_abstime now = vte_test::nowUs();
 	const hrt_abstime uav_time = now - 300_ms;
@@ -1362,10 +1362,10 @@ TEST_F(VTEPositionTest, RejectsStaleMeasurement)
 {
 	// WHY: Old measurements must be dropped to avoid stale fusion.
 	// WHAT: Set a tiny timeout and ensure stale vision data is ignored.
-	enableMask({FusionMaskOption::VisionPos});
+	enableMask({FusionMaskOption::kVisionPos});
 
 	const hrt_abstime meas_timeout = 1_ms;
-	_vte->set_meas_recent_timeout(meas_timeout);
+	_vte->setMeasRecentTimeout(meas_timeout);
 	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vte_test::advanceMicroseconds(kStepUs));
 
 	const hrt_abstime stale_time = vte_test::nowUs() - (meas_timeout + 1_ms);
@@ -1384,8 +1384,8 @@ TEST_F(VTEPositionTest, ResetsFilterOnStalePredictionGap)
 	const matrix::Vector3f initial_rel_pos(1.f, 0.5f, -2.f);
 	const matrix::Vector3f fresh_rel_pos(-0.5f, 1.25f, -1.5f);
 
-	enableMask({FusionMaskOption::VisionPos});
-	_vte->set_meas_updated_timeout(500_ms);
+	enableMask({FusionMaskOption::kVisionPos});
+	_vte->setMeasUpdatedTimeout(500_ms);
 	setLocalVelocity(matrix::Vector3f{}, vte_test::advanceMicroseconds(kStepUs));
 
 	publishVisionPos(initial_rel_pos, vte_test::identityQuat(), kSmallVisionCov,
@@ -1413,7 +1413,7 @@ TEST_F(VTEPositionTest, ResetsFilterOnStalePredictionGap)
 
 	ASSERT_TRUE(_aid_fiducial_sub->update());
 	const auto aid = _aid_fiducial_sub->get();
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
 
 	ASSERT_TRUE(_vte_state_sub->update());
 	const auto state = _vte_state_sub->get();
@@ -1429,8 +1429,8 @@ TEST_F(VTEPositionTest, TargetValidityTimeout)
 {
 	// WHY: Position validity must reflect the configured timeout.
 	// WHAT: Set timeout to zero and confirm the published relative position is invalid.
-	enableMask({FusionMaskOption::VisionPos});
-	_vte->set_target_valid_timeout(0);
+	enableMask({FusionMaskOption::kVisionPos});
+	_vte->setTargetValidTimeout(0);
 	setLocalVelocity(matrix::Vector3f{}, vte_test::advanceMicroseconds(kStepUs));
 
 	publishVisionPos(matrix::Vector3f(0.2f, -0.4f, -1.f), vte_test::identityQuat(),
@@ -1449,7 +1449,7 @@ TEST_F(VTEPositionTest, TargetVelocityFusionMoving)
 {
 	// WHY: Moving-target mode must fuse target velocity measurements.
 	// WHAT: Provide target GNSS velocity and verify fusion output.
-	enableMask({FusionMaskOption::VisionPos, FusionMaskOption::TargetGpsVel});
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kTargetGpsVel});
 
 	const matrix::Vector3f vel_ned(0.1f, 0.1f, 0.1f);
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
@@ -1469,7 +1469,7 @@ TEST_F(VTEPositionTest, TargetVelocityFusionMoving)
 
 	ASSERT_TRUE(_aid_gps_vel_target_sub->update());
 	const auto aid = _aid_gps_vel_target_sub->get();
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
 	EXPECT_NEAR(aid.observation_variance[0], kDefaultGpsVelVar, kTolerance);
 	EXPECT_NEAR(aid.observation_variance[1], kDefaultGpsVelVar, kTolerance);
 	EXPECT_NEAR(aid.observation_variance[2], kDefaultGpsVelVar, kTolerance);

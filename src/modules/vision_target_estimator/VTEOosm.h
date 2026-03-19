@@ -140,7 +140,7 @@ public:
 
 			if (processMeasurement(filter, curr_state, curr_cov, meas, nis_threshold, res, K)) {
 				filter.applyCorrection(curr_state, curr_cov, K, res.innov, res.innov_var);
-				res.status = FusionStatus::FUSED_CURRENT;
+				res.status = FusionStatus::kFusedCurrent;
 			}
 
 			return res;
@@ -148,7 +148,7 @@ public:
 
 		// OOSM checks
 		if (!_history.valid() || (_history.entries() == 0)) {
-			res.status = FusionStatus::REJECT_EMPTY;
+			res.status = FusionStatus::kRejectEmpty;
 			return res;
 		}
 
@@ -159,19 +159,19 @@ public:
 		// Check buffer consistency (reset if the "live" time jumped backwards or too far forward)
 		if (now_us < newest_time_us || (now_us - newest_time_us) > kOosmMaxTimeUs) {
 			reset();
-			res.status = FusionStatus::REJECT_STALE;
+			res.status = FusionStatus::kRejectStale;
 			return res;
 		}
 
 		// Reject fusion if the measurement time is in the future beyond a small tolerance.
 		if (meas.time_us > now_us + kOosmMinTimeUs) {
-			res.status = FusionStatus::REJECT_TOO_NEW;
+			res.status = FusionStatus::kRejectTooNew;
 			return res;
 		}
 
 		// Reject fusion if the measurement is too old.
 		if (time_diff > kOosmMaxTimeUs || meas.time_us < oldest_time_us) {
-			res.status = FusionStatus::REJECT_TOO_OLD;
+			res.status = FusionStatus::kRejectTooOld;
 			return res;
 		}
 
@@ -193,7 +193,7 @@ public:
 		}
 
 		if (!floor_found) {
-			res.status = FusionStatus::REJECT_TOO_OLD;
+			res.status = FusionStatus::kRejectTooOld;
 			return res;
 		}
 
@@ -258,7 +258,7 @@ public:
 			const float dt = (sample.time_us - prev_time_us) * kMicrosecondsToSeconds;
 
 			// Get transition matrix for the error state dynamics
-			filter.getTransitionMatrix(dt, Phi_step);
+			Phi_step = filter.getTransitionMatrix(dt);
 			Phi_cumulative = Phi_step * Phi_cumulative;
 
 			// Project K: K_k = Phi * K_{k-1}
@@ -275,14 +275,14 @@ public:
 		// Update Live State
 		if (now_us > prev_time_us) {
 			const float dt_now = (now_us - prev_time_us) * kMicrosecondsToSeconds;
-			filter.getTransitionMatrix(dt_now, Phi_step);
+			Phi_step = filter.getTransitionMatrix(dt_now);
 			Phi_cumulative = Phi_step * Phi_cumulative;
 		}
 
 		const StateVec K_final = Phi_cumulative * K_meas;
 		filter.applyCorrection(curr_state, curr_cov, K_final, res.innov, res.innov_var);
 
-		res.status = FusionStatus::FUSED_OOSM;
+		res.status = FusionStatus::kFusedOosm;
 		res.history_steps = steps;
 
 		return res;
@@ -304,7 +304,7 @@ private:
 		out_res.innov_var = innov_var;
 
 		if (!PX4_ISFINITE(innov_var) || (innov_var < kMinInnovationVariance)) {
-			out_res.status = FusionStatus::REJECT_COV;
+			out_res.status = FusionStatus::kRejectCov;
 			out_res.test_ratio = -1.f;
 			return false;
 		}
@@ -315,7 +315,7 @@ private:
 			out_res.test_ratio = beta / nis_threshold;
 
 			if (beta > nis_threshold) {
-				out_res.status = FusionStatus::REJECT_NIS;
+				out_res.status = FusionStatus::kRejectNis;
 				return false;
 			}
 
