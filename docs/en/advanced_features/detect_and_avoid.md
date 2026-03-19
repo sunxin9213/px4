@@ -1,46 +1,15 @@
 # Detect and Avoid
 
-The Detect and Avoid (DAA) module monitors traffic from `transponder_report`, evaluates conflict severity, and can warn, change navigator mode, or block arming when a conflict requires an automatic response.
-
-## Table of Contents
-
-- [Detect and Avoid](#detect-and-avoid)
-  - [Table of Contents](#table-of-contents)
-  - [Overview](#overview)
-  - [How It Works](#how-it-works)
-  - [Conflict Standards](#conflict-standards)
-    - [Crosstrack Mode](#crosstrack-mode)
-      - [Overview](#overview-1)
-      - [Metrics and Conflict Test](#metrics-and-conflict-test)
-      - [Data Requirements](#data-requirements)
-      - [Parameters](#parameters)
-      - [Actions](#actions)
-    - [F3442 Mode](#f3442-mode)
-      - [Overview](#overview-2)
-      - [Conflict Levels](#conflict-levels)
-      - [Data Requirements](#data-requirements-1)
-      - [Actions](#actions-1)
-  - [Automated Actions](#automated-actions)
-    - [Action Severity](#action-severity)
-    - [Conflict-to-Action Mapping](#conflict-to-action-mapping)
-    - [Navigator-State Equivalence](#navigator-state-equivalence)
-  - [Arming, Preflight, and Ground Behavior](#arming-preflight-and-ground-behavior)
-  - [Traffic Inputs and Identification](#traffic-inputs-and-identification)
-  - [Key Parameters](#key-parameters)
-  - [Telemetry and Logging](#telemetry-and-logging)
-  - [Operator Messages](#operator-messages)
-  - [Testing and Simulation](#testing-and-simulation)
-    - [Expected F3442 Output](#expected-f3442-output)
-  - [Current Limitations](#current-limitations)
-  - [F3442 Volume Appendix](#f3442-volume-appendix)
-  - [Adding a New Standard](#adding-a-new-standard)
+The Detect and Avoid (DAA) module monitors traffic from [`transponder_report`](../msg_docs/TransponderReport.md), evaluates conflict severity, and can warn, change navigator mode, or block arming when a conflict requires an automatic response.
 
 ## Overview
 
 DAA supports two conflict models:
 
-- `Crosstrack` mode raises one conflict level when ownship is close to the traffic's predicted track, vertically close, and within a configured collision-time threshold. Use it when you want one threshold driven by `NAV_TRAFF_*`.
-- `F3442` mode evaluates traffic against four alert volumes designed to comply with the ASTM F3442 standard. Use it when you want staged alerting and per-level actions.
+- `Crosstrack` mode raises one conflict level when ownship is close to the traffic's predicted track, vertically close, and within a configured collision-time threshold.
+  Use it when you want one threshold driven by `NAV_TRAFF_*`.
+- `F3442` mode evaluates traffic against four alert volumes designed to comply with the ASTM F3442 standard.
+  Use it when you want staged alerting and per-level actions.
 
 At runtime the module can:
 
@@ -72,11 +41,11 @@ Conflict priority is determined by:
 
 ### Crosstrack Mode
 
-#### Overview
-
 Set [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD) to `0`.
 
-This mode provides a single actionable threshold for track-crossing traffic. It evaluates the traffic geometry using three gates. If all three conditions are met, DAA publishes a single conflict level: `HIGH`.
+This mode provides a single actionable threshold for track-crossing traffic.
+It evaluates the traffic geometry using three gates.
+If all three conditions are met, DAA publishes a single conflict level: `HIGH`.
 
 - The ownship must lie within `NAV_TRAFF_A_HOR` of the traffic's projected ground track.
 - Vertical separation must be below `NAV_TRAFF_A_VER`.
@@ -94,13 +63,17 @@ The crosstrack implementation computes them as follows:
 
 - It first computes the current point-to-point separations between the ownship and the traffic: $d_{hor}$, $d_{vert}$.
 
-- It projects a traffic ground-track line starting at the reported traffic position and extending in the reported traffic heading direction. Let $d_{ext}$ denote the fixed path-extension constant `TRAFFIC_TO_UAV_DISTANCE_EXTENSION`. Heading is required for this step. The line length is:
+- It projects a traffic ground-track line starting at the reported traffic position and extending in the reported traffic heading direction.
+Let $d_{ext}$ denote the fixed path-extension constant `TRAFFIC_TO_UAV_DISTANCE_EXTENSION`.
+  Heading is required for this step.
+  The line length is:
 
   $$
   d_{pred} = d_{hor} + d_{ext}
   $$
 
-- It then computes the signed crosstrack error $d_{xt}$ from ownship to that projected line. The horizontal gate is:
+- It then computes the signed crosstrack error $d_{xt}$ from ownship to that projected line.
+  The horizontal gate is:
 
   $$
   |d_{xt}| < \texttt{NAV\_TRAFF\_A\_HOR}
@@ -114,7 +87,9 @@ The crosstrack implementation computes them as follows:
   |d_{vert}| < \texttt{NAV\_TRAFF\_A\_VER}
   $$
 
-- The time metric uses the current 3D separation and a conservative relative-speed assumption. This time calculation intentionally does **not** use heading to derive closure rate. It uses a worst-case head-on assumption and sums the ownship and traffic speed magnitudes:
+- The time metric uses the current 3D separation and a conservative relative-speed assumption.
+  This time calculation intentionally does **not** use heading to derive closure rate.
+  It uses a worst-case head-on assumption and sums the ownship and traffic speed magnitudes:
 
   $$
   d_{xyz} = \sqrt{d_{hor}^2 + d_{vert}^2}
@@ -139,7 +114,8 @@ The crosstrack implementation computes them as follows:
   t_{est} < \texttt{NAV\_TRAFF\_COLL\_T}
   $$
 
-A crosstrack conflict is raised only when all three gates are true. If the line projection is valid, `aircraft_dist_hor` publishes $d_{xt}$; otherwise it falls back to the direct horizontal range $d_{hor}$.
+A crosstrack conflict is raised only when all three gates are true.
+If the line projection is valid, `aircraft_dist_hor` publishes $d_{xt}$; otherwise it falls back to the direct horizontal range $d_{hor}$.
 
 #### Data Requirements
 
@@ -162,11 +138,7 @@ Action mapping is defined by `NAV_TRAFF_AVOID`:
 - `3`: Land
 - `4`: Hold
 
----
-
 ### F3442 Mode
-
-#### Overview
 
 Set [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD) to `1`.
 
@@ -189,7 +161,9 @@ F3442 is evaluated in four severity levels and returns the first breached level 
 | `MEDIUM`       | Augmented NMAC                | NMAC bounds expanded using [F34_LVL_MED_TIME](../advanced_config/parameter_reference.md#F34_LVL_MED_TIME)                                                      | [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT)   |
 | `LOW`          | Augmented WC                  | WC bounds expanded using [F34_LVL_LOW_TIME](../advanced_config/parameter_reference.md#F34_LVL_LOW_TIME)                                                        | [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT)   |
 
-The F3442 check is symmetric and conservative. The implementation compares the current aircraft separation against combined ownship-plus-traffic bounds and expands the augmented levels using absolute horizontal and vertical speed magnitudes from both aircraft. The detailed equations are in [F3442 Volume Appendix](#f3442-volume-appendix).
+The F3442 check is symmetric and conservative.
+The implementation compares the current aircraft separation against combined ownship-plus-traffic bounds and expands the augmented levels using absolute horizontal and vertical speed magnitudes from both aircraft.
+The detailed equations are in [F3442 Volume Appendix](#f3442-volume-appendix).
 
 #### Data Requirements
 
@@ -201,7 +175,8 @@ The F3442 check is symmetric and conservative. The implementation compares the c
 
 #### Actions
 
-Each level uses the action parameter listed in the table above. If a breached inner level is configured as `Disabled`, DAA safely falls back to the next broader breached level that has an enabled action.
+Each level uses the action parameter listed in the table above.
+If a breached inner level is configured as `Disabled`, DAA safely falls back to the next broader breached level that has an enabled action.
 
 ## Automated Actions
 
@@ -248,14 +223,17 @@ Before sending a vehicle command, PX4 maps the current navigator state into the 
 | `TERMINATION`                                                                         | `TERMINATE`           | No stronger DAA action exists                      |
 | `OFFBOARD` and unknown states                                                         | `MAX_ACTION_VALUE`    | PX4 will not inject an automatic DAA mode change   |
 
-Manual modes are intentionally treated as `LAND_MODE`. That means DAA will not automatically switch a manually flown vehicle into Hold, Return, or Land; only `Terminate` is considered a stronger action than those modes.
+Manual modes are intentionally treated as `LAND_MODE`.
+That means DAA will not automatically switch a manually flown vehicle into Hold, Return, or Land; only `Terminate` is considered a stronger action than those modes.
 
 Action behavior:
 
 - DAA only sends an automatic action when the requested action is more severe than the current navigator state.
 - DAA continues to publish status updates even when no automatic action is sent.
-- Automatic actions are one-shot per conflict escalation. If the same conflict stays at the same level, DAA does not retry the same mode-change command again.
-- Conflict de-escalation is conservative. E.g., DAA does not automatically resume the mission after a hold conflict is cleared.
+- Automatic actions are one-shot per conflict escalation.
+  If the same conflict stays at the same level, DAA does not retry the same mode-change command again.
+- Conflict de-escalation is conservative. 
+  For example, DAA does not automatically resume the mission after a hold conflict is cleared.
 - `OFFBOARD` is handled conservatively: DAA does not inject an automatic mode change there, so arming and operating procedures need to account for that.
 - If the vehicle is landed, DAA warns instead of changing mode.
 
@@ -267,7 +245,8 @@ Preflight behavior:
 
 - If DAA is enabled and the most urgent conflict requires an automatic action, arming is rejected until the conflict clears.
 - If the most urgent conflict is configured as `Warn only`, arming is not blocked.
-- Once the vehicle is armed, commander stops emitting the prearm DAA conflict warning. In-flight conflict handling continues through the navigator action logic and DAA status messages.
+- Once the vehicle is armed, commander stops emitting the prearm DAA conflict warning.
+  In-flight conflict handling continues through the navigator action logic and DAA status messages.
 
 Ground behavior:
 
