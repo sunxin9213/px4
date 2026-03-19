@@ -1,12 +1,21 @@
 # ADS-B/FLARM/UTM Receivers: Air Traffic Avoidance
 
-PX4 supports simple air traffic avoidance in [missions](../flying/missions.md) using [ADS-B](https://en.wikipedia.org/wiki/Automatic_dependent_surveillance_%E2%80%93_broadcast), [FLARM](https://en.wikipedia.org/wiki/FLARM), or [UTM](https://www.faa.gov/uas/advanced_operations/traffic_management) transponders that use the standard MAVLink interfaces.
+PX4 uses its Detect and Avoid (DAA) module to assess cooperative air traffic reported by [ADS-B](https://en.wikipedia.org/wiki/Automatic_dependent_surveillance_%E2%80%93_broadcast), [FLARM](https://en.wikipedia.org/wiki/FLARM), or [UTM](https://www.faa.gov/uas/advanced_operations/traffic_management) systems that use the standard MAVLink interfaces.
+Depending on configuration, PX4 can warn the operator or request automatic actions such as Hold, Return, Land, or Terminate.
 
-If a potential collision is detected, PX4 can _warn_, immediately [land](../flight_modes_mc/land.md), or [return](../flight_modes_mc/return.md) (depending on the value of [NAV_TRAFF_AVOID](#NAV_TRAFF_AVOID)).
+## When This Page Applies
+
+This page is for operators and integrators who need to connect an ADS-B receiver, FLARM receiver, or UTM traffic source and perform the basic PX4 configuration.
+
+DAA is most relevant for operations in shared airspace, especially beyond visual line of sight (BVLOS), where an unmanned aircraft must help maintain safe separation from manned aviation without relying on an onboard pilot to see and avoid traffic.
+
+PX4 currently evaluates only cooperative traffic: aircraft that broadcast their position and related state through ADS-B, FLARM, UTM, or another compatible integration. If your vehicle does not provide that traffic data to PX4, this page is probably not relevant.
+
+If you need the detailed conflict logic, alert volumes, notifications, testing scenarios, or extension points, see [Detect and Avoid](../advanced_features/detect_and_avoid.md).
 
 ## Supported Hardware
 
-PX4 traffic avoidance works with ADS-B or FLARM products that supply transponder data using the MAVLink [ADSB_VEHICLE](https://mavlink.io/en/messages/common.html#ADSB_VEHICLE) message, and UTM products that supply transponder data using the MAVLink [UTM_GLOBAL_POSITION](https://mavlink.io/en/messages/common.html#UTM_GLOBAL_POSITION) message.
+PX4 traffic avoidance works with ADS-B, FLARM, and UTM products that supply compatible traffic data over MAVLink.
 
 It has been tested with the following devices:
 
@@ -16,7 +25,7 @@ It has been tested with the following devices:
 ## Hardware Setup
 
 Any of the devices can be connected to any free/unused serial port on the flight controller.
-Most commonly they are connected to `TELEM2` (if this is not being use for some other purpose).
+Most commonly they are connected to `TELEM2` (if this is not being used for some other purpose).
 
 ### PingRX
 
@@ -54,7 +63,7 @@ The TX and RX on the flight controller must be connected to the RX and TX on the
 ### Port Configuration
 
 The receivers are configured in the same way as any other [MAVLink Peripheral](../peripherals/mavlink_peripherals.md).
-The only _specific_ setup is that the port baud rate must be set to 57600 and the a low-bandwidth profile (`MAV_X_MODE`).
+The only _specific_ setup is that the port baud rate must be set to 57600 and a low-bandwidth profile (`MAV_X_MODE`).
 
 Assuming you have connected the device to the TELEM2 port, [set the parameters](../advanced_config/parameters.md) as shown:
 
@@ -69,19 +78,60 @@ You will now find a new parameter called [SER_TEL2_BAUD](../advanced_config/para
 
 ### Configure Traffic Avoidance
 
-Configure the action when there is a potential collision using the parameter below:
+This section covers the operator-facing DAA configuration that is needed after the receiver is connected.
+For the detailed behavior of each conflict model, see [Detect and Avoid > Conflict Standards](../advanced_features/detect_and_avoid.md#conflict-standards) and [Detect and Avoid > Automated Actions](../advanced_features/detect_and_avoid.md#automated-actions).
 
-| Parameter                                                                                                   | Description                                                                                                                                                                       |
-| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <a id="NAV_TRAFF_AVOID"></a>[NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID)    | Enable traffic avoidance mode specify avoidance response. 0: Disable, 1: Warn only, 2: Return mode, 3: Land mode.                                                                 |
-| <a id="NAV_TRAFF_A_HOR"></a>[NAV_TRAFF_A_HOR](../advanced_config/parameter_reference.md#NAV_TRAFF_A_HOR)    | Horizontal radius of cylinder around the vehicle that defines its airspace (i.e. the airspace in the ground plane).                                                               |
-| <a id="NAV_TRAFF_A_VER"></a>[NAV_TRAFF_A_VER](../advanced_config/parameter_reference.md#NAV_TRAFF_A_VER)    | Vertical height above and below vehicle of the cylinder that defines its airspace (also see [NAV_TRAFF_A_HOR](#NAV_TRAFF_A_HOR)).                                                 |
-| <a id="NAV_TRAFF_COLL_T"></a>[NAV_TRAFF_COLL_T](../advanced_config/parameter_reference.md#NAV_TRAFF_COLL_T) | Collision time threshold. Avoidance will trigger if the estimated time until collision drops below this value (the estimated time is based on relative speed of traffic and UAV). |
+Start with these parameters:
+
+| Parameter      | Description                                                     |
+| -------------- | --------------------------------------------------------------- |
+| `DAA_EN`       | Enables or disables the DAA module.                             |
+| `DAA_STANDARD` | Selects the conflict model: `0` = `Crosstrack`, `1` = `F3442`. |
+
+::: warning
+`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` do **not** use the same integer-to-action mapping.
+
+- `Crosstrack` / `NAV_TRAFF_AVOID`: `2` = Return, `3` = Land, `4` = Hold
+- `F3442` / `DAA_LVL_*_ACT`: `2` = Hold, `3` = Return, `4` = Land, `5` = Terminate
+
+Do not copy integer values directly between these parameter families.
+:::
+
+#### Crosstrack
+
+Use `DAA_STANDARD = 0` if you want the single-threshold traffic avoidance behavior.
+
+| Parameter                                                                                           | Description                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID)                       | Action requested when the crosstrack threshold is breached. `0`: Disabled, `1`: Warn only, `2`: Return, `3`: Land, `4`: Hold.                    |
+| [NAV_TRAFF_A_HOR](../advanced_config/parameter_reference.md#NAV_TRAFF_A_HOR)                       | Maximum signed crosstrack distance from the projected traffic track.                                                                                |
+| [NAV_TRAFF_A_VER](../advanced_config/parameter_reference.md#NAV_TRAFF_A_VER)                       | Maximum vertical separation from the traffic aircraft.                                                                                              |
+| [NAV_TRAFF_COLL_T](../advanced_config/parameter_reference.md#NAV_TRAFF_COLL_T)                     | Maximum conservative time-to-collision estimate. A conflict is raised only if the horizontal, vertical, and time conditions are all met.           |
+
+#### F3442
+
+Use `DAA_STANDARD = 1` if you want staged alerting based on ASTM F3442/F3442M-23 volumes.
+PX4 evaluates four conflict levels and maps each level to an action:
+
+| Parameter          | Description                                       |
+| ------------------ | ------------------------------------------------- |
+| `DAA_LVL_LOW_ACT`  | Action for the augmented well clear alert volume. |
+| `DAA_LVL_MED_ACT`  | Action for the augmented NMAC alert volume.       |
+| `DAA_LVL_HIGH_ACT` | Action for Loss of Well Clear (LoWC).             |
+| `DAA_LVL_CRIT_ACT` | Action for Near Mid-Air Collision (NMAC).         |
+
+These parameters use the same action scale:
+`0`: Disabled, `1`: Warn only, `2`: Hold, `3`: Return, `4`: Land, `5`: Terminate.
+
+PX4 also exposes advanced F3442 tuning parameters such as `F34_LVL_*`, `DAA_EN_DFLT_VEL`, and `DAA_DFLT_VEL`. Most users can start with the defaults and tune them only if needed.
+See [Detect and Avoid > F3442 Mode](../advanced_features/detect_and_avoid.md#f3442-mode) and [Detect and Avoid > F3442 Volume Appendix](../advanced_features/detect_and_avoid.md#f3442-volume-appendix).
 
 ### Arming Check
 
-PX4 can be configured to check for the presence of a traffic avoidance system (ADSB or FLARM transponder) before arming.
+PX4 can be configured to check for the presence of a traffic avoidance system (for example an ADS-B or FLARM receiver) before arming.
 This ensures that a traffic avoidance system is connected and functioning before flight.
+
+This check only verifies that a traffic source is present. It is separate from DAA rejecting arming because active traffic already requires an automatic action; that behavior is described in [Detect and Avoid > Arming, Preflight, and Ground Behavior](../advanced_features/detect_and_avoid.md#arming-preflight-and-ground-behavior).
 
 The check is configured using the [COM_ARM_TRAFF](../advanced_config/parameter_reference.md#COM_ARM_TRAFF) parameter:
 
@@ -95,112 +145,13 @@ The check is configured using the [COM_ARM_TRAFF](../advanced_config/parameter_r
 When a traffic avoidance system is detected, the system tracks its presence with a 3-second timeout.
 If the system is lost or regained, corresponding events are logged ("Traffic avoidance system lost" / "Traffic avoidance system regained").
 
-## Implementation
-
-### ADSB/FLARM
-
-PX4 listens for valid transponder reports during missions.
-
-If a valid transponder report is received, PX4 first uses the traffic transponder information to estimate whether the traffic heading and height indicates there will be an intersection with the airspace of the UAV.
-The UAV airspace consists of a surrounding cylinder defined by the radius [NAV_TRAFF_A_HOR](#NAV_TRAFF_A_HOR) and height [NAV_TRAFF_A_VER](#NAV_TRAFF_A_VER), with the UAV at it's center.
-The traffic detector then checks if the time until intersection with the UAV airspace is below the [NAV_TRAFF_COLL_T](#NAV_TRAFF_COLL_T) threshold based on the relative speed.
-If the both checks are true, the [Traffic Avoidance Failsafe](../config/safety.md#traffic-avoidance-failsafe) action is started, and the vehicle will either warn, land, or return.
-
-The code can be found in `Navigator::check_traffic` ([/src/modules/navigator/navigator_main.cpp](https://github.com/PX4/PX4-Autopilot/blob/main/src/modules/navigator/navigator_main.cpp)).
-
-PX4 will also forward the transponder data to a GCS if this has been configured for the MAVLink instance (this is recommended).
-The last 10 Digits of the GUID is displayed as Drone identification.
-
-### UTM
-
-PX4 listens for `UTM_GLOBAL_POSITION` MAVLink messages during missions.
-When a valid message is received, its validity flags, position and heading are mapped into the same `transponder_report` UORB topic used for _ADS-B traffic avoidance_.
-
-The implementation is otherwise _exactly_ as described in the section above.
-
-::: info
-[UTM_GLOBAL_POSITION](https://mavlink.io/en/messages/common.html#UTM_GLOBAL_POSITION) contains additional fields that are not provided by an ADSB transponder (see [ADSB_VEHICLE](https://mavlink.io/en/messages/common.html#ADSB_VEHICLE)).
-The current implementation simply drops the additional fields (including information about the vehicle's planned next waypoint).
-:::
-
-## Testing/Simulated ADSB Traffic
-
-You can simulate ADS-B traffic for testing.
-Note that this requires that you [Build PX4](../dev_setup/building_px4.md).
-
-::: info
-Simulated ADS-B traffic can trigger real failsafe actions.
-Use with care in real flight!
-:::
-
-To use this feature:
-
-1. Build and run PX4.
-1. Open the [QGroundControl MAVLink Shell](https://docs.qgroundcontrol.com/master/en/qgc-user-guide/analyze_view/mavlink_console.html) or another [PX4 Console or MAVLink shell](../debug/consoles.md).
-1. Run [`navigator fake_traffic`](../modules/modules_controller.md#navigator).
-
-No source edits or uncommenting are required.
-
-Available modes:
-
-- `unique_ids` (default)
-- `escalation`
-- `spam_same`
-- `spam_new`
-- `flags`
-- `queue_fill`
-
-Example:
-
-```sh
-navigator fake_traffic escalation
-```
-
-Use `navigator fake_traffic help` for the short mode list and `navigator fake_traffic stop` to cancel a pending scripted run.
-
-::: warning
-`navigator fake_traffic` injects traffic into the normal DAA pipeline. If the configured action for the triggered conflict level is `Hold`, `Return`, `Land`, or `Terminate`, PX4 can request that action exactly as it would for real traffic.
-:::
-
-The command schedules a deterministic synthetic traffic script inside `DetectAndAvoid` and returns immediately.
-DAA then publishes scripted `transponder_report` samples from its regular update loop around the ownship latitude, longitude, and altitude captured when the command was issued.
-
-You should see DAA or ADS-B traffic messages in the shell, and a GCS may also show the reported traffic if forwarding is configured.
-
-For detailed scenario descriptions and expected output, see [Detect and Avoid > Testing and Simulation](../advanced_features/detect_and_avoid.md#testing-and-simulation).
-
-#### `fake_traffic()` method
-
-`DetectAndAvoid::fake_traffic()` creates individual ADS-B transponder reports for the scripted `navigator fake_traffic` scenarios.
-
-This takes several parameters, which specify the characteristics of the fake traffic:
-
-- `callsign`: Callsign of the fake transponder.
-- `distance`: Horizontal distance to the fake vehicle from the current vehicle.
-- `direction`: Direction in NED from this vehicle to the fake in radians.
-- `traffic_heading`: Travel direction of the traffic in NED in radians.
-- `altitude_diff`: Altitude difference of the fake traffic. Positive is up.
-- `hor_velocity`: Horizontal velocity of fake traffic, in m/s.
-- `ver_velocity`: Vertical velocity of fake traffic, in m/s.
-- `emitter_type`: Type of fake vehicle, as an enumerated value.
-- `icao_address`: ICAO address.
-- `lat_uav`: Lat of this vehicle (used to position fake traffic around vehicle)
-- `lon_uav`: Lon of this vehicle (used to position fake traffic around vehicle)
-- `alt_uav`: Altitude of the vehicle (as reference - used to position fake traffic around vehicle)
-
-The method creates a simulated transponder message near the vehicle, using following steps:
-
-- Calculates the latitude and longitude of the traffic based on the UAV's position, distance, and direction.
-- Computes the new altitude by adding the altitude difference to the UAV's altitude.
-- Populates a [TransponderReport](../msg_docs/TransponderReport.md) topic with the simulated traffic data.
-- If the board supports a Universally Unique Identifier (UUID), the method retrieves the UUID using `board_get_px4_guid` and copies it to the `uas_id` field of the structure.
-  Otherwise, it generates a simulated GUID.
-- Publishes the simulated traffic message using `orb_publish`.
+To test your DAA configuration using simulated traffic, see [Detect and Avoid > Testing and Simulation](../advanced_features/detect_and_avoid.md#testing-and-simulation).
 
 <!-- See also implementation PR: https://github.com/PX4/PX4-Autopilot/pull/21283 -->
 <!-- See also bug to make this work without uncommenting: https://github.com/PX4/PX4-Autopilot/issues/21810 -->
 
 ## Further Information
 
+- [Detect and Avoid](../advanced_features/detect_and_avoid.md)
 - [MAVLink Peripherals](../peripherals/mavlink_peripherals.md)
 - [Serial Port Configuration](../peripherals/serial_configuration.md)

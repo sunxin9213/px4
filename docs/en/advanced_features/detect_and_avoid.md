@@ -1,6 +1,25 @@
 # Detect and Avoid
 
-The Detect and Avoid (DAA) module monitors traffic from [`transponder_report`](../msg_docs/TransponderReport.md), evaluates conflict severity, and can warn, change navigator mode, or block arming when a conflict requires an automatic response.
+The Detect and Avoid (DAA) module evaluates cooperative traffic reported through [`transponder_report`](../msg_docs/TransponderReport.md).
+
+In practice this usually comes from ADS-B, FLARM, or UTM integrations, but any compatible source can publish the topic. DAA can warn the operator, request navigator actions, or block arming when a conflict requires an automatic response.
+
+This page is the detailed technical reference for PX4 developers and advanced integrators. If you are connecting a receiver or doing the basic flight-configuration steps, start with [ADS-B/FLARM/UTM Receivers: Air Traffic Avoidance](../peripherals/adsb_flarm.md), especially [Configure Traffic Avoidance](../peripherals/adsb_flarm.md#configure-traffic-avoidance).
+
+## Scope and Context
+
+DAA is most relevant for operations in shared airspace, especially beyond visual line of sight (BVLOS), where an unmanned aircraft must help maintain safe separation from manned aviation without an onboard pilot performing see-and-avoid.
+
+PX4 currently handles only cooperative traffic: aircraft that broadcast position and related state through ADS-B, FLARM, UTM, or another compatible integration. If you are not using one of those traffic sources, this page is mainly relevant only if you are developing or integrating DAA itself.
+
+An encounter is any detected cooperative aircraft in the operational airspace. When that traffic breaches a configured alert volume it becomes an intruder and DAA raises a conflict. In `F3442` mode the safety objective is to alert early enough to avoid Loss of Well Clear (LoWC) and, by extension, Near Mid-Air Collision (NMAC) events.
+
+Use this page for:
+
+- the detailed behavior of [Conflict Standards](#conflict-standards)
+- action selection and preflight behavior in [Automated Actions](#automated-actions) and [Arming, Preflight, and Ground Behavior](#arming-preflight-and-ground-behavior)
+- message, logging, and test details in [Operator Messages](#operator-messages) and [Testing and Simulation](#testing-and-simulation)
+- extension guidance in [Adding a New Standard](#adding-a-new-standard)
 
 ## Overview
 
@@ -180,6 +199,15 @@ If a breached inner level is configured as `Disabled`, DAA safely falls back to 
 
 ## Automated Actions
 
+::: warning
+`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` do **not** use the same integer-to-action mapping.
+
+- `Crosstrack` / `NAV_TRAFF_AVOID`: `2` = Return, `3` = Land, `4` = Hold
+- `F3442` / `DAA_LVL_*_ACT`: `2` = Hold, `3` = Return, `4` = Land, `5` = Terminate
+
+Do not copy integer values directly between those parameter families.
+:::
+
 #### Action Severity
 
 The DAA action parameters use these values:
@@ -232,7 +260,7 @@ Action behavior:
 - DAA continues to publish status updates even when no automatic action is sent.
 - Automatic actions are one-shot per conflict escalation.
   If the same conflict stays at the same level, DAA does not retry the same mode-change command again.
-- Conflict de-escalation is conservative. 
+- Conflict de-escalation is conservative.
   For example, DAA does not automatically resume the mission after a hold conflict is cleared.
 - `OFFBOARD` is handled conservatively: DAA does not inject an automatic mode change there, so arming and operating procedures need to account for that.
 - If the vehicle is landed, DAA warns instead of changing mode.
@@ -240,6 +268,8 @@ Action behavior:
 ## Arming, Preflight, and Ground Behavior
 
 The commander health checks subscribe to `detect_and_avoid_most_urgent` while the vehicle is disarmed.
+
+This section covers conflict-based DAA behavior when traffic is already present. The separate traffic-system-presence arming check is configured by [COM_ARM_TRAFF](../advanced_config/parameter_reference.md#COM_ARM_TRAFF) and described in [ADS-B/FLARM/UTM Receivers > Arming Check](../peripherals/adsb_flarm.md#arming-check).
 
 Preflight behavior:
 
@@ -262,6 +292,12 @@ This is especially important for:
 ## Traffic Inputs and Identification
 
 DAA consumes the `transponder_report` topic, which can be populated from ADS-B, FLARM, UTM, or other integrations that publish compatible traffic reports.
+In the standard PX4 integrations, MAVLink `ADSB_VEHICLE` and `UTM_GLOBAL_POSITION` inputs are normalized into `transponder_report` before DAA evaluation.
+
+::: info
+[UTM_GLOBAL_POSITION](https://mavlink.io/en/messages/common.html#UTM_GLOBAL_POSITION) contains additional fields that are not provided by [ADSB_VEHICLE](https://mavlink.io/en/messages/common.html#ADSB_VEHICLE).
+The current implementation drops those additional UTM fields, including information about the vehicle's planned next waypoint.
+:::
 
 Reports without a usable identifier are ignored before they enter the active-conflict buffer.
 
@@ -305,35 +341,8 @@ DAA also removes conflicts that stop receiving updates after [DAA_TRAFF_TOUT](..
 
 ## Key Parameters
 
-General DAA behavior:
-
-- [DAA_EN](../advanced_config/parameter_reference.md#DAA_EN): enable or disable DAA.
-- [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD): select `Crosstrack` or `F3442`.
-- [DAA_TRAFF_TOUT](../advanced_config/parameter_reference.md#DAA_TRAFF_TOUT): stale-traffic timeout.
-- [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE): most-urgent status notification period. To prevent information overload, especially in denser airspace.
-- [DAA_EN_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_EN_DFLT_VEL): enable traffic vertical-speed replacement.
-- [DAA_DFLT_VEL](../advanced_config/parameter_reference.md#DAA_DFLT_VEL): fallback traffic vertical speed.
-
-F3442 action configuration:
-
-- [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT)
-- [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT)
-- [DAA_LVL_HIGH_ACT](../advanced_config/parameter_reference.md#DAA_LVL_HIGH_ACT)
-- [DAA_LVL_CRIT_ACT](../advanced_config/parameter_reference.md#DAA_LVL_CRIT_ACT)
-
-Crosstrack configuration:
-
-- [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID): action requested when the Crosstrack threshold is breached.
-- [NAV_TRAFF_A_HOR](../advanced_config/parameter_reference.md#NAV_TRAFF_A_HOR): horizontal crosstrack threshold.
-- [NAV_TRAFF_A_VER](../advanced_config/parameter_reference.md#NAV_TRAFF_A_VER): vertical separation threshold.
-- [NAV_TRAFF_COLL_T](../advanced_config/parameter_reference.md#NAV_TRAFF_COLL_T): conservative collision-time threshold.
-
-Ownship ADS-B identification for self-filtering:
-
-- [ADSB_ICAO_ID](../advanced_config/parameter_reference.md#ADSB_ICAO_ID): primary ownship ICAO address.
-- `ADSB_ICAO_ID_2`: optional second ownship ICAO address; this is a second full ICAO, not part two of the first.
-- [ADSB_CALLSIGN_1](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_1): first half of the ownship callsign.
-- [ADSB_CALLSIGN_2](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_2): second half of the same ownship callsign.
+For the operator-facing setup flow, see [ADS-B/FLARM/UTM Receivers > Configure Traffic Avoidance](../peripherals/adsb_flarm.md#configure-traffic-avoidance).
+In this page, parameters are described where their behavior matters: `NAV_TRAFF_*` in [Crosstrack Mode](#crosstrack-mode), `F34_LVL_*`, `DAA_LVL_*_ACT`, `DAA_EN_DFLT_VEL`, and `DAA_DFLT_VEL` in [F3442 Mode](#f3442-mode) and the [F3442 Volume Appendix](#f3442-volume-appendix), [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE) in [Operator Messages](#operator-messages), [DAA_TRAFF_TOUT](../advanced_config/parameter_reference.md#DAA_TRAFF_TOUT) in [Traffic Inputs and Identification](#traffic-inputs-and-identification), and ownship ADS-B identification parameters in the same traffic-input section.
 
 ## Telemetry and Logging
 
