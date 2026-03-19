@@ -55,10 +55,6 @@ VisionTargetEst::VisionTargetEst() :
 	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::vte)
 {
 	_vision_target_est_input_pub.advertise();
-
-	_param_ekf2_gps_pos_x = param_find("EKF2_GPS_POS_X");
-	_param_ekf2_gps_pos_y = param_find("EKF2_GPS_POS_Y");
-	_param_ekf2_gps_pos_z = param_find("EKF2_GPS_POS_Z");
 }
 
 VisionTargetEst::~VisionTargetEst()
@@ -243,26 +239,6 @@ void VisionTargetEst::updateParams()
 			if (_vte_task_mask.flags.debug) { PX4_WARN("    DEBUG, always active"); }
 		}
 	}
-
-	matrix::Vector3f gps_antenna_offset{};
-
-	if (_param_ekf2_gps_pos_x != PARAM_INVALID) {
-		param_get(_param_ekf2_gps_pos_x, &gps_antenna_offset(0));
-	}
-
-	if (_param_ekf2_gps_pos_y != PARAM_INVALID) {
-		param_get(_param_ekf2_gps_pos_y, &gps_antenna_offset(1));
-	}
-
-	if (_param_ekf2_gps_pos_z != PARAM_INVALID) {
-		param_get(_param_ekf2_gps_pos_z, &gps_antenna_offset(2));
-	}
-
-	static constexpr float kMinGpsOffsetM = 0.01f; // Consider GNSS not offset below 1cm
-	_gps_pos_is_offset = (fabsf(gps_antenna_offset(0)) > kMinGpsOffsetM)
-			     || (fabsf(gps_antenna_offset(1)) > kMinGpsOffsetM)
-			     || (fabsf(gps_antenna_offset(2)) > kMinGpsOffsetM);
-	_gps_pos_offset_xyz = gps_antenna_offset;
 
 	const uint16_t requested_aid_mask = adjustAidMask(_param_vte_aid_mask.get());
 
@@ -633,6 +609,8 @@ void VisionTargetEst::updateEstimators()
 {
 	perf_begin(_cycle_perf);
 
+	updateGpsAntennaOffset();
+
 	LocalPose local_pose;
 	const bool local_pose_updated = pollLocalPose(local_pose);
 
@@ -768,6 +746,26 @@ bool VisionTargetEst::computeGpsVelocityOffset(matrix::Vector3f &vel_offset_body
 	// If the GPS antenna is not at the center of mass, when the drone rotates around the center of mass, the GPS will record a velocity.
 	const matrix::Vector3f ang_vel = matrix::Vector3f(vehicle_angular_velocity.xyz);
 	vel_offset_body = ang_vel % _gps_pos_offset_xyz; // Get extra velocity from drone's rotation
+
+	return true;
+}
+
+bool VisionTargetEst::updateGpsAntennaOffset()
+{
+	sensor_gps_s vehicle_gps_position{};
+
+	if (!_vehicle_gps_position_sub.update(&vehicle_gps_position)) {
+		return false;
+	}
+
+	_gps_pos_offset_xyz = matrix::Vector3f(vehicle_gps_position.antenna_offset_x,
+					       vehicle_gps_position.antenna_offset_y,
+					       vehicle_gps_position.antenna_offset_z);
+
+	static constexpr float kMinGpsOffsetM = 0.01f; // Consider GNSS not offset below 1cm
+	_gps_pos_is_offset = (fabsf(_gps_pos_offset_xyz(0)) > kMinGpsOffsetM)
+			     || (fabsf(_gps_pos_offset_xyz(1)) > kMinGpsOffsetM)
+			     || (fabsf(_gps_pos_offset_xyz(2)) > kMinGpsOffsetM);
 
 	return true;
 }

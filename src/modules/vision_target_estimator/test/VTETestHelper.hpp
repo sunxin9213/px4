@@ -237,7 +237,8 @@ inline bool publishVisionPos(uORB::Publication<fiducial_marker_pos_report_s> &pu
 
 inline bool publishUavGps(uORB::Publication<sensor_gps_s> &pub, double lat, double lon, float alt,
 			  float eph, float epv, const matrix::Vector3f &vel_ned, float vel_var,
-			  bool vel_valid, hrt_abstime timestamp)
+			  bool vel_valid, hrt_abstime timestamp,
+			  const matrix::Vector3f &antenna_offset = matrix::Vector3f{})
 {
 	sensor_gps_s msg{};
 	msg.timestamp = timestamp;
@@ -252,6 +253,9 @@ inline bool publishUavGps(uORB::Publication<sensor_gps_s> &pub, double lat, doub
 	msg.vel_d_m_s = vel_ned(2);
 	msg.s_variance_m_s = vel_var;
 	msg.vel_ned_valid = vel_valid;
+	msg.antenna_offset_x = antenna_offset(0);
+	msg.antenna_offset_y = antenna_offset(1);
+	msg.antenna_offset_z = antenna_offset(2);
 	return pub.publish(msg);
 }
 

@@ -51,6 +51,7 @@
 #include <uORB/Subscription.hpp>
 #include <uORB/SubscriptionCallback.hpp>
 #include <uORB/topics/position_setpoint_triplet.h>
+#include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/vehicle_acceleration.h>
 #include <uORB/topics/vehicle_angular_velocity.h>
 #include <uORB/topics/vehicle_attitude.h>
@@ -62,7 +63,6 @@
 #endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 #include <matrix/Quaternion.hpp>
-#include <parameters/param.h>
 #include <px4_platform_common/module_params.h>
 #include <uORB/topics/parameter_update.h>
 
@@ -175,6 +175,7 @@ protected:
 	uORB::SubscriptionCallbackWorkItem _vehicle_attitude_sub{this, ORB_ID(vehicle_attitude)};
 
 	uORB::Subscription _pos_sp_triplet_sub{ORB_ID(position_setpoint_triplet)};
+	uORB::Subscription _vehicle_gps_position_sub{ORB_ID(vehicle_gps_position)};
 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
 	uORB::Subscription _vehicle_local_position_sub{ORB_ID(vehicle_local_position)};
 	uORB::Subscription _vehicle_acceleration_sub{ORB_ID(vehicle_acceleration)};
@@ -184,10 +185,6 @@ protected:
 #endif
 
 	uORB::Publication<vision_target_est_input_s> _vision_target_est_input_pub{ORB_ID(vision_target_est_input)};
-
-	param_t _param_ekf2_gps_pos_x{PARAM_INVALID};
-	param_t _param_ekf2_gps_pos_y{PARAM_INVALID};
-	param_t _param_ekf2_gps_pos_z{PARAM_INVALID};
 
 	union VisionTargetEstTaskMaskU {
 		struct {
@@ -229,6 +226,7 @@ protected:
 	matrix::Vector3f _gps_pos_offset_xyz{};
 	bool _gps_pos_is_offset{false};
 
+	bool updateGpsAntennaOffset();
 	bool computeGpsVelocityOffset(matrix::Vector3f &vel_offset_body);
 	bool pollLocalPose(LocalPose &local_pose);
 	const position_setpoint_s *findLandSetpoint();

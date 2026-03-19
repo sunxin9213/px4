@@ -50,6 +50,7 @@
 #include <uORB/topics/fiducial_marker_pos_report.h>
 #include <uORB/topics/fiducial_marker_yaw_report.h>
 #include <uORB/topics/position_setpoint_triplet.h>
+#include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/vehicle_acceleration.h>
 #include <uORB/topics/vehicle_angular_velocity.h>
 #include <uORB/topics/vehicle_attitude.h>
@@ -99,6 +100,7 @@ public:
 	using vte::VisionTargetEst::_vehicle_acceleration_sub;
 	using vte::VisionTargetEst::_vehicle_angular_velocity_sub;
 	using vte::VisionTargetEst::_vehicle_attitude_sub;
+	using vte::VisionTargetEst::_vehicle_gps_position_sub;
 	using vte::VisionTargetEst::_vehicle_land_detected_sub;
 	using vte::VisionTargetEst::_vehicle_local_position_sub;
 	using vte::VisionTargetEst::_vte_orientation_enabled;
@@ -125,6 +127,7 @@ public:
 	using vte::VisionTargetEst::startYawEst;
 	using vte::VisionTargetEst::stopPosEst;
 	using vte::VisionTargetEst::stopYawEst;
+	using vte::VisionTargetEst::updateGpsAntennaOffset;
 	using vte::VisionTargetEst::updateEstimators;
 	using vte::VisionTargetEst::updateParams;
 	using vte::VisionTargetEst::updatePosEst;
@@ -158,6 +161,7 @@ protected:
 		_attitude_pub = std::make_unique<uORB::Publication<vehicle_attitude_s>>(ORB_ID(vehicle_attitude));
 		_accel_pub = std::make_unique<uORB::Publication<vehicle_acceleration_s>>(ORB_ID(vehicle_acceleration));
 		_ang_vel_pub = std::make_unique<uORB::Publication<vehicle_angular_velocity_s>>(ORB_ID(vehicle_angular_velocity));
+		_uav_gps_pub = std::make_unique<uORB::Publication<sensor_gps_s>>(ORB_ID(vehicle_gps_position));
 		_pos_sp_triplet_pub = std::make_unique<uORB::Publication<position_setpoint_triplet_s>>(ORB_ID(position_setpoint_triplet));
 		_land_detected_pub = std::make_unique<uORB::Publication<vehicle_land_detected_s>>(ORB_ID(vehicle_land_detected));
 #if !defined(CONSTRAINED_FLASH)
@@ -181,6 +185,7 @@ protected:
 #endif
 		_land_detected_pub.reset();
 		_pos_sp_triplet_pub.reset();
+		_uav_gps_pub.reset();
 		_ang_vel_pub.reset();
 		_accel_pub.reset();
 		_attitude_pub.reset();
@@ -226,6 +231,12 @@ protected:
 		ASSERT_TRUE(_ang_vel_pub->publish(msg));
 	}
 
+	void publishUavGps(const matrix::Vector3f &antenna_offset, hrt_abstime timestamp)
+	{
+		ASSERT_TRUE(vte_test::publishUavGps(*_uav_gps_pub, 47.0, 8.0, 500.f, 0.5f, 0.5f,
+						    matrix::Vector3f{}, 0.1f, true, timestamp, antenna_offset));
+	}
+
 	void publishLandDetected(bool landed, hrt_abstime timestamp)
 	{
 		vehicle_land_detected_s msg{};
@@ -254,6 +265,7 @@ protected:
 		vte_test::flushSubscription<vehicle_attitude_s>(_vte->_vehicle_attitude_sub);
 		vte_test::flushSubscription<vehicle_acceleration_s>(_vte->_vehicle_acceleration_sub);
 		vte_test::flushSubscription<vehicle_angular_velocity_s>(_vte->_vehicle_angular_velocity_sub);
+		vte_test::flushSubscription<sensor_gps_s>(_vte->_vehicle_gps_position_sub);
 		vte_test::flushSubscription<vehicle_local_position_s>(_vte->_vehicle_local_position_sub);
 		vte_test::flushSubscription<position_setpoint_triplet_s>(_vte->_pos_sp_triplet_sub);
 		vte_test::flushSubscription<vehicle_land_detected_s>(_vte->_vehicle_land_detected_sub);
@@ -266,6 +278,7 @@ protected:
 	std::unique_ptr<uORB::Publication<vehicle_attitude_s>> _attitude_pub;
 	std::unique_ptr<uORB::Publication<vehicle_acceleration_s>> _accel_pub;
 	std::unique_ptr<uORB::Publication<vehicle_angular_velocity_s>> _ang_vel_pub;
+	std::unique_ptr<uORB::Publication<sensor_gps_s>> _uav_gps_pub;
 	std::unique_ptr<uORB::Publication<position_setpoint_triplet_s>> _pos_sp_triplet_pub;
 	std::unique_ptr<uORB::Publication<vehicle_land_detected_s>> _land_detected_pub;
 #if !defined(CONSTRAINED_FLASH)
@@ -293,18 +306,14 @@ TEST_F(VisionTargetEstTest, AdjustAidMaskResolvesConflicts)
 	EXPECT_FALSE(adjusted_mask.flags.use_mission_pos);
 }
 
-TEST_F(VisionTargetEstTest, UpdateParamsSetsGpsOffsetThreshold)
+TEST_F(VisionTargetEstTest, UpdateGpsAntennaOffsetTracksVehicleGpsPosition)
 {
-	// WHY: All measurements are fused at the center of mass. The GNSS measurement
-	// must be offset using the antenna's location
-	// WHAT: Apply a non-zero offset, verify enabled, then reset to zero and verify disabled.
+	// WHY: The active GPS antenna offset comes from vehicle_gps_position
+	// WHAT: Publish non-zero then zero antenna offsets and verify the cached lever arm tracks the topic output.
 
 	const matrix::Vector3f gps_offset_gt{0.2, -0.015, 3.1};
-	setParamFloat("EKF2_GPS_POS_X", gps_offset_gt(0));
-	setParamFloat("EKF2_GPS_POS_Y", gps_offset_gt(1));
-	setParamFloat("EKF2_GPS_POS_Z", gps_offset_gt(2));
-
-	_vte->updateParams();
+	publishUavGps(gps_offset_gt, vte_test::advanceMicroseconds(kStepUs));
+	ASSERT_TRUE(_vte->updateGpsAntennaOffset());
 
 	EXPECT_TRUE(_vte->_gps_pos_is_offset);
 	const matrix::Vector3f gps_offset = _vte->_gps_pos_offset_xyz;
@@ -312,11 +321,8 @@ TEST_F(VisionTargetEstTest, UpdateParamsSetsGpsOffsetThreshold)
 	EXPECT_NEAR(gps_offset(1), gps_offset_gt(1), kTolerance);
 	EXPECT_NEAR(gps_offset(2), gps_offset_gt(2), kTolerance);
 
-	setParamFloat("EKF2_GPS_POS_X", 0.f);
-	setParamFloat("EKF2_GPS_POS_Y", 0.f);
-	setParamFloat("EKF2_GPS_POS_Z", 0.f);
-
-	_vte->updateParams();
+	publishUavGps(matrix::Vector3f{}, vte_test::advanceMicroseconds(kStepUs));
+	ASSERT_TRUE(_vte->updateGpsAntennaOffset());
 
 	EXPECT_FALSE(_vte->_gps_pos_is_offset);
 	const matrix::Vector3f gps_offset_reset = _vte->_gps_pos_offset_xyz;
