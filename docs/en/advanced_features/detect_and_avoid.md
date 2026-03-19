@@ -21,9 +21,9 @@ The Detect and Avoid (DAA) module monitors traffic from `transponder_report`, ev
       - [Data Requirements](#data-requirements-1)
       - [Actions](#actions-1)
   - [Automated Actions](#automated-actions)
-      - [Action Severity](#action-severity)
-      - [Conflict-to-Action Mapping](#conflict-to-action-mapping)
-      - [Navigator-State Equivalence](#navigator-state-equivalence)
+    - [Action Severity](#action-severity)
+    - [Conflict-to-Action Mapping](#conflict-to-action-mapping)
+    - [Navigator-State Equivalence](#navigator-state-equivalence)
   - [Arming, Preflight, and Ground Behavior](#arming-preflight-and-ground-behavior)
   - [Traffic Inputs and Identification](#traffic-inputs-and-identification)
   - [Key Parameters](#key-parameters)
@@ -43,6 +43,7 @@ DAA supports two conflict models:
 - `F3442` mode evaluates traffic against four alert volumes designed to comply with the ASTM F3442 standard. Use it when you want staged alerting and per-level actions.
 
 At runtime the module can:
+
 - Process queued traffic reports from `transponder_report`.
 - Keep the most important active conflicts in a fixed-size buffer.
 - Publish both per-traffic and most-urgent DAA status topics.
@@ -72,14 +73,17 @@ Conflict priority is determined by:
 ### Crosstrack Mode
 
 #### Overview
+
 Set [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD) to `0`.
 
 This mode provides a single actionable threshold for track-crossing traffic. It evaluates the traffic geometry using three gates. If all three conditions are met, DAA publishes a single conflict level: `HIGH`.
+
 - The ownship must lie within `NAV_TRAFF_A_HOR` of the traffic's projected ground track.
 - Vertical separation must be below `NAV_TRAFF_A_VER`.
 - Estimated time to collision must be below `NAV_TRAFF_COLL_T`.
 
 #### Metrics and Conflict Test
+
 The crosstrack implementation publishes three main outputs in `detect_and_avoid`:
 
 - `aircraft_dist_hor`: the signed crosstrack distance to the projected traffic line when that line can be constructed.
@@ -88,7 +92,7 @@ The crosstrack implementation publishes three main outputs in `detect_and_avoid`
 
 The crosstrack implementation computes them as follows:
 
-- It first computes the current point-to-point separations bewteen the ownship and the traffic: $d_{hor}$, $d_{vert}$.
+- It first computes the current point-to-point separations between the ownship and the traffic: $d_{hor}$, $d_{vert}$.
 
 - It projects a traffic ground-track line starting at the reported traffic position and extending in the reported traffic heading direction. Let $d_{ext}$ denote the fixed path-extension constant `TRAFFIC_TO_UAV_DISTANCE_EXTENSION`. Heading is required for this step. The line length is:
 
@@ -138,16 +142,20 @@ The crosstrack implementation computes them as follows:
 A crosstrack conflict is raised only when all three gates are true. If the line projection is valid, `aircraft_dist_hor` publishes $d_{xt}$; otherwise it falls back to the direct horizontal range $d_{hor}$.
 
 #### Data Requirements
+
 - Valid ownship and traffic coordinates, altitude, velocity, and finite headings.
 
 #### Parameters
+
 - [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID): action requested when Crosstrack raises its single `HIGH` conflict.
 - [NAV_TRAFF_A_HOR](../advanced_config/parameter_reference.md#NAV_TRAFF_A_HOR): maximum signed crosstrack distance from the projected traffic track for the horizontal gate.
 - [NAV_TRAFF_A_VER](../advanced_config/parameter_reference.md#NAV_TRAFF_A_VER): maximum absolute vertical separation for the vertical gate.
 - [NAV_TRAFF_COLL_T](../advanced_config/parameter_reference.md#NAV_TRAFF_COLL_T): maximum conservative time-to-collision estimate for the time gate.
 
 #### Actions
+
 Action mapping is defined by `NAV_TRAFF_AVOID`:
+
 - `0`: Disabled
 - `1`: Warn only
 - `2`: Return
@@ -159,28 +167,32 @@ Action mapping is defined by `NAV_TRAFF_AVOID`:
 ### F3442 Mode
 
 #### Overview
+
 Set [DAA_STANDARD](../advanced_config/parameter_reference.md#DAA_STANDARD) to `1`.
 
 This mode is based on the ASTM F3442/F3442M-23 standard, which defines performance targets for avoiding near mid-air collisions (NMAC) and maintaining well clear (WC) distances from other aircraft.
+
 - **NMAC** is defined as coming within 100 ft (30 m) vertically and 500 ft (153 m) horizontally from other aircraft.
 - **Loss of Well Clear (LoWC)** is defined more conservatively at 250 ft (76 m) vertically and 2000 ft (610 m) horizontally from other aircraft.
 
-![volumes](../../assets/advanced/ASTMF3442.png)
-*Figure 1: Illustration from the ASTM F3442/F3442M − 23 standard showing the near mid-air collision (NMAC) and Well clear (WC) safety zones, the NMAC Risk Ratio (RR), and the LoWC risk ratio (LR).*
+![volumes](../../assets/advanced/astmf3442.png)
+_Figure 1: Illustration from the ASTM F3442/F3442M − 23 standard showing the near mid-air collision (NMAC) and Well clear (WC) safety zones, the NMAC Risk Ratio (RR), and the LoWC risk ratio (LR)._
 
 #### Conflict Levels
+
 F3442 is evaluated in four severity levels and returns the first breached level in this order: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`.
 
-| Conflict level | Meaning in DAA | Zone | Action |
-| --- | --- | --- | --- |
-| `CRITICAL` | Near Mid-Air Collision (NMAC) | [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD), [F34_LVL_CRIT_HGT](../advanced_config/parameter_reference.md#F34_LVL_CRIT_HGT) | [DAA_LVL_CRIT_ACT](../advanced_config/parameter_reference.md#DAA_LVL_CRIT_ACT) |
-| `HIGH` | Loss of Well Clear (LoWC) | [F34_LVL_HIGH_RAD](../advanced_config/parameter_reference.md#F34_LVL_HIGH_RAD), [F34_LVL_HIGH_HGT](../advanced_config/parameter_reference.md#F34_LVL_HIGH_HGT) | [DAA_LVL_HIGH_ACT](../advanced_config/parameter_reference.md#DAA_LVL_HIGH_ACT) |
-| `MEDIUM` | Augmented NMAC | NMAC bounds expanded using [F34_LVL_MED_TIME](../advanced_config/parameter_reference.md#F34_LVL_MED_TIME) | [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT)|
-| `LOW` | Augmented WC | WC bounds expanded using [F34_LVL_LOW_TIME](../advanced_config/parameter_reference.md#F34_LVL_LOW_TIME) |  [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT) |
+| Conflict level | Meaning in DAA                | Zone                                                                                                                                                           | Action                                                                         |
+| -------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `CRITICAL`     | Near Mid-Air Collision (NMAC) | [F34_LVL_CRIT_RAD](../advanced_config/parameter_reference.md#F34_LVL_CRIT_RAD), [F34_LVL_CRIT_HGT](../advanced_config/parameter_reference.md#F34_LVL_CRIT_HGT) | [DAA_LVL_CRIT_ACT](../advanced_config/parameter_reference.md#DAA_LVL_CRIT_ACT) |
+| `HIGH`         | Loss of Well Clear (LoWC)     | [F34_LVL_HIGH_RAD](../advanced_config/parameter_reference.md#F34_LVL_HIGH_RAD), [F34_LVL_HIGH_HGT](../advanced_config/parameter_reference.md#F34_LVL_HIGH_HGT) | [DAA_LVL_HIGH_ACT](../advanced_config/parameter_reference.md#DAA_LVL_HIGH_ACT) |
+| `MEDIUM`       | Augmented NMAC                | NMAC bounds expanded using [F34_LVL_MED_TIME](../advanced_config/parameter_reference.md#F34_LVL_MED_TIME)                                                      | [DAA_LVL_MED_ACT](../advanced_config/parameter_reference.md#DAA_LVL_MED_ACT)   |
+| `LOW`          | Augmented WC                  | WC bounds expanded using [F34_LVL_LOW_TIME](../advanced_config/parameter_reference.md#F34_LVL_LOW_TIME)                                                        | [DAA_LVL_LOW_ACT](../advanced_config/parameter_reference.md#DAA_LVL_LOW_ACT)   |
 
 The F3442 check is symmetric and conservative. The implementation compares the current aircraft separation against combined ownship-plus-traffic bounds and expands the augmented levels using absolute horizontal and vertical speed magnitudes from both aircraft. The detailed equations are in [F3442 Volume Appendix](#f3442-volume-appendix).
 
 #### Data Requirements
+
 - **Mandatory:** Valid coordinates and altitude.
 - **Optional:** Traffic velocity.
   - If missing, F3442 is evaluated assuming zero traffic horizontal/vertical speed.
@@ -188,6 +200,7 @@ The F3442 check is symmetric and conservative. The implementation compares the c
 - **Not required:** Heading is not required because the zones around each aircraft are symmetric to be conservative and account for unexpected course changes.
 
 #### Actions
+
 Each level uses the action parameter listed in the table above. If a breached inner level is configured as `Disabled`, DAA safely falls back to the next broader breached level that has an enabled action.
 
 ## Automated Actions
@@ -226,14 +239,14 @@ Navigator commands for actionable levels are:
 
 Before sending a vehicle command, PX4 maps the current navigator state into the same `DAA_ACTION` severity ladder and only sends an automatic action when the requested action is more severe than the current navigator state:
 
-| Current navigator state | Equivalent DAA action | Practical effect |
-| --- | --- | --- |
-| `AUTO_MISSION`, `AUTO_TAKEOFF`, `AUTO_FOLLOW_TARGET`, `AUTO_VTOL_TAKEOFF` | `DISABLED` | Any automatic DAA action may still escalate |
-| `ORBIT`, `AUTO_LOITER` | `POSITION_HOLD_MODE` | Only `Return`, `Land`, or `Terminate` can escalate |
-| `AUTO_RTL` | `RETURN_MODE` | Only `Land` or `Terminate` can escalate |
-| `AUTO_LAND`, `DESCEND`, `AUTO_PRECLAND`, `MANUAL`, `ALTCTL`, `POSCTL`, `ACRO`, `STAB` | `LAND_MODE` | Only `Terminate` can escalate |
-| `TERMINATION` | `TERMINATE` | No stronger DAA action exists |
-| `OFFBOARD` and unknown states | `MAX_ACTION_VALUE` | PX4 will not inject an automatic DAA mode change |
+| Current navigator state                                                               | Equivalent DAA action | Practical effect                                   |
+| ------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------------- |
+| `AUTO_MISSION`, `AUTO_TAKEOFF`, `AUTO_FOLLOW_TARGET`, `AUTO_VTOL_TAKEOFF`             | `DISABLED`            | Any automatic DAA action may still escalate        |
+| `ORBIT`, `AUTO_LOITER`                                                                | `POSITION_HOLD_MODE`  | Only `Return`, `Land`, or `Terminate` can escalate |
+| `AUTO_RTL`                                                                            | `RETURN_MODE`         | Only `Land` or `Terminate` can escalate            |
+| `AUTO_LAND`, `DESCEND`, `AUTO_PRECLAND`, `MANUAL`, `ALTCTL`, `POSCTL`, `ACRO`, `STAB` | `LAND_MODE`           | Only `Terminate` can escalate                      |
+| `TERMINATION`                                                                         | `TERMINATE`           | No stronger DAA action exists                      |
+| `OFFBOARD` and unknown states                                                         | `MAX_ACTION_VALUE`    | PX4 will not inject an automatic DAA mode change   |
 
 Manual modes are intentionally treated as `LAND_MODE`. That means DAA will not automatically switch a manually flown vehicle into Hold, Return, or Land; only `Terminate` is considered a stronger action than those modes.
 
@@ -283,11 +296,11 @@ DAA stores both the `unique_id` value and the `unique_id_encoding` namespace. Th
 
 Identifier details:
 
-| Identifier source | Accepted if | How DAA encodes it internally | How DAA decodes or displays it |
-| --- | --- | --- | --- |
-| ICAO address | `icao_address != 0` | Stored directly in the low bits of `unique_id` with `UNIQUE_ID_ENCODING_ICAO` | Converted to a 6-character uppercase hexadecimal string |
-| ADS-B callsign | `PX4_ADSB_FLAGS_VALID_CALLSIGN` is set and the `callsign[9]` field is null-terminated | Packs up to 8 callsign characters into a `uint64`. Byte `0` is the first character. Bytes `0-3` correspond to [ADSB_CALLSIGN_1](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_1) and bytes `4-7` correspond to [ADSB_CALLSIGN_2](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_2). | Unpacks the bytes back into a string and stops at the first `\0` |
-| UAS ID | Any non-zero byte is present in `uas_id[18]` | Packs the last 8 bytes of the 18-byte `uas_id` into a `uint64` with `UNIQUE_ID_ENCODING_UAS_ID` | Converts the reduced internal value back to bytes for comparison and renders a shortened hexadecimal string in warnings and debug output |
+| Identifier source | Accepted if                                                                           | How DAA encodes it internally                                                                                                                                                                                                                                                                          | How DAA decodes or displays it                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| ICAO address      | `icao_address != 0`                                                                   | Stored directly in the low bits of `unique_id` with `UNIQUE_ID_ENCODING_ICAO`                                                                                                                                                                                                                          | Converted to a 6-character uppercase hexadecimal string                                                                                  |
+| ADS-B callsign    | `PX4_ADSB_FLAGS_VALID_CALLSIGN` is set and the `callsign[9]` field is null-terminated | Packs up to 8 callsign characters into a `uint64`. Byte `0` is the first character. Bytes `0-3` correspond to [ADSB_CALLSIGN_1](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_1) and bytes `4-7` correspond to [ADSB_CALLSIGN_2](../advanced_config/parameter_reference.md#ADSB_CALLSIGN_2). | Unpacks the bytes back into a string and stops at the first `\0`                                                                         |
+| UAS ID            | Any non-zero byte is present in `uas_id[18]`                                          | Packs the last 8 bytes of the 18-byte `uas_id` into a `uint64` with `UNIQUE_ID_ENCODING_UAS_ID`                                                                                                                                                                                                        | Converts the reduced internal value back to bytes for comparison and renders a shortened hexadecimal string in warnings and debug output |
 
 Important implications of that priority order:
 
@@ -368,22 +381,22 @@ Message families and timing:
 
 - **New conflict:** `DAA New <ID> lvl <N>. <dist> m.`: emitted after the current `check_traffic()` queue drain completes when a new warning-level conflict remains in the active buffer but is not the current most urgent conflict.
 - **Main conflict:**
-   - `DAA Main: <ID> lvl UP <N>. <dist> m.`: emitted immediately when the most urgent conflict level increases.
-   - `DAA Main: <ID> lvl DOWN <N>. <dist> m.`: emitted immediately when the most urgent conflict level decreases but remains active.
-   - `DAA Main: <ID> lvl <N>. <dist> m.`: periodic message for the current most urgent conflict when its level stays unchanged. The message period is [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
+  - `DAA Main: <ID> lvl UP <N>. <dist> m.`: emitted immediately when the most urgent conflict level increases.
+  - `DAA Main: <ID> lvl DOWN <N>. <dist> m.`: emitted immediately when the most urgent conflict level decreases but remains active.
+  - `DAA Main: <ID> lvl <N>. <dist> m.`: periodic message for the current most urgent conflict when its level stays unchanged. The message period is [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
 - **New and Main conflict:** `DAA New and Main: <ID> lvl <N>. <dist> m.`, `DAA New and Main: <ID> lvl UP <N>. <dist> m.`, `DAA New and Main: <ID> lvl DOWN <N>. <dist> m.`: emitted after the current `check_traffic()` queue drain completes when a new warning-level conflict is also the current most urgent conflict.
 - **Secondary conflicts:** `DAA SEC: <ID> lvl UP <N>. <dist> m.`, `DAA SEC: <ID> lvl DOWN <N>. <dist> m.`, `DAA SEC: <ID> solved. <dist> m.`: emitted immediately for non-primary traffic whose level changes while another conflict remains most urgent.
 - **Buffer handling:**
-   - `DAA <ID> out (<cause>) lvl <N> (<age>s).`: emitted immediately when a previously buffered conflict is removed because it became stale or because it was evicted to make room for a more urgent conflict. New conflicts that are inserted and then displaced within the same queue drain before any `DAA New` notification are intentionally silent. The cause is mapped to:
-	    - STALE_CONFLICT = 0,
-	    - BUFFER_FULL = 1
-   - `DAA <ID> ignored (<cause>) lvl <N>.`: emitted when traffic could not be inserted or updated. This warning is rate-limited to once every `2 s`. The cause can be:
-      - BUFFER_FULL = 0,
-      - FAILED_UPDATE = 1,
-      - FAILED_REMOVAL = 2,
-      - FAILED_INCLUSION = 3,
-      - FAILED_TO_GET_LVL = 4,
-      - INVALID_INDEX = 5
+  - `DAA <ID> out (<cause>) lvl <N> (<age>s).`: emitted immediately when a previously buffered conflict is removed because it became stale or because it was evicted to make room for a more urgent conflict. New conflicts that are inserted and then displaced within the same queue drain before any `DAA New` notification are intentionally silent. The cause is mapped to:
+    - STALE_CONFLICT = 0,
+    - BUFFER_FULL = 1
+  - `DAA <ID> ignored (<cause>) lvl <N>.`: emitted when traffic could not be inserted or updated. This warning is rate-limited to once every `2 s`. The cause can be:
+    - BUFFER_FULL = 0,
+    - FAILED_UPDATE = 1,
+    - FAILED_REMOVAL = 2,
+    - FAILED_INCLUSION = 3,
+    - FAILED_TO_GET_LVL = 4,
+    - INVALID_INDEX = 5
 - **Actions:** `DAA <ID>: Hold!`, `Return!`, `Land!`, `Terminate!`, and the on-ground `DAA do not arm until air conflict solved!` / `DAA do not takeoff until air conflict solved!` warnings only appear when a conflict level is configured with an automatic action stronger than `Warn only`. The default DAA parameters are warn-only so by default these action messages are not emitted.
 - **No more conflicts:** `DAA all conflicts solved.`: emitted immediately when the most urgent conflict clears and no warning-level conflicts remain.
 
@@ -468,66 +481,67 @@ Under those assumptions, the expected operator-visible messages are:
     - Step 4: move conflict 5000m away and expect: `DAA all conflicts solved.`
   - Callsign case `LX00777A`: the same level sequence as above, but with `LX00777A` as the identifier.
   - UAS ID fallback case: the same level sequence as above, but with the shortened board-dependent UAS ID string as the identifier e.g., `eaebecedee`.
-- `escalation` thirty step conflict with single incmoing aircraft flying towards the UAV.
+- `escalation` thirty step conflict with single incoming aircraft flying towards the UAV.
   - Example with default warn-only parameters:
+    - No DAA warning is expected from `3000 m` down to about `2300 m`.
+    - At about `2200 m`: `DAA New and Main: 9F3FA3 lvl UP 1. 2200 m.`
+    - At about `1800 m`: `DAA Main: 9F3FA3 lvl UP 2. 1800 m.`
+    - At about `600 m`: `DAA Main: 9F3FA3 lvl UP 3. 600 m.`
+    - At about `100 m`: `DAA Main: 9F3FA3 lvl UP 4. 100 m.`
+    - After timeout: `DAA 9F3FA3 out (0) lvl 4 (21s).` followed by `DAA all conflicts solved.`
+    - No `DAA SEC` or automatic-action messages are expected with the default warn-only parameters.
 
-     - No DAA warning is expected from `3000 m` down to about `2300 m`.
-     - At about `2200 m`: `DAA New and Main: 9F3FA3 lvl UP 1. 2200 m.`
-     - At about `1800 m`: `DAA Main: 9F3FA3 lvl UP 2. 1800 m.`
-     - At about `600 m`: `DAA Main: 9F3FA3 lvl UP 3. 600 m.`
-     - At about `100 m`: `DAA Main: 9F3FA3 lvl UP 4. 100 m.`
-     - After timeout: `DAA 9F3FA3 out (0) lvl 4 (21s).` followed by `DAA all conflicts solved.`
-     - No `DAA SEC` or automatic-action messages are expected with the default warn-only parameters.
+  - Example with actions defined as Hold, Return, Land, and Terminate: `DAA: Actions lvl: low: 2, med: 3, high: 4, crit: 5`:
+    - `DAA New and Main: 9F3FA3 lvl UP 1. 2366 m.`
+    - Hold triggered on augmented WC breach: `DAA 9F3FA3: Hold! lvl 1. 2366 m.`
+    - `DAA Main: 9F3FA3 lvl UP 2. 1773 m.`
+    - Return triggered on augmented NMAC breach: `DAA 9F3FA3: Return! lvl 2. 1773 m.`
+      - `[commander] Returning to launch`
+      - `[navigator] RTL: start return at 519 m (30 m above destination)`
+    - `DAA Main: 9F3FA3 lvl 2. 849 m.`
+    - `DAA Main: 9F3FA3 lvl UP 3. 527 m.`
+    - Land triggered on WC breach: `DAA 9F3FA3: Land! lvl 3. 527 m.`
+      - `[commander] Landing at current position`
+    - `DAA Main: 9F3FA3 lvl UP 4. 124 m.`
+    - Terminate triggered on NMAC breach: `DAA 9F3FA3 act: Terminate! lvl 4 dist 124m`
+      - `[failsafe] Failsafe activated`
 
-   - Example with actions defined as Hold, Return, Land, and Terminate: `DAA: Actions lvl: low: 2, med: 3, high: 4, crit: 5`:
-     - `DAA New and Main: 9F3FA3 lvl UP 1. 2366 m.`
-     - Hold triggered on augmented WC breach: `DAA 9F3FA3: Hold! lvl 1. 2366 m.`
-     - `DAA Main: 9F3FA3 lvl UP 2. 1773 m.`
-     - Return triggered on augmented NMAC breach: `DAA 9F3FA3: Return! lvl 2. 1773 m.`
-        - `[commander] Returning to launch`
-        - `[navigator] RTL: start return at 519 m (30 m above destination)`
-     - `DAA Main: 9F3FA3 lvl 2. 849 m.`
-     - `DAA Main: 9F3FA3 lvl UP 3. 527 m.`
-     - Land triggered on WC breach: `DAA 9F3FA3: Land! lvl 3. 527 m.`
-        - `[commander] Landing at current position`
-     - `DAA Main: 9F3FA3 lvl UP 4. 124 m.`
-     - Terminate triggered on NMAC breach: `DAA 9F3FA3 act: Terminate! lvl 4 dist 124m`
-       - `[failsafe] Failsafe activated`
-- `spam_same` fourty step conflict with an aircraft spamming transponder reports from the same location.
+- `spam_same` forty step conflict with an aircraft spamming transponder reports from the same location.
   - First sample only: `DAA New and Main: 61F77C lvl UP 3. 199 m.`
   - The remaining `39` updates refresh the same conflict entry but do not emit extra status lines because the level does not change and the whole scenario finishes before [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE) elapses. Eventually the traffic becomes stale: ` DAA 61F77C out (0) lvl 3 (20s).` followed by `DAA all conflicts solved.`.
 - `queue_fill` three-cycle queue-drain burst.
   - **Step 1:** the first queue is filled with the same aircraft, expect a single message: `DAA New and Main: DDF0A1 lvl UP 4. 100 m.`
-  - **Step 2:** the second queue is filled with different aircrafts getting closer and closer. DAA drains the full queue before it emits `DAA New` lines, so only the four entries that survive the batch are reported:
+  - **Step 2:** the second queue is filled with different aircraft getting closer and closer. DAA drains the full queue before it emits `DAA New` lines, so only the four entries that survive the batch are reported:
     - `DAA New 51000D lvl 2. 680 m.`, `DAA New 51000E lvl 2. 670 m.`, `DAA New 51000F lvl 2. 660 m.`, `DAA New 510010 lvl 2. 650 m.`
     - Earlier step-2 candidates `510001` through `51000C` are accepted provisionally and then replaced within the same drain, so they do not emit `out` or `ignored` operator messages.
-  - **Step 3:** the third queue is filled with different aircrafts getting farther and farther. The first four entries are still more important than the surviving step-2 traffic, so expect:
+  - **Step 3:** the third queue is filled with different aircraft getting farther and farther. The first four entries are still more important than the surviving step-2 traffic, so expect:
     - `DAA New 520001 lvl 3. 569 m.`, `DAA New 520002 lvl 3. 589 m.`, `DAA New 520003 lvl 3. 609 m.`, `DAA New 520004 lvl 2. 629 m.`
     - Because those four replace already-known step-2 conflicts from the previous cycle, expect removals: `DAA 51000D out (1) lvl 2 (2s).`, `DAA 51000E out (1) lvl 2 (2s).`, `DAA 51000F out (1) lvl 2 (2s).`, `DAA 510010 out (1) lvl 2 (2s).`
     - The remaining step-3 traffic is less important than the buffer contents, so it is ignored. Because ignored notifications are throttled, the first operator-visible message is typically `DAA 520005 ignored (0) lvl 2.`
 - `spam_new` ten steps multi-aircraft conflict which fills the buffer.
 
-| Step | ICAO | Nominal range | Expected result |
-| --- | --- | --- | --- |
-| 1 | `380E97` | `1200 m` | `DAA New and Main: 380E97 lvl UP 1. 1200 m.` |
-| 2 | `67F621` | `900 m` | `DAA New and Main: 67F621 lvl 1. 899 m.` |
-| 3 | `ACDE77` | `700 m` | `DAA New and Main: ACDE77 lvl UP 2. 700 m.` |
-| 4 | `45F276` | `500 m` | `DAA New and Main: 45F276 lvl UP 3. 500 m.` |
-| 5 | `34990F` | `100 m` | `DAA New and Main: 34990F lvl UP 4. 100 m.` The buffer is now full. |
-| 6 | `EB61D8` | `130 m` | New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA 380E97 out (1) lvl 1 (5s).` and then we add the new traffic: `DAA New EB61D8 lvl 4. 130 m.` |
-| 7 | `A1EAB2` | `550 m` | New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA 67F621 out (1) lvl 1 (5s).` then `DAA New A1EAB2 lvl 3. 550 m.` |
-| 8 | `C5ED22` | `1100 m` | `DAA C5ED22 ignored (0) lvl 1.` ignored for cause BUFFER_FULL and all other conflicts are more important. |
-| 9 | `B2F854` | `750 m` | No new operator message is expected, because the traffic is ignored again while ignored-traffic warnings are still inside the `2 s` rate limit |
-| 10 | `E16498` | `140 m` |  New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA ACDE77 out (1) lvl 2 (7s).` then `DAA New E16498 lvl 4. 140 m.` and `DAA Main: 34990F lvl 4. 100 m.` |
- - `spam_new` notes:
-    - Note that the main conflict: `DAA Main: 34990F lvl 4. 100 m.` appears periodically during the scenario at the rate of [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
-    - After the last step, all conflicts are eventually marked as stale and resolved:
-      - `DAA 34990F out (0) lvl 4 (20s).`
-      - `DAA 45F276 out (0) lvl 3 (21s).`
-      - `DAA A1EAB2 out (0) lvl 3 (20s).`
-      - `DAA EB61D8 out (0) lvl 4 (21s).`
-      - `DAA E16498 out (0) lvl 4 (21s).`
-      - `DAA all conflicts solved.`
+| Step | ICAO     | Nominal range | Expected result                                                                                                                                                                                      |
+| ---- | -------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `380E97` | `1200 m`      | `DAA New and Main: 380E97 lvl UP 1. 1200 m.`                                                                                                                                                         |
+| 2    | `67F621` | `900 m`       | `DAA New and Main: 67F621 lvl 1. 899 m.`                                                                                                                                                             |
+| 3    | `ACDE77` | `700 m`       | `DAA New and Main: ACDE77 lvl UP 2. 700 m.`                                                                                                                                                          |
+| 4    | `45F276` | `500 m`       | `DAA New and Main: 45F276 lvl UP 3. 500 m.`                                                                                                                                                          |
+| 5    | `34990F` | `100 m`       | `DAA New and Main: 34990F lvl UP 4. 100 m.` The buffer is now full.                                                                                                                                  |
+| 6    | `EB61D8` | `130 m`       | New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA 380E97 out (1) lvl 1 (5s).` and then we add the new traffic: `DAA New EB61D8 lvl 4. 130 m.`          |
+| 7    | `A1EAB2` | `550 m`       | New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA 67F621 out (1) lvl 1 (5s).` then `DAA New A1EAB2 lvl 3. 550 m.`                                      |
+| 8    | `C5ED22` | `1100 m`      | `DAA C5ED22 ignored (0) lvl 1.` ignored for cause BUFFER_FULL and all other conflicts are more important.                                                                                            |
+| 9    | `B2F854` | `750 m`       | No new operator message is expected, because the traffic is ignored again while ignored-traffic warnings are still inside the `2 s` rate limit                                                       |
+| 10   | `E16498` | `140 m`       | New entry on a full buffer, least urgent conflict is removed first for cause: BUFFER_FULL: `DAA ACDE77 out (1) lvl 2 (7s).` then `DAA New E16498 lvl 4. 140 m.` and `DAA Main: 34990F lvl 4. 100 m.` |
+
+- `spam_new` notes:
+  - Note that the main conflict: `DAA Main: 34990F lvl 4. 100 m.` appears periodically during the scenario at the rate of [DAA_NOTIF_STATE](../advanced_config/parameter_reference.md#DAA_NOTIF_STATE).
+  - After the last step, all conflicts are eventually marked as stale and resolved:
+    - `DAA 34990F out (0) lvl 4 (20s).`
+    - `DAA 45F276 out (0) lvl 3 (21s).`
+    - `DAA A1EAB2 out (0) lvl 3 (20s).`
+    - `DAA EB61D8 out (0) lvl 4 (21s).`
+    - `DAA E16498 out (0) lvl 4 (21s).`
+    - `DAA all conflicts solved.`
 - `flags`
   - In `F3442`: `DAA New and Main: L07NOVEL lvl UP 4. 100 m.` followed by the periodic notification: `DAA Main: L07NOVEL lvl 4. 100 m.` and finally: `DAA L07NOVEL out (0) lvl 4 (20s).` and `DAA all conflicts solved.`.
   - In `Crosstrack`: no DAA conflict message is expected, because the same report is rejected when the velocity-valid flag is missing.
