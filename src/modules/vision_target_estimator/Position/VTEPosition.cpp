@@ -190,59 +190,49 @@ void VTEPosition::update(const Vector3f &acc_ned)
 	}
 }
 
-bool VTEPosition::initEstimator(const Matrix<float, vtest::Axis::size, vtest::State::size>
-				&state_init)
+bool VTEPosition::initEstimator(const AxisEstimatorStates &state_init)
 {
 	// Get initial variance from params
 	const float state_pos_var = _param_vte_pos_unc_in.get();
 	const float state_vel_var = _param_vte_vel_unc_in.get();
 	const float state_bias_var = _param_vte_bias_unc_in.get();
 
-	const Vector3f state_pos_var_vect(state_pos_var, state_pos_var, state_pos_var);
-	const Vector3f state_vel_var_vect(state_vel_var, state_vel_var, state_vel_var);
-	const Vector3f state_bias_var_vect(state_bias_var, state_bias_var, state_bias_var);
-
-	matrix::Matrix <float, vtest::Axis::size, vtest::State::size> state_var_init;
-	state_var_init.col(vtest::State::pos_rel) = state_pos_var_vect;
-	state_var_init.col(vtest::State::vel_uav) = state_vel_var_vect;
-	state_var_init.col(vtest::State::bias) = state_bias_var_vect;
+	EstimatorState state_var_init{};
+	state_var_init(vtest::State::pos_rel) = state_pos_var;
+	state_var_init(vtest::State::vel_uav) = state_vel_var;
+	state_var_init(vtest::State::bias) = state_bias_var;
 
 #if defined(CONFIG_VTEST_MOVING)
 	const float state_acc_var = _param_vte_acc_unc_in.get();
 	const float state_target_vel_var = _param_vte_vel_unc_in.get();
-	const Vector3f state_acc_var_vect(state_acc_var, state_acc_var, state_acc_var);
-	const Vector3f state_target_vel_var_vect(state_target_vel_var, state_target_vel_var, state_target_vel_var);
-	state_var_init.col(vtest::State::acc_target) = state_acc_var_vect;
-	state_var_init.col(vtest::State::vel_target) = state_target_vel_var_vect;
+	state_var_init(vtest::State::acc_target) = state_acc_var;
+	state_var_init(vtest::State::vel_target) = state_target_vel_var;
 
 #endif // CONFIG_VTEST_MOVING
 
 	for (int i = 0; i < vtest::Axis::size; i++) {
-
-		_target_est_pos[i].setState(state_init.row(i));
-		_target_est_pos[i].setStateCovarianceDiag(state_var_init.row(i));
+		_target_est_pos[i].setState(state_init[i]);
+		_target_est_pos[i].setStateCovarianceDiag(state_var_init);
 	}
 
 	// Debug INFO
-	PX4_DEBUG("Rel pos init %.2f %.2f %.2f", (double)state_init(vtest::Axis::x, vtest::State::pos_rel),
-		  (double)state_init(vtest::Axis::y, vtest::State::pos_rel), (double)state_init(vtest::Axis::z,
-				  vtest::State::pos_rel));
-	PX4_DEBUG("Vel uav init %.2f %.2f %.2f", (double)state_init(vtest::Axis::x, vtest::State::vel_uav),
-		  (double)state_init(vtest::Axis::y, vtest::State::vel_uav), (double)state_init(vtest::Axis::z,
-				  vtest::State::vel_uav));
-	PX4_DEBUG("GNSS bias init %.2f %.2f %.2f", (double)state_init(vtest::Axis::x, vtest::State::bias),
-		  (double)state_init(vtest::Axis::y, vtest::State::bias), (double)state_init(vtest::Axis::z,
-				  vtest::State::bias));
+	PX4_DEBUG("Rel pos init %.2f %.2f %.2f", (double)state_init[vtest::Axis::x](vtest::State::pos_rel),
+		  (double)state_init[vtest::Axis::y](vtest::State::pos_rel),
+		  (double)state_init[vtest::Axis::z](vtest::State::pos_rel));
+	PX4_DEBUG("Vel uav init %.2f %.2f %.2f", (double)state_init[vtest::Axis::x](vtest::State::vel_uav),
+		  (double)state_init[vtest::Axis::y](vtest::State::vel_uav),
+		  (double)state_init[vtest::Axis::z](vtest::State::vel_uav));
+	PX4_DEBUG("GNSS bias init %.2f %.2f %.2f", (double)state_init[vtest::Axis::x](vtest::State::bias),
+		  (double)state_init[vtest::Axis::y](vtest::State::bias),
+		  (double)state_init[vtest::Axis::z](vtest::State::bias));
 
 #if defined(CONFIG_VTEST_MOVING)
-	PX4_DEBUG("Target acc init %.2f %.2f %.2f", (double)state_init(vtest::Axis::x,
-			vtest::State::acc_target),
-		  (double)state_init(vtest::Axis::y, vtest::State::acc_target), (double)state_init(vtest::Axis::z,
-				  vtest::State::acc_target));
-	PX4_DEBUG("Target vel init %.2f %.2f %.2f", (double)state_init(vtest::Axis::x,
-			vtest::State::vel_target),
-		  (double)state_init(vtest::Axis::y, vtest::State::vel_target), (double)state_init(vtest::Axis::z,
-				  vtest::State::vel_target));
+	PX4_DEBUG("Target acc init %.2f %.2f %.2f", (double)state_init[vtest::Axis::x](vtest::State::acc_target),
+		  (double)state_init[vtest::Axis::y](vtest::State::acc_target),
+		  (double)state_init[vtest::Axis::z](vtest::State::acc_target));
+	PX4_DEBUG("Target vel init %.2f %.2f %.2f", (double)state_init[vtest::Axis::x](vtest::State::vel_target),
+		  (double)state_init[vtest::Axis::y](vtest::State::vel_target),
+		  (double)state_init[vtest::Axis::z](vtest::State::vel_target));
 #endif // CONFIG_VTEST_MOVING
 
 	return true;
@@ -586,15 +576,18 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 	}
 
 	// Initialize estimator state
-	matrix::Matrix <float, vtest::Axis::size, vtest::State::size> state_init;
-	state_init.col(vtest::State::pos_rel) = initial_position;
-	state_init.col(vtest::State::vel_uav) = initial_uav_velocity;
-	state_init.col(vtest::State::bias) = initial_bias;
+	AxisEstimatorStates state_init{};
+
+	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
+		state_init[axis](vtest::State::pos_rel) = initial_position(axis);
+		state_init[axis](vtest::State::vel_uav) = initial_uav_velocity(axis);
+		state_init[axis](vtest::State::bias) = initial_bias(axis);
 
 #if defined(CONFIG_VTEST_MOVING)
-	state_init.col(vtest::State::acc_target) = initial_target_accel;
-	state_init.col(vtest::State::vel_target) = initial_target_velocity;
+		state_init[axis](vtest::State::acc_target) = initial_target_accel(axis);
+		state_init[axis](vtest::State::vel_target) = initial_target_velocity(axis);
 #endif // CONFIG_VTEST_MOVING
+	}
 
 	if (!initEstimator(state_init)) {
 		resetFilter();

@@ -182,7 +182,10 @@ private:
 
 	static_assert(sizeof(ObsValidMaskU) == 1, "Unexpected masking size");
 
-	bool initEstimator(const matrix::Matrix<float, vtest::Axis::size, vtest::State::size> &state_init);
+	using EstimatorState = matrix::Vector<float, vtest::State::size>;
+	using AxisEstimatorStates = px4::Array<EstimatorState, vtest::Axis::size>;
+
+	bool initEstimator(const AxisEstimatorStates &state_init);
 	bool performUpdateStep(const matrix::Vector3f &vehicle_acc_ned);
 	void predictionStep(const matrix::Vector3f &acc, float dt);
 
