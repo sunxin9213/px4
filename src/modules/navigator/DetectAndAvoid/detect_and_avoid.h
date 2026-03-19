@@ -218,7 +218,7 @@ private:
 	void publish_most_urgent_conflict();
 	void clear_conflicts();
 
-	/* Actionavation */
+	/* Activation */
 	void failed_activation();
 	bool _is_activated{false};
 	bool _daa_enabled{false};

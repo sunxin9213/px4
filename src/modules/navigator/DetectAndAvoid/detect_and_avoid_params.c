@@ -45,19 +45,19 @@
  * @min 0
  * @max 1
  *
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_EN, 1);
 
 /**
- * DAA notif period for status
+ * DAA notification period for status
  *
  * Time between notifications for most urgent conflict.
  *
  * @min 0
  * @max 600
  * @unit s
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_NOTIF_STATE, 20);
 
@@ -70,7 +70,7 @@ PARAM_DEFINE_INT32(DAA_NOTIF_STATE, 20);
  * @max 120
  * @unit s
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_TRAFF_TOUT, 20);
 
@@ -83,22 +83,22 @@ PARAM_DEFINE_INT32(DAA_TRAFF_TOUT, 20);
  * @min 0
  * @max 1
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_STANDARD, 1);
 
 
 /**
- * Default vertical speed of other aircrafts
+ * Default vertical speed of other aircraft
  *
- * The vertical speed of the transponder modules cannot always be trusted.
- * If DAA_EN_DFLT_VEL is enabled, over-write the other aircraft's reported vertical velocity and use DAA_EN_DFLT_VEL.
+ * The vertical speed reported by transponder modules cannot always be trusted.
+ * If DAA_EN_DFLT_VEL is enabled, overwrite the other aircraft's reported vertical velocity and use DAA_DFLT_VEL.
  *
  * @unit m/s
  * @min 0
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_FLOAT(DAA_DFLT_VEL, 10);
 
@@ -110,7 +110,7 @@ PARAM_DEFINE_FLOAT(DAA_DFLT_VEL, 10);
  * @max 1
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_EN_DFLT_VEL, 1);
 
@@ -119,7 +119,7 @@ PARAM_DEFINE_INT32(DAA_EN_DFLT_VEL, 1);
  * Set low conflict level action
  *
  * Triggers an automated action if the low conflict level is breached.
- * Low conflict level boudaries are defined by the DAA standards (e.g. F34 or CTR)
+ * Low conflict level boundaries are defined by the DAA standards (e.g. F34 or CTR)
  *
  * @value 0 Disabled
  * @value 1 Warn only
@@ -132,7 +132,7 @@ PARAM_DEFINE_INT32(DAA_EN_DFLT_VEL, 1);
  * @max 5
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_LVL_LOW_ACT, 1);
 
@@ -142,7 +142,7 @@ PARAM_DEFINE_INT32(DAA_LVL_LOW_ACT, 1);
  * Set medium conflict level action
  *
  * Triggers an automated action if the medium conflict level is breached.
- * Medium conflict level boudaries are defined by the DAA standards (e.g. F34 or CTR)
+ * Medium conflict level boundaries are defined by the DAA standards (e.g. F34 or CTR)
  *
  * @value 0 Disabled
  * @value 1 Warn only
@@ -155,7 +155,7 @@ PARAM_DEFINE_INT32(DAA_LVL_LOW_ACT, 1);
  * @max 5
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_LVL_MED_ACT, 1);
 
@@ -165,7 +165,7 @@ PARAM_DEFINE_INT32(DAA_LVL_MED_ACT, 1);
  * Set high conflict level action
  *
  * Triggers an automated action if the high conflict level is breached.
- * High conflict level boudaries are defined by the DAA standards (e.g. F34 or CTR)
+ * High conflict level boundaries are defined by the DAA standards (e.g. F34 or CTR)
  *
  * @value 0 Disabled
  * @value 1 Warn only
@@ -178,7 +178,7 @@ PARAM_DEFINE_INT32(DAA_LVL_MED_ACT, 1);
  * @max 5
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_LVL_HIGH_ACT, 1);
 
@@ -188,7 +188,7 @@ PARAM_DEFINE_INT32(DAA_LVL_HIGH_ACT, 1);
  * Set critical conflict level action
  *
  * Triggers an automated action if the critical conflict level is breached.
- * Critical conflict level boudaries are defined by the DAA standards (e.g. F34 or CTR)
+ * Critical conflict level boundaries are defined by the DAA standards (e.g. F34 or CTR)
  *
  * @value 0 Disabled
  * @value 1 Warn only
@@ -201,7 +201,7 @@ PARAM_DEFINE_INT32(DAA_LVL_HIGH_ACT, 1);
  * @max 5
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(DAA_LVL_CRIT_ACT, 1);
 
@@ -210,14 +210,14 @@ PARAM_DEFINE_INT32(DAA_LVL_CRIT_ACT, 1);
  * Set F3442 critical conflict level cylinder radius
  *
  * In F3442 Standard, the critical conflict level corresponds to the Near Mid-Air Collision (NMAC) volume
- * If two aircrafts' NMAC zone overlapp, the action defined in DAA_LVL_CRIT_ACT is triggered.
+ * If two aircraft's NMAC zone overlap, the action defined in DAA_LVL_CRIT_ACT is triggered.
  * In F3442 standard, a NMAC occurs when two aircraft come within 100ft (31m) vertically and 500ft (153m) horizontally of each other while in flight.
  *
  * @unit m
  * @min 10
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_FLOAT(F34_LVL_CRIT_RAD, 77);
 
@@ -226,14 +226,14 @@ PARAM_DEFINE_FLOAT(F34_LVL_CRIT_RAD, 77);
  * Set F3442 critical conflict level cylinder height
  *
  * In F3442 Standard, the critical conflict level corresponds to the Near Mid-Air Collision (NMAC) volume
- * If two aircrafts' NMAC zone overlapp, the action defined in DAA_LVL_CRIT_ACT is triggered.
+ * If two aircraft's NMAC zone overlap, the action defined in DAA_LVL_CRIT_ACT is triggered.
  * In F3442 standard, a NMAC occurs when two aircraft come within 100ft (31m) vertically and 500ft (153m) horizontally of each other while in flight.
  *
  * @unit m
  * @min 10
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_FLOAT(F34_LVL_CRIT_HGT, 16);
 
@@ -242,14 +242,14 @@ PARAM_DEFINE_FLOAT(F34_LVL_CRIT_HGT, 16);
  * Set F3442 high conflict level cylinder radius
  *
  * In F3442 Standard, the high conflict level corresponds to the Well Clear (WC) volume
- * If two aircrafts' WC zone overlapp, the action defined in DAA_LVL_HIGH_ACT is triggered.
+ * If two aircraft's WC zone overlap, the action defined in DAA_LVL_HIGH_ACT is triggered.
  * In F3442 standard, a WC occurs when two aircraft come within 2000ft (77m) vertically and 6250ft (610m) horizontally of each other while in flight.
  *
  * @unit m
  * @min 10
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_FLOAT(F34_LVL_HIGH_RAD, 305);
 
@@ -258,14 +258,14 @@ PARAM_DEFINE_FLOAT(F34_LVL_HIGH_RAD, 305);
  * Set F3442 high conflict level cylinder height
  *
  * In F3442 Standard, the high conflict level corresponds to the Well Clear (WC) volume
- * If two aircrafts' WC zone overlapp, the action defined in DAA_LVL_HIGH_ACT is triggered.
+ * If two aircraft's WC zone overlap, the action defined in DAA_LVL_HIGH_ACT is triggered.
  * In F3442 standard, a WC occurs when two aircraft come within 2000ft (77m) vertically and 6250ft (610m) horizontally of each other while in flight.
  *
  * @unit m
  * @min 10
  *
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_FLOAT(F34_LVL_HIGH_HGT, 39);
 
@@ -275,13 +275,13 @@ PARAM_DEFINE_FLOAT(F34_LVL_HIGH_HGT, 39);
  * The latency time is design to ensure the DAA system has time to avoid an NMAC breach.
  * It is used to calculate the medium conflict level cylinder:
  * Radius: F34_LVL_CRIT_RAD + aircraft's speed * F34_LVL_MED_TIME, and height: F34_LVL_CRIT_HGT + aircraft's speed * F34_LVL_MED_TIME
- * If two aircrafts' zone overlapp, the action defined in DAA_LVL_MED_ACT is triggered.
+ * If two aircraft's zone overlap, the action defined in DAA_LVL_MED_ACT is triggered.
 
  *
  * @unit s
  * @min 0
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(F34_LVL_MED_TIME, 33);
 
@@ -292,11 +292,11 @@ PARAM_DEFINE_INT32(F34_LVL_MED_TIME, 33);
  * The latency time is design to ensure the DAA system has time to avoid a WC breach.
  * It is used to calculate the low conflict level cylinder:
  * Radius: F34_LVL_HIGH_RAD + aircraft's speed * F34_LVL_LOW_TIME, and height: F34_LVL_HIGH_HGT + aircraft's speed * F34_LVL_LOW_TIME
- * If two aircrafts' zone overlapp, the action defined in DAA_LVL_LOW_ACT is triggered.
+ * If two aircraft's zone overlap, the action defined in DAA_LVL_LOW_ACT is triggered.
  *
  * @unit s
  * @min 0
  * @reboot_required true
- * @group DAA
+ * @group Detect and Avoid
  */
 PARAM_DEFINE_INT32(F34_LVL_LOW_TIME, 33);

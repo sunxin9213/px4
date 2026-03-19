@@ -114,7 +114,7 @@ bool AdsbConflict::handle_traffic(const matrix::Vector2d &uav_lat_lon, const flo
 	daa_stats_s daa_stats{};
 	const uint8_t traffic_conflict_level = calculate_daa_stats(uav_state, traffic_state, daa_stats);
 
-	// Ouput
+	// Output
 	daa_output.conflict_level = traffic_conflict_level;
 	daa_output.aircraft_dist_hor = daa_stats.aircraft_dist_hor;
 	daa_output.aircraft_dist_vert = daa_stats.aircraft_dist_vert;

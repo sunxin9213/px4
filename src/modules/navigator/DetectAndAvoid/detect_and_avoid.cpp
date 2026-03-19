@@ -1261,7 +1261,7 @@ DAA_ACTION DetectAndAvoid::nav_state_to_equivalent_daa_action(const uint8_t nav_
 			break;
 		}
 
-	// OFFBOARD special handling, responsability given to offboard
+	// OFFBOARD special handling, responsibility is given to offboard
 	case vehicle_status_s::NAVIGATION_STATE_OFFBOARD: {
 			return_action = DAA_ACTION::MAX_ACTION_VALUE;
 			break;
