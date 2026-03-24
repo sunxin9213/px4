@@ -58,9 +58,7 @@
 #include <uORB/topics/vehicle_land_detected.h>
 #include <uORB/topics/vehicle_local_position.h>
 #include <uORB/topics/vision_target_est_input.h>
-#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 #include <uORB/topics/prec_land_status.h>
-#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 #include <matrix/Quaternion.hpp>
 #include <px4_platform_common/module_params.h>
@@ -180,9 +178,7 @@ protected:
 	uORB::Subscription _vehicle_local_position_sub{ORB_ID(vehicle_local_position)};
 	uORB::Subscription _vehicle_acceleration_sub{ORB_ID(vehicle_acceleration)};
 	uORB::Subscription _vehicle_angular_velocity_sub{ORB_ID(vehicle_angular_velocity)};
-#if !defined(CONSTRAINED_FLASH)
-	uORB::Subscription _prec_land_status_sub {ORB_ID(prec_land_status)};
-#endif
+	uORB::Subscription _prec_land_status_sub{ORB_ID(prec_land_status)};
 
 	uORB::Publication<vision_target_est_input_s> _vision_target_est_input_pub{ORB_ID(vision_target_est_input)};
 

@@ -526,8 +526,6 @@ void VisionTargetEst::updateTaskTopics()
 {
 	// The structure allows adding additional task status here, e.g. precision delivery, follow me, precision takeoff.
 
-#if !defined(CONSTRAINED_FLASH)
-
 	if (_vte_task_mask.flags.for_prec_land) {
 		prec_land_status_s prec_land_status;
 
@@ -535,8 +533,6 @@ void VisionTargetEst::updateTaskTopics()
 			_is_in_prec_land = prec_land_status.state == prec_land_status_s::PREC_LAND_STATE_ONGOING;
 		}
 	}
-
-#endif
 }
 
 void VisionTargetEst::stopAllEstimators()

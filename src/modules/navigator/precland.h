@@ -45,9 +45,9 @@
 #include <px4_platform_common/module_params.h>
 #include <uORB/Subscription.hpp>
 #include <uORB/topics/landing_target_pose.h>
+#include <uORB/topics/prec_land_status.h>
 
 #if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
-#include <uORB/topics/prec_land_status.h>
 #include <uORB/topics/vision_target_est_orientation.h>
 #endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
@@ -111,6 +111,12 @@ private:
 	// check if a given state could be changed into. Return true if possible to transition to state, false otherwise
 	bool check_state_conditions(PrecLandState state);
 	void slewrate(float &sp_x, float &sp_y);
+	void clear_current_yaw_setpoint();
+
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+	void update_current_yaw_setpoint();
+	void reset_target_yaw_state();
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 	landing_target_pose_s _target_pose{}; /**< precision landing target position */
 
@@ -121,9 +127,9 @@ private:
 	float _target_yaw{0.f};
 	bool _target_yaw_valid{false};
 	hrt_abstime _last_target_yaw_update{0};
-	uORB::Publication<prec_land_status_s> _prec_land_status_pub {ORB_ID(prec_land_status)};
-	void _publish_prec_land_status(const bool prec_land_ongoing);
 #endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+	uORB::Publication<prec_land_status_s> _prec_land_status_pub {ORB_ID(prec_land_status)};
+	void publish_prec_land_status(const bool prec_land_ongoing);
 
 	bool _target_pose_valid{false}; /**< whether we have received a landing target position message */
 	bool _target_pose_updated{false}; /**< wether the landing target position message is updated */

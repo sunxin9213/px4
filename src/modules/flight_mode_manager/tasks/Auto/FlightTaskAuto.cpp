@@ -93,6 +93,7 @@ bool FlightTaskAuto::updateInitialize()
 	_sub_home_position.update();
 	_sub_vehicle_status.update();
 	_position_setpoint_triplet_sub.update();
+	_prec_land_status_sub.update();
 
 	// require valid reference and valid target
 	ret = ret && _evaluateGlobalReference() && _evaluatePositionSetpointTriplet();
@@ -251,9 +252,12 @@ void FlightTaskAuto::_prepareLandSetpoints()
 	// Update xy-position in case of landing position changes (etc. precision landing)
 	_land_position = Vector3f(_triplet_current(0), _triplet_current(1), NAN);
 
-	// Control yaw while landing
-	if (_param_pld_yaw_en.get() && PX4_ISFINITE(_yaw_setpoint)) {
-		_land_heading = _yaw_setpoint;
+	// Use the raw navigator/precland yaw command here. _yaw_setpoint can stay finite from
+	// generic land yaw logic even after precland clears current.yaw.
+	if (_param_pld_yaw_en.get()
+	    && _prec_land_status_sub.get().state == prec_land_status_s::PREC_LAND_STATE_ONGOING) {
+		const float prec_land_yaw = _position_setpoint_triplet_sub.get().current.yaw;
+		_land_heading = PX4_ISFINITE(prec_land_yaw) ? prec_land_yaw : _yaw;
 	}
 
 	// User input assisted landing
