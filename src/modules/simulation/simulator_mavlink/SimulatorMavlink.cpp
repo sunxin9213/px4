@@ -825,7 +825,8 @@ void SimulatorMavlink::handle_message_target_relative(const mavlink_message_t *m
 
 			_landing_target_pose_pub.publish(landing_target_pose);
 
-		} else if (_vehicle_local_position_sub.update(&vehicle_local_position) && vehicle_local_position.xy_valid) {
+		} else if (_vehicle_local_position_sub.copy(&vehicle_local_position)
+			   && vehicle_local_position.xy_valid && vehicle_local_position.z_valid) {
 
 			// If the local position is available, convert from sensor frame to local NED
 			matrix::Vector3f target_relative_frame(target_relative.x, target_relative.y, target_relative.z);
@@ -867,19 +868,24 @@ void SimulatorMavlink::handle_message_target_relative(const mavlink_message_t *m
 		q_sensor.copyTo(fiducial_marker_pos_report.q);
 		_fiducial_marker_pos_report_pub.publish(fiducial_marker_pos_report);
 
-		// Yaw report
-		fiducial_marker_yaw_report_s fiducial_marker_yaw_report{};
-		fiducial_marker_yaw_report.timestamp = now;
-		fiducial_marker_yaw_report.timestamp_sample = timestamp_sample;
-
-		// Transform quaternion from the target's frame to the TARGET_OBS_FRAME to the yaw relative to NED
 		const matrix::Quatf q_target(target_relative.q_target);
-		const matrix::Quatf q_in_ned = q_sensor * q_target;
-		const float target_yaw_ned = matrix::Eulerf(q_in_ned).psi();
+		const bool target_attitude_available = (fabsf(q_target(0)) + fabsf(q_target(1)) + fabsf(q_target(2)) +
+							fabsf(q_target(3))) > FLT_EPSILON;
 
-		fiducial_marker_yaw_report.yaw_ned = target_yaw_ned;
-		fiducial_marker_yaw_report.yaw_var_ned = target_relative.yaw_std * target_relative.yaw_std;
-		_fiducial_marker_yaw_report_pub.publish(fiducial_marker_yaw_report);
+		if (target_attitude_available) {
+			// Yaw report
+			fiducial_marker_yaw_report_s fiducial_marker_yaw_report{};
+			fiducial_marker_yaw_report.timestamp = now;
+			fiducial_marker_yaw_report.timestamp_sample = timestamp_sample;
+
+			// Transform quaternion from the target's frame to the TARGET_OBS_FRAME to the yaw relative to NED
+			const matrix::Quatf q_in_ned = q_sensor * q_target;
+			const float target_yaw_ned = matrix::Eulerf(q_in_ned).psi();
+
+			fiducial_marker_yaw_report.yaw_ned = target_yaw_ned;
+			fiducial_marker_yaw_report.yaw_var_ned = target_relative.yaw_std * target_relative.yaw_std;
+			_fiducial_marker_yaw_report_pub.publish(fiducial_marker_yaw_report);
+		}
 	}
 
 }
