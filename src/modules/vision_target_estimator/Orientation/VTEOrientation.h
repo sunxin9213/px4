@@ -148,7 +148,7 @@ private:
 		bool updated = false;
 		float meas{};
 		float meas_unc{};
-		matrix::Vector<float, State::size> meas_h_theta{};
+		KF_orientation::VectorState meas_h_theta{};
 	};
 
 	bool initEstimator(const ObsValidMaskU &fusion_mask, const TargetObs observations[kObsTypeCount]);

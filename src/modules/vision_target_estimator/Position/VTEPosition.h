@@ -182,7 +182,8 @@ private:
 
 	static_assert(sizeof(ObsValidMaskU) == 1, "Unexpected masking size");
 
-	using EstimatorState = matrix::Vector<float, vtest::State::size>;
+	using EstimatorState = KF_position::VectorState;
+	using EstimatorStateCovariance = KF_position::SquareMatrixState;
 	using AxisEstimatorStates = px4::Array<EstimatorState, vtest::Axis::size>;
 
 	bool initEstimator(const AxisEstimatorStates &state_init);

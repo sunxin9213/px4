@@ -58,13 +58,14 @@ static constexpr float kPi = 3.14159265358979323846f;
 static constexpr float kYawNearPi = 3.13f;
 static constexpr hrt_abstime kNowOffset = 10_us;
 
-using StateVec = matrix::Vector<float, vte::State::size>;
+using StateVec = vte::KF_orientation::VectorState;
+using ScalarMeas = vte::KF_orientation::ScalarMeas;
 
 StateVec makeState(float yaw, float yaw_rate)
 {
 	StateVec state{};
-	state(vte::State::yaw) = yaw;
-	state(vte::State::yaw_rate) = yaw_rate;
+	state(vte::KF_orientation::kYaw) = yaw;
+	state(vte::KF_orientation::kYawRate) = yaw_rate;
 	return state;
 }
 
@@ -76,9 +77,9 @@ StateVec makeDiag(float d0, float d1)
 	return diag;
 }
 
-vte::KF_orientation::ScalarMeas makeMeas(uint64_t time_us, float val, float unc, const StateVec &H)
+ScalarMeas makeMeas(uint64_t time_us, float val, float unc, const StateVec &H)
 {
-	vte::KF_orientation::ScalarMeas meas{};
+	ScalarMeas meas{};
 	meas.time_us = time_us;
 	meas.val = val;
 	meas.unc = unc;
@@ -86,7 +87,7 @@ vte::KF_orientation::ScalarMeas makeMeas(uint64_t time_us, float val, float unc,
 	return meas;
 }
 
-StateVec makeH(uint8_t index)
+StateVec makeH(size_t index)
 {
 	StateVec H{};
 	H(index) = 1.f;
@@ -111,8 +112,8 @@ TEST(KFOrientationTest, PredictWrapsYaw)
 	const StateVec state = filter.getState();
 	const float expected_yaw = matrix::wrap_pi(yaw + yaw_rate * dt);
 
-	EXPECT_NEAR(state(vte::State::yaw), expected_yaw, kTolerance);
-	EXPECT_NEAR(state(vte::State::yaw_rate), yaw_rate, kTolerance);
+	EXPECT_NEAR(state(vte::KF_orientation::kYaw), expected_yaw, kTolerance);
+	EXPECT_NEAR(state(vte::KF_orientation::kYawRate), yaw_rate, kTolerance);
 }
 
 TEST(KFOrientationTest, PredictAddsProcessNoise)
@@ -131,8 +132,8 @@ TEST(KFOrientationTest, PredictAddsProcessNoise)
 	const float expected_p00 = (8.f / 3.f) * 0.4f;
 	const float expected_p11 = 2.0f * 0.4f;
 
-	EXPECT_NEAR(cov_diag(vte::State::yaw), expected_p00, kTolerance);
-	EXPECT_NEAR(cov_diag(vte::State::yaw_rate), expected_p11, kTolerance);
+	EXPECT_NEAR(cov_diag(vte::KF_orientation::kYaw), expected_p00, kTolerance);
+	EXPECT_NEAR(cov_diag(vte::KF_orientation::kYawRate), expected_p11, kTolerance);
 }
 
 TEST(KFOrientationTest, PredictAddsOffDiagonalCovariance)
@@ -150,10 +151,10 @@ TEST(KFOrientationTest, PredictAddsOffDiagonalCovariance)
 	const auto cov = filter.getStateCovariance();
 	const float expected_off_diag = 0.5f * dt * dt * 0.4f;
 
-	EXPECT_NEAR(cov(vte::State::yaw, vte::State::yaw_rate), expected_off_diag, kTolerance);
-	EXPECT_NEAR(cov(vte::State::yaw_rate, vte::State::yaw), expected_off_diag, kTolerance);
-	EXPECT_NEAR(cov(vte::State::yaw, vte::State::yaw_rate),
-		    cov(vte::State::yaw_rate, vte::State::yaw), kTolerance);
+	EXPECT_NEAR(cov(vte::KF_orientation::kYaw, vte::KF_orientation::kYawRate), expected_off_diag, kTolerance);
+	EXPECT_NEAR(cov(vte::KF_orientation::kYawRate, vte::KF_orientation::kYaw), expected_off_diag, kTolerance);
+	EXPECT_NEAR(cov(vte::KF_orientation::kYaw, vte::KF_orientation::kYawRate), cov(vte::KF_orientation::kYawRate, vte::KF_orientation::kYaw),
+		    kTolerance);
 }
 
 TEST(KFOrientationTest, PredictIgnoresInvalidYawAccVar)
@@ -169,8 +170,8 @@ TEST(KFOrientationTest, PredictIgnoresInvalidYawAccVar)
 
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
-	EXPECT_NEAR(cov_diag(vte::State::yaw), 3.f, kTolerance);
-	EXPECT_NEAR(cov_diag(vte::State::yaw_rate), 2.f, kTolerance);
+	EXPECT_NEAR(cov_diag(vte::KF_orientation::kYaw), 3.f, kTolerance);
+	EXPECT_NEAR(cov_diag(vte::KF_orientation::kYawRate), 2.f, kTolerance);
 }
 
 TEST(KFOrientationTest, PredictZeroDtNoChange)
@@ -190,13 +191,14 @@ TEST(KFOrientationTest, PredictZeroDtNoChange)
 	const StateVec state_after = filter.getState();
 	const auto cov_after = filter.getStateCovariance();
 
-	EXPECT_NEAR(state_after(vte::State::yaw), state_before(vte::State::yaw), kTolerance);
-	EXPECT_NEAR(state_after(vte::State::yaw_rate), state_before(vte::State::yaw_rate), kTolerance);
-	EXPECT_NEAR(cov_after(vte::State::yaw, vte::State::yaw), cov_before(vte::State::yaw, vte::State::yaw), kTolerance);
-	EXPECT_NEAR(cov_after(vte::State::yaw_rate, vte::State::yaw_rate),
-		    cov_before(vte::State::yaw_rate, vte::State::yaw_rate), kTolerance);
-	EXPECT_NEAR(cov_after(vte::State::yaw, vte::State::yaw_rate),
-		    cov_before(vte::State::yaw, vte::State::yaw_rate), kTolerance);
+	EXPECT_NEAR(state_after(vte::KF_orientation::kYaw), state_before(vte::KF_orientation::kYaw), kTolerance);
+	EXPECT_NEAR(state_after(vte::KF_orientation::kYawRate), state_before(vte::KF_orientation::kYawRate), kTolerance);
+	EXPECT_NEAR(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYaw), cov_before(vte::KF_orientation::kYaw,
+			vte::KF_orientation::kYaw), kTolerance);
+	EXPECT_NEAR(cov_after(vte::KF_orientation::kYawRate, vte::KF_orientation::kYawRate), cov_before(vte::KF_orientation::kYawRate,
+			vte::KF_orientation::kYawRate), kTolerance);
+	EXPECT_NEAR(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYawRate), cov_before(vte::KF_orientation::kYaw,
+			vte::KF_orientation::kYawRate), kTolerance);
 }
 
 TEST(KFOrientationTest, PredictNegativeDtReturnsEarly)
@@ -216,11 +218,12 @@ TEST(KFOrientationTest, PredictNegativeDtReturnsEarly)
 	const StateVec state_after = filter.getState();
 	const auto cov_after = filter.getStateCovariance();
 
-	EXPECT_NEAR(state_after(vte::State::yaw), state_before(vte::State::yaw), kTolerance);
-	EXPECT_NEAR(state_after(vte::State::yaw_rate), state_before(vte::State::yaw_rate), kTolerance);
-	EXPECT_NEAR(cov_after(vte::State::yaw, vte::State::yaw), cov_before(vte::State::yaw, vte::State::yaw), kTolerance);
-	EXPECT_NEAR(cov_after(vte::State::yaw_rate, vte::State::yaw_rate),
-		    cov_before(vte::State::yaw_rate, vte::State::yaw_rate), kTolerance);
+	EXPECT_NEAR(state_after(vte::KF_orientation::kYaw), state_before(vte::KF_orientation::kYaw), kTolerance);
+	EXPECT_NEAR(state_after(vte::KF_orientation::kYawRate), state_before(vte::KF_orientation::kYawRate), kTolerance);
+	EXPECT_NEAR(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYaw), cov_before(vte::KF_orientation::kYaw,
+			vte::KF_orientation::kYaw), kTolerance);
+	EXPECT_NEAR(cov_after(vte::KF_orientation::kYawRate, vte::KF_orientation::kYawRate), cov_before(vte::KF_orientation::kYawRate,
+			vte::KF_orientation::kYawRate), kTolerance);
 }
 
 TEST(KFOrientationTest, InnovationWrapsAcrossPi)
@@ -231,7 +234,7 @@ TEST(KFOrientationTest, InnovationWrapsAcrossPi)
 	filter.setState(makeState(kYawNearPi, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(1.f, 1.f));
 
-	const StateVec H = makeH(vte::State::yaw);
+	const StateVec H = makeH(vte::KF_orientation::kYaw);
 	static constexpr hrt_abstime kMeasTime = 1_s;
 	const vte::KF_orientation::ScalarMeas meas = makeMeas(kMeasTime, -kYawNearPi, 0.1f, H);
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
@@ -250,7 +253,7 @@ TEST(KFOrientationTest, InnovationDoesNotWrapYawRateMeasurement)
 	filter.setState(makeState(0.f, kYawNearPi));
 	filter.setStateCovarianceDiag(makeDiag(1.f, 1.f));
 
-	const StateVec H = makeH(vte::State::yaw_rate);
+	const StateVec H = makeH(vte::KF_orientation::kYawRate);
 	static constexpr hrt_abstime kMeasTime = 1500_ms;
 	const vte::KF_orientation::ScalarMeas meas = makeMeas(kMeasTime, -kYawNearPi, 0.1f, H);
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
@@ -269,7 +272,7 @@ TEST(KFOrientationTest, RejectsOutlierNis)
 	filter.setState(makeState(0.f, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(0.01f, 0.01f));
 
-	const StateVec H = makeH(vte::State::yaw);
+	const StateVec H = makeH(vte::KF_orientation::kYaw);
 	static constexpr hrt_abstime kMeasTime = 2_s;
 	const vte::KF_orientation::ScalarMeas meas = makeMeas(kMeasTime, kPi, 0.01f, H);
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 0.1f);
@@ -277,8 +280,8 @@ TEST(KFOrientationTest, RejectsOutlierNis)
 	const StateVec state = filter.getState();
 
 	EXPECT_EQ(res.status, vte::FusionStatus::kRejectNis);
-	EXPECT_NEAR(state(vte::State::yaw), 0.f, kTolerance);
-	EXPECT_NEAR(state(vte::State::yaw_rate), 0.f, kTolerance);
+	EXPECT_NEAR(state(vte::KF_orientation::kYaw), 0.f, kTolerance);
+	EXPECT_NEAR(state(vte::KF_orientation::kYawRate), 0.f, kTolerance);
 }
 
 TEST(KFOrientationTest, ClampCovarianceToMin)
@@ -289,7 +292,7 @@ TEST(KFOrientationTest, ClampCovarianceToMin)
 	filter.setState(makeState(0.f, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(1e-12f, 1e-12f));
 
-	const StateVec H = makeH(vte::State::yaw);
+	const StateVec H = makeH(vte::KF_orientation::kYaw);
 	// Keep innovation small to avoid NIS rejection while exercising the clamp.
 	static constexpr hrt_abstime kMeasTime = 3_s;
 	const vte::KF_orientation::ScalarMeas meas = makeMeas(kMeasTime, 0.f, 1e-4f, H);
@@ -297,8 +300,8 @@ TEST(KFOrientationTest, ClampCovarianceToMin)
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
 	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
-	EXPECT_GE(cov_diag(vte::State::yaw), vte::KF_orientation::kMinVar);
-	EXPECT_GE(cov_diag(vte::State::yaw_rate), vte::KF_orientation::kMinVar);
+	EXPECT_GE(cov_diag(vte::KF_orientation::kYaw), vte::KF_orientation::kMinVar);
+	EXPECT_GE(cov_diag(vte::KF_orientation::kYawRate), vte::KF_orientation::kMinVar);
 }
 
 TEST(KFOrientationTest, CorrectionWrapsYaw)
@@ -309,7 +312,7 @@ TEST(KFOrientationTest, CorrectionWrapsYaw)
 	filter.setState(makeState(kYawNearPi, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(0.5f, 0.2f));
 
-	const StateVec H = makeH(vte::State::yaw);
+	const StateVec H = makeH(vte::KF_orientation::kYaw);
 	static constexpr hrt_abstime kMeasTime = 4_s;
 	const vte::KF_orientation::ScalarMeas meas = makeMeas(kMeasTime, -kYawNearPi, 0.2f, H);
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
@@ -321,9 +324,9 @@ TEST(KFOrientationTest, CorrectionWrapsYaw)
 
 	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
-	EXPECT_NEAR(state(vte::State::yaw), expected_yaw, kTolerance);
-	EXPECT_LE(state(vte::State::yaw), kPi);
-	EXPECT_GE(state(vte::State::yaw), -kPi);
+	EXPECT_NEAR(state(vte::KF_orientation::kYaw), expected_yaw, kTolerance);
+	EXPECT_LE(state(vte::KF_orientation::kYaw), kPi);
+	EXPECT_GE(state(vte::KF_orientation::kYaw), -kPi);
 }
 
 TEST(KFOrientationTest, CorrectionMaintainsSymmetricCovariance)
@@ -338,19 +341,19 @@ TEST(KFOrientationTest, CorrectionMaintainsSymmetricCovariance)
 	filter.predict(0.2f);
 	const auto cov_before = filter.getStateCovariance();
 
-	const StateVec H = makeH(vte::State::yaw);
+	const StateVec H = makeH(vte::KF_orientation::kYaw);
 	static constexpr hrt_abstime kMeasTime = 5_s;
 	const vte::KF_orientation::ScalarMeas meas = makeMeas(kMeasTime, 0.25f, 0.1f, H);
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const auto cov_after = filter.getStateCovariance();
 
 	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
-	EXPECT_NEAR(cov_after(vte::State::yaw, vte::State::yaw_rate),
-		    cov_after(vte::State::yaw_rate, vte::State::yaw), kTolerance);
+	EXPECT_NEAR(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYawRate), cov_after(vte::KF_orientation::kYawRate,
+			vte::KF_orientation::kYaw), kTolerance);
 
-	const float bound = sqrtf(cov_after(vte::State::yaw, vte::State::yaw) *
-				  cov_after(vte::State::yaw_rate, vte::State::yaw_rate)) + kTolerance;
-	EXPECT_LE(fabsf(cov_after(vte::State::yaw, vte::State::yaw_rate)), bound);
-	EXPECT_LE(fabsf(cov_after(vte::State::yaw, vte::State::yaw_rate)),
-		  fabsf(cov_before(vte::State::yaw, vte::State::yaw_rate)) + 1.0f);
+	const float bound = sqrtf(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYaw) * cov_after(vte::KF_orientation::kYawRate,
+				  vte::KF_orientation::kYawRate)) + kTolerance;
+	EXPECT_LE(fabsf(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYawRate)), bound);
+	EXPECT_LE(fabsf(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYawRate)), fabsf(cov_before(vte::KF_orientation::kYaw,
+			vte::KF_orientation::kYawRate)) + 1.0f);
 }

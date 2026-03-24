@@ -56,7 +56,8 @@ using namespace time_literals;
 static constexpr float kTolerance = 1e-4f;
 static constexpr hrt_abstime kNowOffset = 10_us;
 
-using StateVec = matrix::Vector<float, vtest::State::size>;
+using StateVec = vte::KF_position::VectorState;
+using ScalarMeas = vte::KF_position::ScalarMeas;
 
 #if !defined(CONFIG_VTEST_MOVING)
 StateVec makeState(float pos_rel, float vel_uav, float bias)
@@ -102,9 +103,9 @@ StateVec makeDiagMoving(float d0, float d1, float d2, float d3, float d4)
 }
 #endif
 
-vte::ScalarMeas makeMeas(uint64_t time_us, float val, float unc, const StateVec &H)
+ScalarMeas makeMeas(uint64_t time_us, float val, float unc, const StateVec &H)
 {
-	vte::ScalarMeas meas{};
+	ScalarMeas meas{};
 	meas.time_us = time_us;
 	meas.val = val;
 	meas.unc = unc;
@@ -172,7 +173,7 @@ TEST(KFPositionTest, InnovationMatchesH)
 
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 1_s;
-	const vte::ScalarMeas meas = makeMeas(kMeasTime, 2.5f, 0.5f, H);
+	const ScalarMeas meas = makeMeas(kMeasTime, 2.5f, 0.5f, H);
 
 	const StateVec state_before = filter.getState();
 	const StateVec cov_diag_before = filter.getStateCovarianceDiag();
@@ -197,7 +198,7 @@ TEST(KFPositionTest, FusesCurrentMeasurement)
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 2_s;
 	const hrt_abstime now = kMeasTime + kNowOffset;
-	const vte::ScalarMeas meas = makeMeas(kMeasTime, 5.f, 1.f, H);
+	const ScalarMeas meas = makeMeas(kMeasTime, 5.f, 1.f, H);
 
 	const float state_pos = filter.getState()(vtest::State::pos_rel);
 	const float p00 = filter.getStateCovarianceDiag()(vtest::State::pos_rel);
@@ -218,7 +219,7 @@ TEST(KFPositionTest, FusesCurrentMeasurement)
 	EXPECT_NEAR(cov_diag(vtest::State::bias), 1.f, kTolerance);
 
 	const hrt_abstime future_meas_time = now + 10_ms;
-	const vte::ScalarMeas future_meas = makeMeas(future_meas_time, 6.f, 1.f, H);
+	const ScalarMeas future_meas = makeMeas(future_meas_time, 6.f, 1.f, H);
 	const vte::FusionResult future_res = filter.fuseScalarAtTime(future_meas, now, 100.f);
 	EXPECT_EQ(future_res.status, vte::FusionStatus::kFusedCurrent);
 }
@@ -234,7 +235,7 @@ TEST(KFPositionTest, RejectsInvalidInnovationVariance)
 
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 3_s;
-	const vte::ScalarMeas meas = makeMeas(kMeasTime, 1.f, 0.f, H);
+	const ScalarMeas meas = makeMeas(kMeasTime, 1.f, 0.f, H);
 
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const StateVec state = filter.getState();
@@ -255,7 +256,7 @@ TEST(KFPositionTest, RejectsOutlierNis)
 
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 3500_ms;
-	const vte::ScalarMeas meas = makeMeas(kMeasTime, 10.f, 0.01f, H);
+	const ScalarMeas meas = makeMeas(kMeasTime, 10.f, 0.01f, H);
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 0.1f);
 	const StateVec state = filter.getState();
 
@@ -278,7 +279,7 @@ TEST(KFPositionTest, FusesMeasurementWithBiasInH)
 	H(vtest::State::bias) = 1.f;
 
 	static constexpr hrt_abstime kMeasTime = 3600_ms;
-	const vte::ScalarMeas meas = makeMeas(kMeasTime, 10.f, 1.f, H);
+	const ScalarMeas meas = makeMeas(kMeasTime, 10.f, 1.f, H);
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const StateVec state = filter.getState();
 
@@ -318,7 +319,7 @@ TEST(KFPositionTest, FusesOosmMeasurementWithHistory)
 
 	const StateVec state_before = filter.getState();
 	const StateVec H = makeH(vtest::State::pos_rel);
-	const vte::ScalarMeas meas = makeMeas(kT0 + kMeasOffset, 5.f, 0.5f, H);
+	const ScalarMeas meas = makeMeas(kT0 + kMeasOffset, 5.f, 0.5f, H);
 
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kT0 + kNowOffsetLocal, 100.f);
 	const StateVec state_after = filter.getState();
@@ -340,7 +341,7 @@ TEST(KFPositionTest, ClampCovarianceToMin)
 	const StateVec H = makeH(vtest::State::pos_rel);
 	// Use a near-zero innovation to avoid NIS rejection while exercising the clamp.
 	static constexpr hrt_abstime kMeasTime = 4_s;
-	const vte::ScalarMeas meas = makeMeas(kMeasTime, 0.f, 1e-4f, H);
+	const ScalarMeas meas = makeMeas(kMeasTime, 0.f, 1e-4f, H);
 
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const StateVec cov_diag = filter.getStateCovarianceDiag();

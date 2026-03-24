@@ -51,17 +51,18 @@
 namespace vision_target_estimator
 {
 
-namespace State
-{
-static constexpr uint8_t yaw{0};
-static constexpr uint8_t yaw_rate{1};
-static constexpr uint8_t size{2};
-};
-
 class KF_orientation
 {
 public:
-	friend class OOSMManager<KF_orientation, State::size, EmptyInput>;
+	enum State : uint8_t {
+		kYaw = 0,
+		kYawRate,
+		kSize
+	};
+	using VectorState = matrix::Vector<float, kSize>;
+	using SquareMatrixState = matrix::SquareMatrix<float, kSize>;
+
+	friend class OOSMManager<KF_orientation, kSize, EmptyInput>;
 
 	KF_orientation() = default;
 	~KF_orientation() = default;
@@ -71,7 +72,7 @@ public:
 		uint64_t time_us;
 		float val;
 		float unc;
-		matrix::Vector<float, State::size> H;
+		VectorState H;
 	};
 
 	void predict(float dt);
@@ -88,45 +89,45 @@ public:
 	void resetHistory();
 
 	// State
-	void setState(const matrix::Vector<float, State::size> &state) { _state = state; }
-	void setStateCovarianceDiag(const matrix::Vector<float, State::size> &var)
+	void setState(const VectorState &state) { _state = state; }
+	void setStateCovarianceDiag(const VectorState &var)
 	{
-		const matrix::SquareMatrix<float, State::size> var_mat = diag(var);
+		const SquareMatrixState var_mat = diag(var);
 		_state_covariance = var_mat;
 	};
 
-	const matrix::Vector<float, State::size> &getState() const { return _state; }
-	const matrix::SquareMatrix<float, State::size> &getStateCovariance() const { return _state_covariance; }
-	matrix::Vector<float, State::size> getStateCovarianceDiag() const { return _state_covariance.diag(); }
+	const VectorState &getState() const { return _state; }
+	const SquareMatrixState &getStateCovariance() const { return _state_covariance; }
+	VectorState getStateCovarianceDiag() const { return _state_covariance.diag(); }
 
 	void setYawAccVar(float var) { _yaw_acc_var = var; }
 
 private:
-	matrix::SquareMatrix<float, State::size> getTransitionMatrix(float dt) const;
+	SquareMatrixState getTransitionMatrix(float dt) const;
 
 	void predictState(float dt, const EmptyInput &input,
-			  const matrix::Vector<float, State::size> &x_in,
-			  const matrix::SquareMatrix<float, State::size> &P_in,
-			  matrix::Vector<float, State::size> &x_out,
-			  matrix::SquareMatrix<float, State::size> &P_out);
+			  const VectorState &x_in,
+			  const SquareMatrixState &P_in,
+			  VectorState &x_out,
+			  SquareMatrixState &P_out);
 
-	void computeInnovation(const matrix::Vector<float, State::size> &state,
-			       const matrix::SquareMatrix<float, State::size> &cov, const ScalarMeas &meas,
+	void computeInnovation(const VectorState &state,
+			       const SquareMatrixState &cov, const ScalarMeas &meas,
 			       float &innov, float &innov_var) const;
 
-	void applyCorrection(matrix::Vector<float, State::size> &state,
-			     matrix::SquareMatrix<float, State::size> &cov,
-			     const matrix::Vector<float, State::size> &K,
+	void applyCorrection(VectorState &state,
+			     SquareMatrixState &cov,
+			     const VectorState &K,
 			     float innov, float S);
 
-	matrix::Vector<float, State::size> _state{};
-	matrix::SquareMatrix<float, State::size> _state_covariance{};
+	VectorState _state{};
+	SquareMatrixState _state_covariance{};
 
 	float _yaw_acc_var{0.f};
 
 	// OOSM history buffer:
 	// 0.5 s window @ 50 Hz predict rate = 25 samples.
 	// Note that the 0.5 s window is enforced with kOosmMaxTimeUs = 500_ms.
-	OOSMManager<KF_orientation, State::size, EmptyInput, kOosmHistorySize> _oosm;
+	OOSMManager<KF_orientation, kSize, EmptyInput, kOosmHistorySize> _oosm;
 };
 } // namespace vision_target_estimator

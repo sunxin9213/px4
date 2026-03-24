@@ -52,14 +52,17 @@
 namespace vision_target_estimator
 {
 
+using VectorState = KF_orientation::VectorState;
+using SquareMatrixState = KF_orientation::SquareMatrixState;
+
 void KF_orientation::predict(float dt)
 {
 	if (!PX4_ISFINITE(dt) || (dt < 0.f)) {
 		return;
 	}
 
-	matrix::Vector<float, State::size> state_next;
-	matrix::SquareMatrix<float, State::size> cov_next;
+	VectorState state_next;
+	SquareMatrixState cov_next;
 
 	predictState(dt, EmptyInput{}, _state, _state_covariance, state_next, cov_next);
 
@@ -67,29 +70,29 @@ void KF_orientation::predict(float dt)
 	_state_covariance = cov_next;
 }
 
-matrix::SquareMatrix<float, State::size> KF_orientation::getTransitionMatrix(float dt) const
+SquareMatrixState KF_orientation::getTransitionMatrix(float dt) const
 {
 	return sym::Gettransitionmatrix(dt);
 }
 
 void KF_orientation::predictState(float dt, const EmptyInput &input,
-				  const matrix::Vector<float, State::size> &x_in,
-				  const matrix::SquareMatrix<float, State::size> &P_in,
-				  matrix::Vector<float, State::size> &x_out,
-				  matrix::SquareMatrix<float, State::size> &P_out)
+				  const VectorState &x_in,
+				  const SquareMatrixState &P_in,
+				  VectorState &x_out,
+				  SquareMatrixState &P_out)
 {
 	(void)input;
 
 	x_out = sym::Predictstate(dt, x_in);
-	x_out(State::yaw) = matrix::wrap_pi(x_out(State::yaw));
+	x_out(KF_orientation::kYaw) = matrix::wrap_pi(x_out(KF_orientation::kYaw));
 
 	// Keep invalid values from injecting covariance and use generated covariance propagation.
 	const float yaw_acc_var = (PX4_ISFINITE(_yaw_acc_var) && (_yaw_acc_var > 0.f)) ? _yaw_acc_var : 0.f;
 	P_out = sym::Predictcov(dt, yaw_acc_var, P_in);
 }
 
-void KF_orientation::computeInnovation(const matrix::Vector<float, State::size> &state,
-				       const matrix::SquareMatrix<float, State::size> &cov,
+void KF_orientation::computeInnovation(const VectorState &state,
+				       const SquareMatrixState &cov,
 				       const ScalarMeas &meas,
 				       float &innov, float &innov_var) const
 {
@@ -98,7 +101,7 @@ void KF_orientation::computeInnovation(const matrix::Vector<float, State::size> 
 	innov_var = (meas.H.transpose() * cov * meas.H)(0, 0) + meas.unc;
 
 	// Wrap innovations for yaw measurements
-	const bool is_yaw_meas = (fabsf(meas.H(State::yaw)) > 0.f) && (fabsf(meas.H(State::yaw_rate)) < FLT_EPSILON);
+	const bool is_yaw_meas = (fabsf(meas.H(KF_orientation::kYaw)) > 0.f) && (fabsf(meas.H(KF_orientation::kYawRate)) < FLT_EPSILON);
 
 	if (is_yaw_meas) {
 		innov = matrix::wrap_pi(innov);
@@ -120,21 +123,21 @@ FusionResult KF_orientation::fuseScalarAtTime(const ScalarMeas &meas, uint64_t n
 	return _oosm.fuse(*this, meas, now_us, nis_threshold, _state, _state_covariance, EmptyInput{});
 }
 
-void KF_orientation::applyCorrection(matrix::Vector<float, State::size> &state,
-				     matrix::SquareMatrix<float, State::size> &cov,
-				     const matrix::Vector<float, State::size> &K,
+void KF_orientation::applyCorrection(VectorState &state,
+				     SquareMatrixState &cov,
+				     const VectorState &K,
 				     float innov, float S)
 {
 	state = state + K * innov;
-	state(State::yaw) = matrix::wrap_pi(state(State::yaw));
+	state(KF_orientation::kYaw) = matrix::wrap_pi(state(KF_orientation::kYaw));
 
-	for (int row = 0; row < State::size; row++) {
-		for (int col = 0; col < State::size; col++) {
+	for (size_t row = 0; row < KF_orientation::kSize; row++) {
+		for (size_t col = 0; col < KF_orientation::kSize; col++) {
 			cov(row, col) -= K(row) * K(col) * S;
 		}
 	}
 
-	for (int i = 0; i < State::size; i++) {
+	for (size_t i = 0; i < KF_orientation::kSize; i++) {
 		cov(i, i) = fmaxf(cov(i, i), kMinVar);
 	}
 }

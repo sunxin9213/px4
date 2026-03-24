@@ -49,6 +49,7 @@ namespace vision_target_estimator
 {
 
 using namespace matrix;
+using OrientationStateVec = KF_orientation::VectorState;
 
 VTEOrientation::VTEOrientation() : ModuleParams(nullptr)
 {
@@ -120,15 +121,15 @@ void VTEOrientation::update()
 bool VTEOrientation::initEstimator(const ObsValidMaskU &fusion_mask,
 				   const TargetObs observations[kObsTypeCount])
 {
-	// Until a sensor measures the yaw rate, state_init(State::yaw_rate) is init at zero
-	matrix::Vector<float, State::size> state_init{};
+	// Until a sensor measures the yaw rate, the estimator starts with zero yaw-rate.
+	OrientationStateVec state_init{};
 
 	// Yaw init
 	if (fusion_mask.flags.fuse_vision) {
-		state_init(State::yaw) = observations[obsIndex(ObsType::kFiducialMarker)].meas;
+		state_init(KF_orientation::kYaw) = observations[obsIndex(ObsType::kFiducialMarker)].meas;
 	}
 
-	matrix::Vector<float, State::size> state_var_init;
+	OrientationStateVec state_var_init;
 	state_var_init.setAll(_yaw_unc);
 
 	_target_est_yaw.setState(state_init);
@@ -136,8 +137,8 @@ bool VTEOrientation::initEstimator(const ObsValidMaskU &fusion_mask,
 	_target_est_yaw.resetHistory();
 
 	PX4_DEBUG("Orientation filter init yaw: %.2f [rad] yaw_rate: %.2f [rad/s]",
-		  (double)state_init(State::yaw),
-		  (double)state_init(State::yaw_rate));
+		  (double)state_init(KF_orientation::kYaw),
+		  (double)state_init(KF_orientation::kYawRate));
 
 	PX4_DEBUG("VTE Orientation Estimator properly initialized.");
 	_estimator_initialized = true;
@@ -222,7 +223,7 @@ bool VTEOrientation::processObsVision(TargetObs &obs)
 	obs.updated = true;
 	obs.meas = wrap_pi(fiducial_marker_yaw.yaw_ned);
 	obs.meas_unc = yaw_unc;
-	obs.meas_h_theta(State::yaw) = 1.f;
+	obs.meas_h_theta(KF_orientation::kYaw) = 1.f;
 	obs.type = ObsType::kFiducialMarker;
 
 	return true;
@@ -282,17 +283,17 @@ void VTEOrientation::publishTarget()
 	vision_target_est_orientation_s &vision_target_orientation = _orientation_msg;
 	vision_target_orientation = {};
 
-	const matrix::Vector<float, State::size> &state = _target_est_yaw.getState();
-	const matrix::Vector<float, State::size> state_var = _target_est_yaw.getStateCovarianceDiag();
+	const OrientationStateVec &state = _target_est_yaw.getState();
+	const OrientationStateVec state_var = _target_est_yaw.getStateCovarianceDiag();
 
 	vision_target_orientation.timestamp = _last_predict;
 	vision_target_orientation.orientation_valid = !hasTimedOut(_last_update, _target_valid_timeout_us);
 
-	vision_target_orientation.yaw = state(State::yaw);
-	vision_target_orientation.cov_yaw = state_var(State::yaw);
+	vision_target_orientation.yaw = state(KF_orientation::kYaw);
+	vision_target_orientation.cov_yaw = state_var(KF_orientation::kYaw);
 
-	vision_target_orientation.yaw_rate = state(State::yaw_rate);
-	vision_target_orientation.cov_yaw_rate = state_var(State::yaw_rate);
+	vision_target_orientation.yaw_rate = state(KF_orientation::kYawRate);
+	vision_target_orientation.cov_yaw_rate = state_var(KF_orientation::kYawRate);
 
 	_target_orientation_pub.publish(vision_target_orientation);
 }

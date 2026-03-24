@@ -802,12 +802,12 @@ void VTEPosition::activateBiasEstimate(const Vector3f &initial_position, const V
 
 	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
 		KF_position &filter = _target_est_pos[axis];
-		matrix::Vector<float, vtest::State::size> state = filter.getState();
+		EstimatorState state = filter.getState();
 		state(vtest::State::bias) = initial_bias(axis);
 		state(vtest::State::pos_rel) = initial_position(axis);
 		filter.setState(state);
 
-		matrix::Vector<float, vtest::State::size> state_var = filter.getStateCovarianceDiag();
+		EstimatorState state_var = filter.getStateCovarianceDiag();
 		state_var(vtest::State::bias) = bias_var;
 		state_var(vtest::State::pos_rel) = pos_var;
 		filter.setStateCovarianceDiag(state_var);
@@ -1250,8 +1250,8 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 			continue; // nothing to do for this axis
 		}
 
-		const ScalarMeas meas_input{target_obs.timestamp, target_obs.meas_xyz(j),
-					    target_obs.meas_unc_xyz(j), target_obs.meas_h_xyz.row(j)};
+		const KF_position::ScalarMeas meas_input{target_obs.timestamp, target_obs.meas_xyz(j),
+				target_obs.meas_unc_xyz(j), target_obs.meas_h_xyz.row(j)};
 
 		target_innov.observation[j] = meas_input.val;
 		target_innov.observation_variance[j] = meas_input.unc;
@@ -1326,13 +1326,13 @@ void VTEPosition::publishTarget()
 #endif // CONFIG_VTEST_MOVING
 
 	// Get state
-	const matrix::Vector<float, vtest::State::size> &state_x = _target_est_pos[vtest::Axis::x].getState();
-	const matrix::Vector<float, vtest::State::size> &state_y = _target_est_pos[vtest::Axis::y].getState();
-	const matrix::Vector<float, vtest::State::size> &state_z = _target_est_pos[vtest::Axis::z].getState();
+	const EstimatorState &state_x = _target_est_pos[vtest::Axis::x].getState();
+	const EstimatorState &state_y = _target_est_pos[vtest::Axis::y].getState();
+	const EstimatorState &state_z = _target_est_pos[vtest::Axis::z].getState();
 
-	const matrix::Vector<float, vtest::State::size> state_var_x = _target_est_pos[vtest::Axis::x].getStateCovarianceDiag();
-	const matrix::Vector<float, vtest::State::size> state_var_y = _target_est_pos[vtest::Axis::y].getStateCovarianceDiag();
-	const matrix::Vector<float, vtest::State::size> state_var_z = _target_est_pos[vtest::Axis::z].getStateCovarianceDiag();
+	const EstimatorState state_var_x = _target_est_pos[vtest::Axis::x].getStateCovarianceDiag();
+	const EstimatorState state_var_y = _target_est_pos[vtest::Axis::y].getStateCovarianceDiag();
+	const EstimatorState state_var_z = _target_est_pos[vtest::Axis::z].getStateCovarianceDiag();
 
 	// Fill target relative pose
 	_target_pose.x_rel = state_x(vtest::State::pos_rel);
@@ -1353,9 +1353,9 @@ void VTEPosition::publishTarget()
 	_target_pose.cov_vz_rel = state_var_z(vtest::State::vel_uav);
 
 #if defined(CONFIG_VTEST_MOVING)
-	const matrix::SquareMatrix<float, vtest::State::size> &state_cov_x = _target_est_pos[vtest::Axis::x].getStateCovariance();
-	const matrix::SquareMatrix<float, vtest::State::size> &state_cov_y = _target_est_pos[vtest::Axis::y].getStateCovariance();
-	const matrix::SquareMatrix<float, vtest::State::size> &state_cov_z = _target_est_pos[vtest::Axis::z].getStateCovariance();
+	const EstimatorStateCovariance &state_cov_x = _target_est_pos[vtest::Axis::x].getStateCovariance();
+	const EstimatorStateCovariance &state_cov_y = _target_est_pos[vtest::Axis::y].getStateCovariance();
+	const EstimatorStateCovariance &state_cov_z = _target_est_pos[vtest::Axis::z].getStateCovariance();
 
 	// If target is moving, relative velocity = vel_target - vel_uav
 	_target_pose.vx_rel += state_x(vtest::State::vel_target);

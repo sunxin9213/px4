@@ -41,6 +41,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include <matrix/math.hpp>
@@ -52,21 +53,25 @@
 namespace vision_target_estimator
 {
 
-struct ScalarMeas {
-	uint64_t time_us;
-	float val;
-	float unc;
-	matrix::Vector<float, vtest::State::size> H;
-};
-
 class KF_position
 {
 public:
-	friend class OOSMManager<KF_position, vtest::State::size, float>;
+	static constexpr size_t kStateSize = vtest::State::size;
+	using VectorState = matrix::Vector<float, kStateSize>;
+	using SquareMatrixState = matrix::SquareMatrix<float, kStateSize>;
+
+	friend class OOSMManager<KF_position, kStateSize, float>;
 
 	KF_position() = default;
 	~KF_position() = default;
 	static constexpr float kMinVar = 1e-9f;
+
+	struct ScalarMeas {
+		uint64_t time_us;
+		float val;
+		float unc;
+		VectorState H;
+	};
 
 	void predict(float dt, float acc_uav);
 
@@ -82,41 +87,41 @@ public:
 	void resetHistory();
 
 	// Setters / Getters
-	void setState(const matrix::Vector<float, vtest::State::size> &state) { _state = state; }
-	void setStateCovarianceDiag(const matrix::Vector<float, vtest::State::size> &var)
+	void setState(const VectorState &state) { _state = state; }
+	void setStateCovarianceDiag(const VectorState &var)
 	{
-		const matrix::SquareMatrix<float, vtest::State::size> var_mat = diag(var);
+		const SquareMatrixState var_mat = diag(var);
 		_state_covariance = var_mat;
 	};
 
-	const matrix::Vector<float, vtest::State::size> &getState() const { return _state; }
-	const matrix::SquareMatrix<float, vtest::State::size> &getStateCovariance() const { return _state_covariance; }
-	matrix::Vector<float, vtest::State::size> getStateCovarianceDiag() const { return _state_covariance.diag(); }
+	const VectorState &getState() const { return _state; }
+	const SquareMatrixState &getStateCovariance() const { return _state_covariance; }
+	VectorState getStateCovarianceDiag() const { return _state_covariance.diag(); }
 
 	void setInputVar(float var) { _input_var = var; }
 	void setBiasVar(float var) { _bias_var = var; }
 	void setTargetAccVar(float var) { _acc_var = var; }
 
 private:
-	matrix::SquareMatrix<float, vtest::State::size> getTransitionMatrix(float dt) const;
+	SquareMatrixState getTransitionMatrix(float dt) const;
 
 	void predictState(float dt, float acc,
-			  const matrix::Vector<float, vtest::State::size> &x_in,
-			  const matrix::SquareMatrix<float, vtest::State::size> &P_in,
-			  matrix::Vector<float, vtest::State::size> &x_out,
-			  matrix::SquareMatrix<float, vtest::State::size> &P_out);
+			  const VectorState &x_in,
+			  const SquareMatrixState &P_in,
+			  VectorState &x_out,
+			  SquareMatrixState &P_out);
 
-	void computeInnovation(const matrix::Vector<float, vtest::State::size> &state,
-			       const matrix::SquareMatrix<float, vtest::State::size> &cov, const ScalarMeas &meas,
+	void computeInnovation(const VectorState &state,
+			       const SquareMatrixState &cov, const ScalarMeas &meas,
 			       float &innov, float &innov_var) const;
 
-	void applyCorrection(matrix::Vector<float, vtest::State::size> &state,
-			     matrix::SquareMatrix<float, vtest::State::size> &cov,
-			     const matrix::Vector<float, vtest::State::size> &K,
+	void applyCorrection(VectorState &state,
+			     SquareMatrixState &cov,
+			     const VectorState &K,
 			     float innov, float S);
 
-	matrix::Vector<float, vtest::State::size> _state{};
-	matrix::SquareMatrix<float, vtest::State::size> _state_covariance{};
+	VectorState _state{};
+	SquareMatrixState _state_covariance{};
 
 	float _bias_var{0.f};  // target/UAV GNSS bias variance
 	float _acc_var{0.f};   // target acceleration variance
@@ -127,6 +132,6 @@ private:
 	// OOSM history buffer:
 	// 0.5 s window @ 50 Hz predict rate = 25 samples.
 	// Note that the 0.5 s window is enforced with kOosmMaxTimeUs = 500_ms.
-	OOSMManager<KF_position, vtest::State::size, float, kOosmHistorySize> _oosm;
+	OOSMManager<KF_position, kStateSize, float, kOosmHistorySize> _oosm;
 };
 } // namespace vision_target_estimator

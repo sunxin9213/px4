@@ -53,6 +53,9 @@
 namespace vision_target_estimator
 {
 
+using VectorState = KF_position::VectorState;
+using SquareMatrixState = KF_position::SquareMatrixState;
+
 void KF_position::predict(float dt, float acc_uav)
 {
 
@@ -62,8 +65,8 @@ void KF_position::predict(float dt, float acc_uav)
 
 	_last_acc = acc_uav;
 
-	matrix::Vector<float, vtest::State::size> state_next;
-	matrix::SquareMatrix<float, vtest::State::size> cov_next;
+	VectorState state_next;
+	SquareMatrixState cov_next;
 
 	predictState(dt, acc_uav, _state, _state_covariance, state_next, cov_next);
 
@@ -71,23 +74,23 @@ void KF_position::predict(float dt, float acc_uav)
 	_state_covariance = cov_next;
 }
 
-matrix::SquareMatrix<float, vtest::State::size> KF_position::getTransitionMatrix(float dt) const
+SquareMatrixState KF_position::getTransitionMatrix(float dt) const
 {
 	return sym::Gettransitionmatrix(dt);
 }
 
 void KF_position::predictState(float dt, float acc,
-			       const matrix::Vector<float, vtest::State::size> &x_in,
-			       const matrix::SquareMatrix<float, vtest::State::size> &P_in,
-			       matrix::Vector<float, vtest::State::size> &x_out,
-			       matrix::SquareMatrix<float, vtest::State::size> &P_out)
+			       const VectorState &x_in,
+			       const SquareMatrixState &P_in,
+			       VectorState &x_out,
+			       SquareMatrixState &P_out)
 {
 	x_out = sym::Predictstate(dt, x_in, acc);
 	P_out = sym::Predictcov(dt, _input_var, _bias_var, _acc_var, P_in);
 }
 
-void KF_position::computeInnovation(const matrix::Vector<float, vtest::State::size> &state,
-				    const matrix::SquareMatrix<float, vtest::State::size> &cov,
+void KF_position::computeInnovation(const VectorState &state,
+				    const SquareMatrixState &cov,
 				    const ScalarMeas &meas,
 				    float &innov, float &innov_var) const
 {
@@ -110,13 +113,13 @@ FusionResult KF_position::fuseScalarAtTime(const ScalarMeas &meas, uint64_t now_
 	return _oosm.fuse(*this, meas, now_us, nis_threshold, _state, _state_covariance, _last_acc);
 }
 
-void KF_position::applyCorrection(matrix::Vector<float, vtest::State::size> &state,
-				  matrix::SquareMatrix<float, vtest::State::size> &cov,
-				  const matrix::Vector<float, vtest::State::size> &K,
+void KF_position::applyCorrection(VectorState &state,
+				  SquareMatrixState &cov,
+				  const VectorState &K,
 				  float innov, float S)
 {
-	matrix::Vector<float, vtest::State::size> state_new;
-	matrix::SquareMatrix<float, vtest::State::size> cov_new;
+	VectorState state_new;
+	SquareMatrixState cov_new;
 
 	sym::Applycorrection(state, cov, K, innov, S, &state_new, &cov_new);
 
@@ -124,7 +127,7 @@ void KF_position::applyCorrection(matrix::Vector<float, vtest::State::size> &sta
 	cov = cov_new;
 
 	// Clamp diagonal assuming a small epsilon for stability:
-	for (int i = 0; i < vtest::State::size; i++) {
+	for (size_t i = 0; i < kStateSize; i++) {
 		cov(i, i) = fmaxf(cov(i, i), kMinVar);
 	}
 }
