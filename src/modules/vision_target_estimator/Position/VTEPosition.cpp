@@ -659,7 +659,10 @@ bool VTEPosition::selectBiasGnssSample(const hrt_abstime sample_time, Vector3f &
 
 	gnss_sample = _pos_rel_gnss.xyz;
 
-	if (sample_time > _pos_rel_gnss.timestamp) {
+	const int64_t dt_us = signedTimeDiffUs(sample_time, _pos_rel_gnss.timestamp);
+
+	if (dt_us != 0) {
+		const float dt = static_cast<float>(dt_us) * kMicrosecondsToSeconds;
 		Vector3f uav_velocity_ned{};
 		bool has_velocity_for_propagation = false;
 
@@ -673,7 +676,6 @@ bool VTEPosition::selectBiasGnssSample(const hrt_abstime sample_time, Vector3f &
 		}
 
 		if (has_velocity_for_propagation) {
-			const float dt = static_cast<float>(sample_time - _pos_rel_gnss.timestamp) * kMicrosecondsToSeconds;
 			gnss_sample -= uav_velocity_ned * dt;
 		}
 	}

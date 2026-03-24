@@ -46,6 +46,7 @@
 #include <memory>
 
 #include <drivers/drv_hrt.h>
+#include <lib/geo/geo.h>
 #include <matrix/Quaternion.hpp>
 #include <parameters/param.h>
 #include <uORB/Publication.hpp>
@@ -875,6 +876,41 @@ TEST_F(VTEPositionTest, BiasAveragingPropagatesValidGnssUsingVelocity)
 	EXPECT_NEAR(state.bias[0], expected_bias(0), 0.05f);
 	EXPECT_NEAR(state.bias[1], expected_bias(1), 0.05f);
 	EXPECT_NEAR(state.bias[2], expected_bias(2), 0.05f);
+}
+
+TEST_F(VTEPositionTest, BiasInitializationBackPropagatesNewerGnssSampleToOlderVision)
+{
+	// WHY: The vision sample can be older than the latest GNSS sample.
+	// WHAT: Publish a newer mission/GNSS relative position from a moved UAV and verify the bias setup
+	// back-propagates that GNSS sample before initializing the bias, even if the state then advances
+	// to the newer GNSS observation in the same update.
+	enableMask({FusionMaskOption::kVisionPos, FusionMaskOption::kMissionPos});
+
+	setParamFloat("VTE_BIA_AVG_TOUT", 0.f);
+	setParamFloat("VTE_POS_NIS_THRE", 100.f);
+	_vte->updateParamsPublic();
+
+	const matrix::Vector3f vel_ned(5.f, -3.f, 0.f);
+	_vte->setMissionPosition(kUavLat, kUavLon, kUavAltM);
+
+	const hrt_abstime vision_time = vte_test::advanceMicroseconds(kStepUs);
+	const hrt_abstime gps_time = vte_test::advanceMicroseconds(50_ms);
+
+	double moved_lat = kUavLat;
+	double moved_lon = kUavLon;
+	add_vector_to_global_position(kUavLat, kUavLon, vel_ned(0) * 0.05f, vel_ned(1) * 0.05f, &moved_lat, &moved_lon);
+
+	setLocalVelocity(vel_ned, gps_time);
+	publishUavGps(moved_lat, moved_lon, kUavAltM, 0.2f, 0.2f, vel_ned, 0.1f, true, gps_time);
+	publishVisionPos(kZeroVec, vte_test::identityQuat(), kSmallVisionCov, vision_time);
+	_vte->update(matrix::Vector3f{});
+
+	ASSERT_TRUE(_vte_state_sub->update());
+	const auto state = _vte_state_sub->get();
+
+	EXPECT_NEAR(state.bias[0], 0.f, 0.1f);
+	EXPECT_NEAR(state.bias[1], 0.f, 0.1f);
+	EXPECT_NEAR(state.bias[2], 0.f, 0.1f);
 }
 
 TEST_F(VTEPositionTest, BiasAveragingUsesTimeoutWhenSamplesDoNotStabilize)
