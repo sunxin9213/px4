@@ -63,6 +63,7 @@ VTEPosition::VTEPosition() :
 	_vte_aid_gps_vel_uav_pub.advertise();
 	_vte_aid_gps_vel_target_pub.advertise();
 	_vte_aid_fiducial_marker_pub.advertise();
+	_vte_bias_init_status_pub.advertise();
 
 	updateParams();
 }
