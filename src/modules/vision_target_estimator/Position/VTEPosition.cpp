@@ -130,6 +130,7 @@ void VTEPosition::resetFilter()
 	_estimator_initialized = false;
 	_last_relative_meas_fused_time = 0;
 	_bias.set = false;
+	_pre_bias_reference = PreBiasReference::kUnknown;
 	resetBiasAveraging();
 	_mission_land_position.valid = false;
 
@@ -543,12 +544,16 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 	Vector3f initial_target_velocity{};
 #endif // CONFIG_VTEST_MOVING
 
-	// Get the initial position based on the current valid observations
-	const bool delay_bias_activation = shouldDelayBiasActivation(fusion_mask);
-	selectInitialPosition(fusion_mask, observations, initial_position, !delay_bias_activation);
+	// If both GNSS and vision are available at startup, only keep the GNSS-first
+	// initialization path when bias averaging is explicitly enabled. Otherwise,
+	// trust the current vision position and activate the bias immediately.
+	const bool can_average_initial_bias = shouldSetBias(fusion_mask) && isBiasAveragingEnabled();
+	const PreBiasReference initial_reference = selectInitialPosition(fusion_mask, observations, initial_position,
+			!can_average_initial_bias);
+	const bool average_initial_bias = shouldAverageInitialBias(fusion_mask, initial_reference);
 
 	// If the current GNSS/vision pair is already trusted, initialize both position and bias from that pair.
-	if (shouldSetBias(fusion_mask) && !delay_bias_activation) {
+	if (shouldSetBias(fusion_mask) && !average_initial_bias) {
 		PX4_DEBUG("VTE Position setting GNSS bias.");
 		const hrt_abstime sample_time = observations[obsIndex(ObsType::kFiducialMarker)].timestamp;
 		Vector3f gnss_sample{};
@@ -597,6 +602,7 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 
 	PX4_DEBUG("VTE Position Estimator properly initialized.");
 	_estimator_initialized = true;
+	_pre_bias_reference = _bias.set ? PreBiasReference::kUnknown : initial_reference;
 	_last_update = hrt_absolute_time();
 	_last_predict = _last_update;
 
@@ -607,29 +613,32 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 	return true;
 }
 
-void VTEPosition::selectInitialPosition(const ObsValidMaskU &fusion_mask,
-					const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
-					const bool prefer_vision)
+VTEPosition::PreBiasReference VTEPosition::selectInitialPosition(const ObsValidMaskU &fusion_mask,
+		const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
+		const bool prefer_vision)
 {
 	// Select the best direct position source before the GNSS bias is trusted.
 	if (prefer_vision && fusion_mask.flags.fuse_vision) {
 		initial_position = observations[obsIndex(ObsType::kFiducialMarker)].meas_xyz;
-		return;
+		return PreBiasReference::kVision;
 	}
 
 	if (fusion_mask.flags.fuse_target_gps_pos) {
 		initial_position = observations[obsIndex(ObsType::kTargetGpsPos)].meas_xyz;
-		return;
+		return PreBiasReference::kGnss;
 	}
 
 	if (fusion_mask.flags.fuse_mission_pos) {
 		initial_position = observations[obsIndex(ObsType::kMissionGpsPos)].meas_xyz;
-		return;
+		return PreBiasReference::kGnss;
 	}
 
 	if (!prefer_vision && fusion_mask.flags.fuse_vision) {
 		initial_position = observations[obsIndex(ObsType::kFiducialMarker)].meas_xyz;
+		return PreBiasReference::kVision;
 	}
+
+	return PreBiasReference::kUnknown;
 }
 
 bool VTEPosition::getOffsetUavVel(const hrt_abstime sample_time, Vector3f &uav_velocity_ned) const
@@ -714,8 +723,8 @@ void VTEPosition::updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 
 	const Vector3f initial_bias = gnss_sample - initial_position;
 
-	if (!_bias.averaging_active && shouldDelayBiasActivation(fusion_mask)) {
-		PX4_INFO("Second relative position measurement available, averaging GNSS bias.");
+	if (!_bias.averaging_active && shouldAverageInitialBias(fusion_mask)) {
+		PX4_INFO("GNSS/vision bias observable, averaging initial GNSS bias.");
 		startBiasAveraging(initial_bias, sample_time);
 		return;
 	}
@@ -731,7 +740,7 @@ void VTEPosition::updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 		return;
 	}
 
-	PX4_INFO("Second relative position measurement available, setting position and bias.");
+	PX4_INFO("GNSS/vision bias observable, setting position and bias.");
 	activateBiasEstimate(initial_position, initial_bias);
 }
 
@@ -826,6 +835,7 @@ void VTEPosition::activateBiasEstimate(const Vector3f &initial_position, const V
 		  (double)initial_bias(vtest::Axis::y), (double)initial_bias(vtest::Axis::z));
 
 	_bias.set = true;
+	_pre_bias_reference = PreBiasReference::kUnknown;
 	resetBiasAveraging();
 }
 
@@ -868,15 +878,15 @@ bool VTEPosition::fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned
 
 	bool position_fused = false;
 
-	if (fusion_mask.flags.fuse_target_gps_pos) {
+	if (fusion_mask.flags.fuse_target_gps_pos && !shouldBlockGnssFusionUntilBiasReady()) {
 		add_job(ObsType::kTargetGpsPos);
 	}
 
-	if (fusion_mask.flags.fuse_mission_pos) {
+	if (fusion_mask.flags.fuse_mission_pos && !shouldBlockGnssFusionUntilBiasReady()) {
 		add_job(ObsType::kMissionGpsPos);
 	}
 
-	if (fusion_mask.flags.fuse_vision && !_bias.averaging_active) {
+	if (fusion_mask.flags.fuse_vision && !shouldBlockVisionFusionUntilBiasReady()) {
 		add_job(ObsType::kFiducialMarker);
 	}
 
@@ -914,10 +924,19 @@ bool VTEPosition::fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned
 		case ObsType::kTargetGpsPos:
 		case ObsType::kMissionGpsPos:
 			position_fused |= fused;
+
+			if (!_bias.set && fused) {
+				_pre_bias_reference = PreBiasReference::kGnss;
+			}
+
 			break;
 
 		case ObsType::kFiducialMarker:
 			position_fused |= fused;
+
+			if (!_bias.set && fused) {
+				_pre_bias_reference = PreBiasReference::kVision;
+			}
 
 			if (fused) {
 				_last_relative_meas_fused_time = hrt_absolute_time();
@@ -1114,14 +1133,13 @@ bool VTEPosition::processObsGNSSPosMission(TargetObs &obs)
 	obs.updated(vtest::Axis::y) = true;
 	obs.updated(vtest::Axis::z) = true;
 
-	// If the target GPS fusion is enabled give it priority over the GPS relative position measurement.
-	if (!_vte_aid_mask.flags.use_target_gps_pos || !(isMeasRecent(_pos_rel_gnss.timestamp))) {
-		_pos_rel_gnss.timestamp = obs.timestamp;
-		_pos_rel_gnss.valid = (PX4_ISFINITE(gps_relative_pos(0)) && PX4_ISFINITE(gps_relative_pos(1))
-				       && PX4_ISFINITE(gps_relative_pos(2)));
-		_pos_rel_gnss.xyz = gps_relative_pos;
-
-	}
+	// Keep track of the latest GNSS-relative position used for bias initialization.
+	// Mission and target GPS position fusion are mutually exclusive, so the mission
+	// path can refresh this cache unconditionally.
+	_pos_rel_gnss.timestamp = obs.timestamp;
+	_pos_rel_gnss.valid = (PX4_ISFINITE(gps_relative_pos(0)) && PX4_ISFINITE(gps_relative_pos(1))
+			       && PX4_ISFINITE(gps_relative_pos(2)));
+	_pos_rel_gnss.xyz = gps_relative_pos;
 
 	return true;
 }

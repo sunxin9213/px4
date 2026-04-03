@@ -148,6 +148,12 @@ private:
 		kTypeCount
 	};
 
+	enum class PreBiasReference : uint8_t {
+		kUnknown,
+		kVision,
+		kGnss
+	};
+
 	static constexpr size_t kObsTypeCount = static_cast<size_t>(ObsType::kTypeCount);
 	static constexpr size_t obsIndex(ObsType type)
 	{
@@ -220,9 +226,7 @@ private:
 	// Only estimate the GNSS bias if we have a GNSS estimation and a secondary source of position
 	inline bool shouldSetBias(const ObsValidMaskU &fusion_mask) const
 	{
-		const bool gnss_bias_ready = _pos_rel_gnss.valid && isMeasRecent(_pos_rel_gnss.timestamp);
-
-		return gnss_bias_ready && fusion_mask.flags.fuse_vision;
+		return _pos_rel_gnss.valid && isMeasRecent(_pos_rel_gnss.timestamp) && fusion_mask.flags.fuse_vision;
 	};
 
 	inline bool isBiasAveragingEnabled() const
@@ -231,14 +235,30 @@ private:
 		       && (_bias_avg_timeout_us > 0);
 	}
 
-	inline bool shouldDelayBiasActivation(const ObsValidMaskU &fusion_mask) const
+	inline bool shouldAverageInitialBias(const ObsValidMaskU &fusion_mask,
+					     const PreBiasReference reference) const
 	{
-		// An explicit zero timeout disables the entire averaging phase and keeps immediate activation.
-		if (_bias_avg_timeout_us == 0) {
-			return false;
-		}
+		return shouldSetBias(fusion_mask) && (reference == PreBiasReference::kGnss)
+		       && isBiasAveragingEnabled();
+	}
 
-		return shouldSetBias(fusion_mask) && (_last_relative_meas_fused_time == 0) && isBiasAveragingEnabled();
+	inline bool shouldAverageInitialBias(const ObsValidMaskU &fusion_mask) const
+	{
+		return shouldAverageInitialBias(fusion_mask, _pre_bias_reference);
+	}
+
+	inline bool shouldBlockVisionFusionUntilBiasReady() const
+	{
+		// Vision must wait until the GNSS bias is ready when the state is still
+		// referenced to GNSS.
+		return !_bias.set && (_pre_bias_reference == PreBiasReference::kGnss);
+	}
+
+	inline bool shouldBlockGnssFusionUntilBiasReady() const
+	{
+		// GNSS position must wait until the GNSS bias is ready when the state is
+		// still referenced to vision.
+		return !_bias.set && (_pre_bias_reference == PreBiasReference::kVision);
 	}
 
 	bool initializeEstimator(const ObsValidMaskU &fusion_mask,
@@ -246,9 +266,9 @@ private:
 	void updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 				    const TargetObs observations[kObsTypeCount]);
 	bool selectBiasGnssSample(hrt_abstime sample_time, matrix::Vector3f &gnss_sample);
-	void selectInitialPosition(const ObsValidMaskU &fusion_mask,
-				   const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
-				   bool prefer_vision = true);
+	PreBiasReference selectInitialPosition(const ObsValidMaskU &fusion_mask,
+					       const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
+					       bool prefer_vision = true);
 	bool fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned, ObsValidMaskU &fusion_mask,
 				    const TargetObs observations[kObsTypeCount]);
 	void processObservations(ObsValidMaskU &fusion_mask,
@@ -349,6 +369,7 @@ private:
 
 	bool _gps_pos_is_offset{false};
 	BiasState _bias{};
+	PreBiasReference _pre_bias_reference{PreBiasReference::kUnknown};
 
 	uint64_t _last_relative_meas_fused_time{0};
 	bool _estimator_initialized{false};

@@ -200,7 +200,7 @@ void LoggedTopics::add_default_topics()
 	add_topic("vision_target_est_input", 50);
 	add_topic("vision_target_est_position", 100);
 	add_topic("vision_target_est_orientation", 100);
-	add_optional_topic("vte_bias_init_status", 100);
+	add_optional_topic("vte_bias_init_status", 10); // High rate because rarely published and only for a short period of time
 	add_optional_topic("vte_aid_gps_pos_target", 100);
 	add_optional_topic("vte_aid_gps_pos_mission", 100);
 	add_optional_topic("vte_aid_gps_vel_uav", 100);

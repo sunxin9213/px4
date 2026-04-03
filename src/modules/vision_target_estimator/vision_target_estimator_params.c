@@ -273,12 +273,13 @@ PARAM_DEFINE_FLOAT(VTE_VEL_UNC_IN, 0.5f);
 PARAM_DEFINE_FLOAT(VTE_BIA_UNC_IN, 1.0f);
 
 /**
- * Initial GNSS bias averaging threshold
+ * Initial GNSS/vision bias averaging threshold
  *
- * When GNSS is available before vision, VTEST low-pass filters the first GNSS/vision
- * bias samples. The LPF exit requires consecutive raw bias samples to stay
- * within this threshold and for the LPF to have run for at least 2 * tau, or until
- * VTE_BIA_AVG_TOUT elapses.
+ * When the GNSS/vision bias first becomes observable while the estimator is
+ * still referenced to GNSS, VTE low-pass filters the first GNSS/vision bias
+ * samples before activating the bias estimate. The LPF exit requires
+ * consecutive raw bias samples to stay within this threshold and for the LPF
+ * to have run for at least 2 * tau, or until VTE_BIA_AVG_TOUT elapses.
  *
  * @unit m
  * @min 0.0
@@ -289,15 +290,15 @@ PARAM_DEFINE_FLOAT(VTE_BIA_UNC_IN, 1.0f);
 PARAM_DEFINE_FLOAT(VTE_BIA_AVG_THR, 0.3f);
 
 /**
- * Initial GNSS bias averaging timeout
+ * Initial GNSS/vision bias averaging timeout
  *
- * Maximum time spent averaging the initial GNSS bias before activating it.
- * This only applies when GNSS is active before the first trusted vision measurement.
- * During that phase, valid vision samples keep updating the LPF. While the
- * current GNSS-relative measurement stays valid, it can be propagated with the
- * UAV velocity estimate to match the vision timestamp. If that GNSS sample is
- * no longer valid, averaging stops, the current vision position is used, and the
- * current LPF bias is activated.
+ * Maximum time spent averaging the initial GNSS bias before activating it once
+ * GNSS and vision are jointly observable while the estimator is still
+ * referenced to GNSS. During that phase, valid vision samples keep updating
+ * the LPF. While the current GNSS-relative measurement stays valid, it can be
+ * propagated with the UAV velocity estimate to match the vision timestamp. If
+ * that GNSS sample is no longer valid, averaging stops, the current vision
+ * position is used, and the current LPF bias is activated.
  *
  * Set to 0 to disable averaging and activate the bias immediately.
  *
