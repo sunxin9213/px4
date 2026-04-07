@@ -226,9 +226,9 @@ void AutopilotTester::wait_until_hovering()
 void AutopilotTester::wait_until_altitude(float rel_altitude_m, std::chrono::seconds timeout, float delta)
 {
 	REQUIRE(poll_condition_with_timeout(
-		[this, rel_altitude_m, delta]() {
-			return fabs(rel_altitude_m + _telemetry->position_velocity_ned().position.down_m) <= delta;
-		}, timeout));
+	[this, rel_altitude_m, delta]() {
+		return fabs(rel_altitude_m + _telemetry->position_velocity_ned().position.down_m) <= delta;
+	}, timeout));
 }
 
 void AutopilotTester::wait_until_fixedwing(std::chrono::seconds timeout)
@@ -865,9 +865,9 @@ void AutopilotTester::start_and_wait_for_mission_sequence(int sequence_number)
 {
 	REQUIRE(_mission->start_mission() == Mission::Result::Success);
 	REQUIRE(poll_condition_with_timeout(
-		[this, sequence_number]() {
-			return _mission->mission_progress().current >= sequence_number;
-		}, std::chrono::seconds(60)));
+	[this, sequence_number]() {
+		return _mission->mission_progress().current >= sequence_number;
+	}, std::chrono::seconds(60)));
 }
 
 void AutopilotTester::start_and_wait_for_mission_sequence_raw(int sequence_number)
@@ -893,28 +893,28 @@ void AutopilotTester::start_and_wait_for_mission_sequence_raw(int sequence_numbe
 void AutopilotTester::wait_for_flight_mode(Telemetry::FlightMode flight_mode, std::chrono::seconds timeout)
 {
 	REQUIRE(poll_condition_with_timeout(
-		[this, flight_mode]() {
-			return _telemetry->flight_mode() == flight_mode;
-		}, timeout));
+	[this, flight_mode]() {
+		return _telemetry->flight_mode() == flight_mode;
+	}, timeout));
 }
 
 void AutopilotTester::wait_for_landed_state(Telemetry::LandedState landed_state, std::chrono::seconds timeout)
 {
 	REQUIRE(poll_condition_with_timeout(
-		[this, landed_state]() {
-			return _telemetry->landed_state() == landed_state;
-		}, timeout));
+	[this, landed_state]() {
+		return _telemetry->landed_state() == landed_state;
+	}, timeout));
 }
 
 void AutopilotTester::wait_until_speed_lower_than(float speed, std::chrono::seconds timeout)
 {
 	REQUIRE(poll_condition_with_timeout(
-		[this, speed]() {
-			auto vel = _telemetry->position_velocity_ned().velocity;
-			return std::sqrt(vel.north_m_s * vel.north_m_s +
-					 vel.east_m_s * vel.east_m_s +
-					 vel.down_m_s * vel.down_m_s) < speed;
-		}, timeout));
+	[this, speed]() {
+		auto vel = _telemetry->position_velocity_ned().velocity;
+		return std::sqrt(vel.north_m_s * vel.north_m_s +
+				 vel.east_m_s * vel.east_m_s +
+				 vel.down_m_s * vel.down_m_s) < speed;
+	}, timeout));
 }
 
 void AutopilotTester::wait_for_mission_finished(std::chrono::seconds timeout)
