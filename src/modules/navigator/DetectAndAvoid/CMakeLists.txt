@@ -38,6 +38,8 @@ px4_add_library(detect_and_avoid
 	detect_and_avoid.h
 )
 
+set_property(GLOBAL APPEND PROPERTY PX4_MODULE_CONFIG_FILES ${CMAKE_CURRENT_SOURCE_DIR}/detect_and_avoid_params.yaml)
+
 target_link_libraries(detect_and_avoid PUBLIC adsb modules__navigator modules__dataman)
 
 px4_add_functional_gtest(SRC detect_and_avoid_test.cpp LINKLIBS detect_and_avoid)
