@@ -1167,7 +1167,7 @@ DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict
 	};
 
 	if (_active_daa_standard != detect_and_avoid_s::DAA_STANDARD_F3442) {
-		return action_param_to_daa_action(_nav_traff_avoid_mode, false);
+		return action_param_to_daa_action(_nav_traff_avoid_mode);
 	}
 
 	// F3442 zones are nested from CRITICAL to LOW. If the action for the
@@ -1183,7 +1183,7 @@ DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict
 	return DAA_ACTION::DISABLED;
 }
 
-DAA_ACTION DetectAndAvoid::action_param_to_daa_action(const int32_t action_param, const bool allow_terminate)
+DAA_ACTION DetectAndAvoid::action_param_to_daa_action(const int32_t action_param)
 {
 	switch (action_param) {
 	case 0:
@@ -1202,7 +1202,7 @@ DAA_ACTION DetectAndAvoid::action_param_to_daa_action(const int32_t action_param
 		return DAA_ACTION::POSITION_HOLD_MODE;
 
 	case 5:
-		return allow_terminate ? DAA_ACTION::TERMINATE : DAA_ACTION::DISABLED;
+		return DAA_ACTION::TERMINATE;
 
 	default:
 		return DAA_ACTION::DISABLED;

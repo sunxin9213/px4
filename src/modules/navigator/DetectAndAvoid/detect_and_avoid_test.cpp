@@ -1401,12 +1401,12 @@ TEST_F(DetectAndAvoidTest, RuntimeF3442ActionUpdateAppliesOnNextEscalationOnly)
 }
 
 // WHY: Runtime NAV_TRAFF_AVOID action updates must not re-evaluate the current buffer, but later conflict escalations must use the refreshed action value.
-// WHAT: Start with a crosstrack conflict in warn-only mode, switch NAV_TRAFF_AVOID to land at runtime, verify no immediate command is sent, then clear and re-trigger the conflict and confirm land is commanded.
-TEST_F(DetectAndAvoidTest, RuntimeCrosstrackActionUpdateAppliesOnNextConflict)
+// WHAT: Start with a crosstrack conflict in warn-only mode, switch NAV_TRAFF_AVOID to terminate at runtime, verify no immediate command is sent, then clear and re-trigger the conflict and confirm termination is commanded.
+TEST_F(DetectAndAvoidTest, RuntimeCrosstrackTerminateUpdateAppliesOnNextConflict)
 {
 	const int crosstrack_standard = detect_and_avoid_s::DAA_STANDARD_CROSSTRACK;
 	const int warn_only = action_param_value(DAA_ACTION::WARN_ONLY);
-	const int land_mode = action_param_value(DAA_ACTION::LAND_MODE);
+	const int terminate_action = action_param_value(DAA_ACTION::TERMINATE);
 	param_set(param_handle(px4::params::DAA_STANDARD), &crosstrack_standard);
 	param_set(param_handle(px4::params::NAV_TRAFF_AVOID), &warn_only);
 	recreate_navigator();
@@ -1441,7 +1441,7 @@ TEST_F(DetectAndAvoidTest, RuntimeCrosstrackActionUpdateAppliesOnNextConflict)
 	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.get().has_action);
 	EXPECT_FALSE(_vehicle_command_sub.update());
 
-	param_set(param_handle(px4::params::NAV_TRAFF_AVOID), &land_mode);
+	param_set(param_handle(px4::params::NAV_TRAFF_AVOID), &terminate_action);
 	publish_parameter_update();
 	drain_detect_and_avoid_most_urgent_topic();
 
@@ -1463,7 +1463,7 @@ TEST_F(DetectAndAvoidTest, RuntimeCrosstrackActionUpdateAppliesOnNextConflict)
 	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_HIGH);
 	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
 	ASSERT_TRUE(_vehicle_command_sub.update());
-	EXPECT_EQ(_vehicle_command_sub.get().command, vehicle_command_s::VEHICLE_CMD_NAV_LAND);
+	EXPECT_EQ(_vehicle_command_sub.get().command, vehicle_command_s::VEHICLE_CMD_DO_FLIGHTTERMINATION);
 }
 
 // WHY: Invalid traffic altitude should be rejected before any DAA math runs to avoid propagating NaNs through conflict evaluation.

@@ -156,6 +156,7 @@ Action mapping is defined by `NAV_TRAFF_AVOID`:
 - `2`: Return
 - `3`: Land
 - `4`: Hold
+- `5`: Terminate
 
 ### F3442 Mode
 
@@ -199,8 +200,7 @@ If a breached inner level is configured as `Disabled`, DAA safely falls back to 
 
 ## Automated Actions
 
-`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` now share the same mapping for `Disabled`, `Warn only`, `Return`, `Land`, and `Hold`.
-Only `DAA_LVL_*_ACT` adds `5 = Terminate`.
+`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` share the same mapping for `Disabled`, `Warn only`, `Return`, `Land`, `Hold`, and `Terminate`.
 
 #### Action Severity
 
@@ -477,7 +477,7 @@ Under those assumptions, the expected operator-visible messages are:
     - After timeout: `DAA 9F3FA3 out (0) lvl 4 (21s).` followed by `DAA all conflicts solved.`
     - No `DAA SEC` or automatic-action messages are expected with the default warn-only parameters.
 
-  - Example with actions defined as Hold, Return, Land, and Terminate: `DAA: Actions lvl: low: 2, med: 3, high: 4, crit: 5`:
+  - Example with actions defined as Hold, Return, Land, and Terminate: `DAA: Actions lvl: low: 4, med: 2, high: 3, crit: 5`:
     - `DAA New and Main: 9F3FA3 lvl UP 1. 2366 m.`
     - Hold triggered on augmented WC breach: `DAA 9F3FA3: Hold! lvl 1. 2366 m.`
     - `DAA Main: 9F3FA3 lvl UP 2. 1773 m.`

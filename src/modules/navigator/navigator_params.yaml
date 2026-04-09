@@ -66,7 +66,7 @@ parameters:
       increment: 0.5
     NAV_TRAFF_AVOID:
       description:
-        short: Set traffic avoidance mode
+        short: Set traffic avoidance action
         long: |-
           Enabling this will allow the system to respond
           to transponder data from e.g. ADSB transponders.
@@ -79,7 +79,10 @@ parameters:
         2: Return mode
         3: Land mode
         4: Position Hold mode
+        5: Terminate
       default: 1
+      min: 0
+      max: 5
     NAV_TRAFF_A_HOR:
       description:
         short: Set NAV TRAFFIC AVOID horizontal distance

@@ -88,8 +88,7 @@ Start with these parameters:
 | `DAA_EN`       | Enables or disables the DAA module.                             |
 | `DAA_STANDARD` | Selects the conflict model: `0` = `Crosstrack`, `1` = `F3442`. |
 
-`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` share the same mapping for `Disabled`, `Warn only`, `Return`, `Land`, and `Hold`.
-Only `DAA_LVL_*_ACT` adds `5 = Terminate`.
+`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` share the same mapping for `Disabled`, `Warn only`, `Return`, `Land`, `Hold`, and `Terminate`.
 
 #### Crosstrack
 
@@ -97,7 +96,7 @@ Use `DAA_STANDARD = 0` if you want the single-threshold traffic avoidance behavi
 
 | Parameter                                                                                           | Description                                                                                                                                         |
 | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID)                       | Action requested when the crosstrack threshold is breached. `0`: Disabled, `1`: Warn only, `2`: Return, `3`: Land, `4`: Hold.                    |
+| [NAV_TRAFF_AVOID](../advanced_config/parameter_reference.md#NAV_TRAFF_AVOID)                       | Action requested when the crosstrack threshold is breached. `0`: Disabled, `1`: Warn only, `2`: Return, `3`: Land, `4`: Hold, `5`: Terminate.    |
 | [NAV_TRAFF_A_HOR](../advanced_config/parameter_reference.md#NAV_TRAFF_A_HOR)                       | Maximum signed crosstrack distance from the projected traffic track.                                                                                |
 | [NAV_TRAFF_A_VER](../advanced_config/parameter_reference.md#NAV_TRAFF_A_VER)                       | Maximum vertical separation from the traffic aircraft.                                                                                              |
 | [NAV_TRAFF_COLL_T](../advanced_config/parameter_reference.md#NAV_TRAFF_COLL_T)                     | Maximum conservative time-to-collision estimate. A conflict is raised only if the horizontal, vertical, and time conditions are all met.           |
@@ -118,7 +117,7 @@ Changing `NAV_TRAFF_AVOID` or `DAA_LVL_*_ACT` at runtime does not re-evaluate al
 The updated setting is used on later conflict transitions, and automatic mode changes are only issued on escalation.
 
 These parameters use the same action scale:
-`0`: Disabled, `1`: Warn only, `2`: Hold, `3`: Return, `4`: Land, `5`: Terminate.
+`0`: Disabled, `1`: Warn only, `2`: Return, `3`: Land, `4`: Hold, `5`: Terminate.
 
 PX4 also exposes advanced F3442 tuning parameters such as `F34_LVL_*`, `DAA_EN_DFLT_VEL`, and `DAA_DFLT_VEL`. Most users can start with the defaults and tune them only if needed.
 See [Detect and Avoid > F3442 Mode](../advanced_features/detect_and_avoid.md#f3442-mode) and [Detect and Avoid > F3442 Volume Appendix](../advanced_features/detect_and_avoid.md#f3442-volume-appendix).
