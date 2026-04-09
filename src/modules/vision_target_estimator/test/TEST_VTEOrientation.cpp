@@ -346,10 +346,10 @@ TEST_F(VTEOrientationTest, WrapsAcrossZeroAndTwoPi)
 	EXPECT_LT(fabsf(state.yaw), 0.2f);
 }
 
-TEST_F(VTEOrientationTest, ResetsOnYawUncChange)
+TEST_F(VTEOrientationTest, DoesNotResetOnYawUncChangeWhileRunning)
 {
-	// WHY: Large changes to the initial yaw uncertainty should reset the filter.
-	// WHAT: Update VTE_YAW_UNC_IN and verify covariance reflects the new setting.
+	// WHY: Initial yaw uncertainty is only meant to seed a new estimator instance.
+	// WHAT: Change VTE_YAW_UNC_IN while the filter is running and verify the active estimator is not reset.
 	enableVisionFusion();
 
 	static constexpr float kEvNoise = 0.2f;
@@ -360,6 +360,7 @@ TEST_F(VTEOrientationTest, ResetsOnYawUncChange)
 	publishVisionYaw(0.2f, kEvVar, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();
 	ASSERT_TRUE(_state_sub->update());
+	const auto state_before = _state_sub->get();
 
 	setParamFloat("VTE_YAW_UNC_IN", 2.0f);
 	_vte->updateParamsPublic();
@@ -369,9 +370,8 @@ TEST_F(VTEOrientationTest, ResetsOnYawUncChange)
 
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
-	const float meas_var = kEvVar;
-	const float expected_cov = (2.0f * meas_var) / (2.0f + meas_var);
-	EXPECT_NEAR(state.cov_yaw, expected_cov, 1e-3f);
+	EXPECT_NEAR(state.yaw, 0.2f, 0.1f);
+	EXPECT_LT(state.cov_yaw, state_before.cov_yaw);
 }
 
 TEST_F(VTEOrientationTest, FusesOosmYawMeasurement)

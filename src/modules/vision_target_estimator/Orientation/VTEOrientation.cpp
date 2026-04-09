@@ -130,7 +130,7 @@ bool VTEOrientation::initEstimator(const ObsValidMaskU &fusion_mask,
 	}
 
 	OrientationStateVec state_var_init;
-	state_var_init.setAll(_yaw_unc);
+	state_var_init.setAll(fmaxf(_param_vte_yaw_unc_in.get(), kMinVariance));
 
 	_target_est_yaw.setState(state_init);
 	_target_est_yaw.setStateCovarianceDiag(state_var_init);
@@ -148,7 +148,11 @@ bool VTEOrientation::initEstimator(const ObsValidMaskU &fusion_mask,
 	return true;
 }
 
-void VTEOrientation::predictionStep(float dt) { _target_est_yaw.predict(dt); }
+void VTEOrientation::predictionStep(float dt)
+{
+	_target_est_yaw.setYawAccVar(fmaxf(_param_vte_yaw_acc_unc.get(), kMinVariance));
+	_target_est_yaw.predict(dt);
+}
 
 bool VTEOrientation::performUpdateStep()
 {
@@ -195,7 +199,7 @@ bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiduc
 		return false;
 	}
 
-	if (!_ev_noise_md && !PX4_ISFINITE(fiducial_marker_yaw.yaw_var_ned)) {
+	if (!useVisionParamNoise() && !PX4_ISFINITE(fiducial_marker_yaw.yaw_var_ned)) {
 		PX4_DEBUG("Vision yaw var is corrupt!"); // TODO: throttle, similar to _vision_pos_warn_last
 		return false;
 	}
@@ -212,11 +216,13 @@ bool VTEOrientation::processObsVision(TargetObs &obs)
 		return false;
 	}
 
-	float yaw_unc = fmaxf(fiducial_marker_yaw.yaw_var_ned, _min_ev_angle_var);
+	const bool use_param_noise = useVisionParamNoise();
+	const float min_ev_angle_var = sq(fmaxf(_param_vte_ev_angle_noise.get(), kMinObservationNoise));
+	float yaw_unc = fmaxf(fiducial_marker_yaw.yaw_var_ned, min_ev_angle_var);
 
-	if (_ev_noise_md) {
+	if (use_param_noise) {
 		const float range = _range_sensor.valid ? _range_sensor.dist_bottom : kDefaultVisionYawDistance;
-		yaw_unc = fmaxf(_min_ev_angle_var * sq(range), _min_ev_angle_var);
+		yaw_unc = fmaxf(min_ev_angle_var * sq(range), min_ev_angle_var);
 	}
 
 	obs.timestamp = fiducial_marker_yaw.timestamp_sample;
@@ -245,6 +251,7 @@ bool VTEOrientation::fuseActiveMeasurements(ObsValidMaskU &fusion_mask,
 bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 {
 	vte_aid_source1d_s target_innov = {};
+	const float nis_threshold = fmaxf(_param_vte_yaw_nis_thre.get(), kMinNisThreshold);
 
 	target_innov.timestamp_sample = target_obs.timestamp;
 	target_innov.timestamp = hrt_absolute_time();
@@ -265,7 +272,7 @@ bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
 	target_innov.observation = meas_input.val;
 	target_innov.observation_variance = meas_input.unc;
 
-	const FusionResult result = _target_est_yaw.fuseScalarAtTime(meas_input, _last_predict, _nis_threshold);
+	const FusionResult result = _target_est_yaw.fuseScalarAtTime(meas_input, _last_predict, nis_threshold);
 
 	target_innov.innovation          = result.innov;
 	target_innov.innovation_variance = result.innov_var;
@@ -311,45 +318,11 @@ void VTEOrientation::updateParams()
 	_parameter_update_sub.copy(&pupdate);
 
 	ModuleParams::updateParams();
+}
 
-	const float new_yaw_unc = _param_vte_yaw_unc_in.get();
-	const float new_yaw_acc_var = _param_vte_yaw_acc_unc.get();
-	const float new_ev_angle_noise = _param_vte_ev_angle_noise.get();
-	_ev_noise_md = _param_vte_ev_noise_md.get();
-	const float new_nis_threshold = _param_vte_yaw_nis_thre.get();
-
-	static constexpr float kYawUncertaintyResetThreshold = 1e-3f;
-
-	if (PX4_ISFINITE(new_yaw_unc) && new_yaw_unc > 0.f) {
-		const bool yaw_unc_changed = PX4_ISFINITE(_yaw_unc) &&
-					     (fabsf(new_yaw_unc - _yaw_unc) > kYawUncertaintyResetThreshold);
-		_yaw_unc = new_yaw_unc;
-
-		if (_estimator_initialized && yaw_unc_changed) {
-			resetFilter();
-		}
-	}
-
-	if (PX4_ISFINITE(new_yaw_acc_var) && (new_yaw_acc_var >= 0.f)) {
-		_yaw_acc_var = new_yaw_acc_var;
-		_target_est_yaw.setYawAccVar(_yaw_acc_var);
-	}
-
-	if (PX4_ISFINITE(new_ev_angle_noise) && new_ev_angle_noise > kMinObservationNoise) {
-		_min_ev_angle_var = new_ev_angle_noise * new_ev_angle_noise;
-
-	} else {
-		PX4_WARN("VTE: VTE_EVA_NOISE %.1f <= %.1f, keeping previous value",
-			 (double)new_ev_angle_noise, (double)kMinObservationNoise);
-	}
-
-	if (PX4_ISFINITE(new_nis_threshold) && new_nis_threshold > kMinNisThreshold) {
-		_nis_threshold = new_nis_threshold;
-
-	} else {
-		PX4_WARN("VTE: VTE_YAW_NIS_THRE %.1f <= %.1f, keeping previous value",
-			 (double)new_nis_threshold, (double)kMinNisThreshold);
-	}
+bool VTEOrientation::useVisionParamNoise() const
+{
+	return _param_vte_ev_noise_md.get();
 }
 
 void VTEOrientation::setRangeSensor(const float dist, const bool valid, hrt_abstime timestamp)

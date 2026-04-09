@@ -242,16 +242,20 @@ bool VTEPosition::initEstimator(const AxisEstimatorStates &state_init)
 
 void VTEPosition::predictionStep(const Vector3f &vehicle_acc_ned, const float dt)
 {
+	const float bias_var = fmaxf(_param_vte_bias_unc.get(), kMinVariance);
+	const float uav_acc_var = fmaxf(_param_vte_acc_d_unc.get(), kMinVariance);
+
 	//Decoupled dynamics, we neglect the off diag elements.
 	for (int i = 0; i < vtest::Axis::size; i++) {
 #if defined(CONFIG_VTEST_MOVING)
-		_target_est_pos[i].setTargetAccVar(_target_acc_unc);
+		const float target_acc_var = fmaxf(_param_vte_acc_t_unc.get(), kMinVariance);
+		_target_est_pos[i].setTargetAccVar(target_acc_var);
 #endif // CONFIG_VTEST_MOVING
 
 		// We assume an isotropic uncertainty (cov = sigma^2 * I)
 		// The rotated input covariance from body to NED R*(sigma^2 * I)*R^T = sigma^2*I because R*R^T = I.
-		_target_est_pos[i].setBiasVar(_bias_unc);
-		_target_est_pos[i].setInputVar(_uav_acc_unc);
+		_target_est_pos[i].setBiasVar(bias_var);
+		_target_est_pos[i].setInputVar(uav_acc_var);
 
 		_target_est_pos[i].predict(dt, vehicle_acc_ned(i));
 	}
@@ -361,7 +365,7 @@ bool VTEPosition::isVisionDataValid(const fiducial_marker_pos_report_s &fiducial
 
 
 	// if vision relies on the reported covariance, check it
-	if (!_ev_noise_md) {
+	if (!useVisionParamNoise()) {
 
 		const bool finite_cov = PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[0])
 					&& PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[1])
@@ -757,6 +761,10 @@ void VTEPosition::startBiasAveraging(const Vector3f &bias_sample, const hrt_abst
 
 bool VTEPosition::updateBiasAveraging(const Vector3f &bias_sample, const hrt_abstime sample_time)
 {
+	static constexpr float kInitialBiasLpfTimeConstantS{0.3f};
+	static constexpr float kInitialBiasLpfMinTimeFactor{2.f};
+	static constexpr uint8_t kRequiredStableBiasDeltas{5};
+
 	if (!_bias.averaging_active) {
 		return false;
 	}
@@ -778,7 +786,7 @@ bool VTEPosition::updateBiasAveraging(const Vector3f &bias_sample, const hrt_abs
 	const Vector3f filtered_bias_logged = _bias.initial_lpf.getState();
 	publishBiasInitStatus(bias_sample, filtered_bias_logged, bias_delta, sample_time);
 
-	if (bias_delta <= _bias_avg_stability_threshold) {
+	if (bias_delta <= getBiasAveragingThreshold()) {
 		if (_bias.stable_delta_count < UINT8_MAX) {
 			++_bias.stable_delta_count;
 		}
@@ -793,7 +801,7 @@ bool VTEPosition::updateBiasAveraging(const Vector3f &bias_sample, const hrt_abs
 				      && ((sample_time - _bias.averaging_start_time) >= min_averaging_time_us);
 	const bool stable = (_bias.stable_delta_count >= kRequiredStableBiasDeltas) && min_time_elapsed;
 	const bool timed_out = (sample_time >= _bias.averaging_start_time)
-			       && ((sample_time - _bias.averaging_start_time) >= _bias_avg_timeout_us);
+			       && ((sample_time - _bias.averaging_start_time) >= getBiasAveragingTimeoutUs());
 
 	return stable || timed_out;
 }
@@ -966,22 +974,24 @@ bool VTEPosition::processObsVision(TargetObs &obs)
 	const matrix::Quaternionf quat_att(report.q);
 	const Vector3f vision_rel(report.rel_pos);
 	const Vector3f vision_ned = quat_att.rotateVector(vision_rel);
+	const bool use_param_noise = useVisionParamNoise();
+	const float min_ev_pos_var = sq(fmaxf(_param_vte_ev_pos_noise.get(), kMinObservationNoise));
 
 	// Rotate covariance matrix to vc-NED
 	SquareMatrix<float, vtest::Axis::size> cov_rotated;
 
 	// Use uncertainty from parameters or from vision messages
-	if (_ev_noise_md) {
+	if (use_param_noise) {
 		// Uncertainty proportional to the vertical distance
 		const float range = _range_sensor.valid ? _range_sensor.dist_bottom : kDefaultVisionRangeM;
-		const float meas_unc = fmaxf(sq(sqrtf(_min_ev_pos_var) * range), _min_ev_pos_var);
+		const float meas_unc = fmaxf(sq(sqrtf(min_ev_pos_var) * range), min_ev_pos_var);
 		cov_rotated = diag(Vector3f(meas_unc, meas_unc, meas_unc));
 
 	} else {
 		const SquareMatrix<float, vtest::Axis::size> cov_mat = diag(Vector3f(
-					fmaxf(report.cov_rel_pos[0], _min_ev_pos_var),
-					fmaxf(report.cov_rel_pos[1], _min_ev_pos_var),
-					fmaxf(report.cov_rel_pos[2], _min_ev_pos_var)));
+					fmaxf(report.cov_rel_pos[0], min_ev_pos_var),
+					fmaxf(report.cov_rel_pos[1], min_ev_pos_var),
+					fmaxf(report.cov_rel_pos[2], min_ev_pos_var)));
 		const matrix::Dcmf r_att = matrix::Dcm<float>(quat_att);
 		cov_rotated = r_att * cov_mat * r_att.transpose();
 	}
@@ -1026,13 +1036,15 @@ bool VTEPosition::processObsGNSSVelUav(TargetObs &obs) const
 		return false;
 	}
 
+	const float min_gps_vel_var = getMinGpsVelVar();
+
 	obs.meas_xyz = vel_uav_ned;
 
 	obs.meas_h_xyz(vtest::Axis::x, vtest::State::vel_uav) = 1;
 	obs.meas_h_xyz(vtest::Axis::y, vtest::State::vel_uav) = 1;
 	obs.meas_h_xyz(vtest::Axis::z, vtest::State::vel_uav) = 1;
 
-	const float unc = fmaxf(sq(_uav_gps_vel.uncertainty), _min_gps_vel_var);
+	const float unc = fmaxf(sq(_uav_gps_vel.uncertainty), min_gps_vel_var);
 	obs.meas_unc_xyz(vtest::Axis::x) = unc;
 	obs.meas_unc_xyz(vtest::Axis::y) = unc;
 	obs.meas_unc_xyz(vtest::Axis::z) = unc;
@@ -1058,7 +1070,7 @@ bool VTEPosition::processObsGNSSVelTarget(const target_gnss_s &target_gnss, Targ
 	obs.meas_xyz(vtest::Axis::y) = target_gnss.vel_e_m_s;
 	obs.meas_xyz(vtest::Axis::z) = target_gnss.vel_d_m_s;
 
-	const float unc = fmaxf(sq(target_gnss.s_acc_m_s), _min_gps_vel_var);
+	const float unc = fmaxf(sq(target_gnss.s_acc_m_s), getMinGpsVelVar());
 
 	obs.meas_unc_xyz(vtest::Axis::x) = unc;
 	obs.meas_unc_xyz(vtest::Axis::y) = unc;
@@ -1104,8 +1116,9 @@ bool VTEPosition::processObsGNSSPosMission(TargetObs &obs)
 		gps_relative_pos += _gps_pos_offset_ned.xyz;
 	}
 
-	const float gps_unc_horizontal = fmaxf(sq(_uav_gps_position.eph), _min_gps_pos_var);
-	const float gps_unc_vertical = fmaxf(sq(_uav_gps_position.epv), _min_gps_pos_var);
+	const float min_gps_pos_var = getMinGpsPosVar();
+	const float gps_unc_horizontal = fmaxf(sq(_uav_gps_position.eph), min_gps_pos_var);
+	const float gps_unc_vertical = fmaxf(sq(_uav_gps_position.epv), min_gps_pos_var);
 
 	// GPS already in NED, no rotation required.
 	// Obs: [pos_rel + bias]
@@ -1208,11 +1221,12 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_gnss, Targ
 	// Var(aX - bY) = a^2 Var(X) + b^2Var(Y) - 2ab Cov(X,Y)
 	const float propagation_unc = uav_position_interpolated
 				      ? sq(_uav_gps_vel.uncertainty * dt_sync_s_abs) : 0.f;
-	const float gps_unc_horizontal = fmaxf(sq(_uav_gps_position.eph), _min_gps_pos_var)
-					 + fmaxf(sq(target_gnss.eph), _min_gps_pos_var)
+	const float min_gps_pos_var = getMinGpsPosVar();
+	const float gps_unc_horizontal = fmaxf(sq(_uav_gps_position.eph), min_gps_pos_var)
+					 + fmaxf(sq(target_gnss.eph), min_gps_pos_var)
 					 + propagation_unc;
-	const float gps_unc_vertical = fmaxf(sq(_uav_gps_position.epv), _min_gps_pos_var)
-				       + fmaxf(sq(target_gnss.epv), _min_gps_pos_var)
+	const float gps_unc_vertical = fmaxf(sq(_uav_gps_position.epv), min_gps_pos_var)
+				       + fmaxf(sq(target_gnss.epv), min_gps_pos_var)
 				       + propagation_unc;
 
 	// GPS already in NED, no rotation required.
@@ -1253,6 +1267,7 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_gnss, Targ
 bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &target_obs)
 {
 	perf_begin(_vte_update_perf);
+	const float nis_threshold = fmaxf(_param_vte_pos_nis_thre.get(), kMinNisThreshold);
 
 	vte_aid_source3d_s target_innov = {};
 	target_innov.timestamp_sample = target_obs.timestamp;
@@ -1278,7 +1293,7 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 		target_innov.observation_variance[j] = meas_input.unc;
 
 		perf_begin(_vte_fusion_perf);
-		const FusionResult result = _target_est_pos[j].fuseScalarAtTime(meas_input, _last_predict, _nis_threshold);
+		const FusionResult result = _target_est_pos[j].fuseScalarAtTime(meas_input, _last_predict, nis_threshold);
 		perf_end(_vte_fusion_perf);
 
 		target_innov.innovation[j]          = result.innov;
@@ -1609,65 +1624,6 @@ void VTEPosition::updateParams()
 
 	ModuleParams::updateParams();
 
-	_target_acc_unc = _param_vte_acc_t_unc.get();
-	_bias_unc = _param_vte_bias_unc.get();
-	_uav_acc_unc = _param_vte_acc_d_unc.get();
-	_ev_noise_md = _param_vte_ev_noise_md.get();
-	const float new_gps_vel_noise = _param_vte_gps_vel_noise.get();
-	const float new_gps_pos_noise = _param_vte_gps_pos_noise.get();
-	const float new_ev_pos_noise = _param_vte_ev_pos_noise.get();
-	const float new_nis_threshold = _param_vte_pos_nis_thre.get();
-	const float new_bias_avg_threshold = _param_vte_bias_avg_thr.get();
-	const float new_bias_avg_timeout = _param_vte_bias_avg_tout.get();
-
-	if (PX4_ISFINITE(new_gps_pos_noise) && new_gps_pos_noise > kMinObservationNoise) {
-		_min_gps_pos_var = new_gps_pos_noise * new_gps_pos_noise;
-
-	} else {
-		PX4_WARN("VTE: VTE_GPS_POS_NOISE %.1f <= %.1f, keeping previous value",
-			 (double)new_gps_pos_noise, (double)kMinObservationNoise);
-	}
-
-	if (PX4_ISFINITE(new_gps_vel_noise) && new_gps_vel_noise > kMinObservationNoise) {
-		_min_gps_vel_var = new_gps_vel_noise * new_gps_vel_noise;
-
-	} else {
-		PX4_WARN("VTE: VTE_GPS_VEL_NOISE %.1f <= %.1f, keeping previous value",
-			 (double)new_gps_vel_noise, (double)kMinObservationNoise);
-	}
-
-	if (PX4_ISFINITE(new_ev_pos_noise) && new_ev_pos_noise > kMinObservationNoise) {
-		_min_ev_pos_var = new_ev_pos_noise * new_ev_pos_noise;
-
-	} else {
-		PX4_WARN("VTE: VTE_EV_POS_NOISE %.1f <= %.1f, keeping previous value",
-			 (double)new_ev_pos_noise, (double)kMinObservationNoise);
-	}
-
-	if (PX4_ISFINITE(new_nis_threshold) && new_nis_threshold > kMinNisThreshold) {
-		_nis_threshold = new_nis_threshold;
-
-	} else {
-		PX4_WARN("VTE: VTE_POS_NIS_THRE %.1f <= %.1f, keeping previous value",
-			 (double)new_nis_threshold, (double)kMinNisThreshold);
-	}
-
-	if (PX4_ISFINITE(new_bias_avg_threshold) && new_bias_avg_threshold >= 0.f) {
-		_bias_avg_stability_threshold = new_bias_avg_threshold;
-
-	} else {
-		PX4_WARN("VTE: VTE_BIA_AVG_THR %.1f < 0, keeping previous value",
-			 (double)new_bias_avg_threshold);
-	}
-
-	if (PX4_ISFINITE(new_bias_avg_timeout) && new_bias_avg_timeout >= 0.f) {
-		_bias_avg_timeout_us = static_cast<uint32_t>(new_bias_avg_timeout * 1e6f);
-
-	} else {
-		PX4_WARN("VTE: VTE_BIA_AVG_TOUT %.1f < 0, keeping previous value",
-			 (double)new_bias_avg_timeout);
-	}
-
 #if defined(CONFIG_VTEST_MOVING)
 
 	if (_param_mpc_z_v_auto_dn != PARAM_INVALID) {
@@ -1679,6 +1635,31 @@ void VTEPosition::updateParams()
 	}
 
 #endif // CONFIG_VTEST_MOVING
+}
+
+bool VTEPosition::useVisionParamNoise() const
+{
+	return _param_vte_ev_noise_md.get();
+}
+
+float VTEPosition::getMinGpsVelVar() const
+{
+	return sq(fmaxf(_param_vte_gps_vel_noise.get(), kMinObservationNoise));
+}
+
+float VTEPosition::getMinGpsPosVar() const
+{
+	return sq(fmaxf(_param_vte_gps_pos_noise.get(), kMinObservationNoise));
+}
+
+float VTEPosition::getBiasAveragingThreshold() const
+{
+	return fmaxf(_param_vte_bias_avg_thr.get(), 0.f);
+}
+
+uint32_t VTEPosition::getBiasAveragingTimeoutUs() const
+{
+	return static_cast<uint32_t>(fmaxf(_param_vte_bias_avg_tout.get(), 0.f) * 1e6f);
 }
 
 bool VTEPosition::isLatLonAltValid(double lat_deg, double lon_deg, float alt_m, const char *who,

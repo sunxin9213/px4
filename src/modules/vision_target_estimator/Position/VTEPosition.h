@@ -195,6 +195,11 @@ private:
 	bool initEstimator(const AxisEstimatorStates &state_init);
 	bool performUpdateStep(const matrix::Vector3f &vehicle_acc_ned);
 	void predictionStep(const matrix::Vector3f &acc, float dt);
+	bool useVisionParamNoise() const;
+	float getMinGpsVelVar() const;
+	float getMinGpsPosVar() const;
+	float getBiasAveragingThreshold() const;
+	uint32_t getBiasAveragingTimeoutUs() const;
 
 	inline bool isMeasRecent(hrt_abstime ts) const
 	{
@@ -231,8 +236,7 @@ private:
 
 	inline bool isBiasAveragingEnabled() const
 	{
-		return PX4_ISFINITE(_bias_avg_stability_threshold) && (_bias_avg_stability_threshold > 0.f)
-		       && (_bias_avg_timeout_us > 0);
+		return getBiasAveragingThreshold() > 0.f && (getBiasAveragingTimeoutUs() > 0);
 	}
 
 	inline bool shouldAverageInitialBias(const ObsValidMaskU &fusion_mask,
@@ -394,20 +398,7 @@ private:
 	uint32_t _target_valid_timeout_us{2_s};
 	uint32_t _meas_recent_timeout_us{1_s};
 	uint32_t _meas_updated_timeout_us{100_ms};
-	uint32_t _bias_avg_timeout_us{1_s};
 	SensorFusionMaskU _vte_aid_mask{};
-	float _target_acc_unc{1.f};
-	float _bias_unc{0.05f};
-	float _uav_acc_unc{1.f};
-	float _min_gps_vel_var{0.09f};
-	float _min_gps_pos_var{0.25f};
-	bool _ev_noise_md{false};
-	float _min_ev_pos_var{0.01f};
-	float _nis_threshold{kDefaultNisThreshold};
-	float _bias_avg_stability_threshold{0.3f};
-	static constexpr float kInitialBiasLpfTimeConstantS{0.3f};
-	static constexpr float kInitialBiasLpfMinTimeFactor{2.f};
-	static constexpr uint8_t kRequiredStableBiasDeltas{5};
 
 	DEFINE_PARAMETERS(
 		(ParamFloat<px4::params::VTE_ACC_D_UNC>) _param_vte_acc_d_unc,

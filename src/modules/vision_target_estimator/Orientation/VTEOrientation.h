@@ -154,6 +154,7 @@ private:
 	bool initEstimator(const ObsValidMaskU &fusion_mask, const TargetObs observations[kObsTypeCount]);
 	bool performUpdateStep();
 	void predictionStep(float dt);
+	bool useVisionParamNoise() const;
 
 	inline bool isMeasRecent(hrt_abstime ts) const
 	{
@@ -198,11 +199,6 @@ private:
 	uint32_t _meas_recent_timeout_us{1_s};
 	uint32_t _meas_updated_timeout_us{100_ms};
 	SensorFusionMaskU _vte_aid_mask{};
-	float _yaw_unc{1.f};
-	float _yaw_acc_var{0.f};
-	float _min_ev_angle_var{0.025f};
-	bool _ev_noise_md{false};
-	float _nis_threshold{kDefaultNisThreshold};
 
 	DEFINE_PARAMETERS(
 		(ParamFloat<px4::params::VTE_YAW_UNC_IN>) _param_vte_yaw_unc_in,
