@@ -199,7 +199,7 @@ bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiduc
 		return false;
 	}
 
-	if (!useVisionParamNoise() && !PX4_ISFINITE(fiducial_marker_yaw.yaw_var_ned)) {
+	if (!PX4_ISFINITE(fiducial_marker_yaw.yaw_var_ned)) {
 		PX4_DEBUG("Vision yaw var is corrupt!"); // TODO: throttle, similar to _vision_pos_warn_last
 		return false;
 	}
@@ -216,14 +216,8 @@ bool VTEOrientation::processObsVision(TargetObs &obs)
 		return false;
 	}
 
-	const bool use_param_noise = useVisionParamNoise();
 	const float min_ev_angle_var = sq(fmaxf(_param_vte_ev_angle_noise.get(), kMinObservationNoise));
-	float yaw_unc = fmaxf(fiducial_marker_yaw.yaw_var_ned, min_ev_angle_var);
-
-	if (use_param_noise) {
-		const float range = _range_sensor.valid ? _range_sensor.dist_bottom : kDefaultVisionYawDistance;
-		yaw_unc = fmaxf(min_ev_angle_var * sq(range), min_ev_angle_var);
-	}
+	const float yaw_unc = fmaxf(fiducial_marker_yaw.yaw_var_ned, min_ev_angle_var);
 
 	obs.timestamp = fiducial_marker_yaw.timestamp_sample;
 	obs.updated = true;
@@ -307,9 +301,6 @@ void VTEOrientation::publishTarget()
 
 void VTEOrientation::checkMeasurementInputs()
 {
-	if (_range_sensor.valid) {
-		_range_sensor.valid = isMeasUpdated(_range_sensor.timestamp);
-	}
 }
 
 void VTEOrientation::updateParams()
@@ -318,18 +309,6 @@ void VTEOrientation::updateParams()
 	_parameter_update_sub.copy(&pupdate);
 
 	ModuleParams::updateParams();
-}
-
-bool VTEOrientation::useVisionParamNoise() const
-{
-	return _param_vte_ev_noise_md.get();
-}
-
-void VTEOrientation::setRangeSensor(const float dist, const bool valid, hrt_abstime timestamp)
-{
-	_range_sensor.valid = valid && isMeasUpdated(timestamp) && (PX4_ISFINITE(dist) && dist > 0.f);
-	_range_sensor.dist_bottom = dist;
-	_range_sensor.timestamp = timestamp;
 }
 
 } // namespace vision_target_estimator

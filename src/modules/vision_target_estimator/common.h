@@ -58,7 +58,6 @@ static constexpr float kMinVariance = 1e-6f;
 static constexpr float kMinObservationNoise = 1e-2f;
 static constexpr float kMinNisThreshold = 0.1f;
 static constexpr float kDefaultNisThreshold = 3.84f;
-static constexpr float kDefaultVisionRangeM = 10.f;
 static constexpr float kGravityMps2 = 9.80665f;
 static constexpr float kMinInnovationVariance = kMinVariance;
 
@@ -123,12 +122,6 @@ union SensorFusionMaskU {
 	uint16_t value;
 };
 static_assert(sizeof(SensorFusionMaskU) == 2, "Unexpected packing");
-
-struct FloatStamped {
-	hrt_abstime timestamp = 0;
-	bool valid = false;
-	float dist_bottom = 0.f;
-};
 
 struct Vector3fStamped {
 	hrt_abstime timestamp = 0;

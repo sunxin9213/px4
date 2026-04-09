@@ -584,7 +584,7 @@ void VisionTargetEst::updateEstimators()
 	}
 
 	if (_vte_orientation_enabled && _orientation_estimator_running) {
-		updateYawEst(local_pose, local_pose_updated);
+		updateYawEst();
 	}
 
 	perf_end(_cycle_perf);
@@ -614,7 +614,6 @@ void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local
 	if (local_pose_updated) {
 		_vte_position.setLocalVelocity(local_pose.vel_xyz, local_pose.vel_valid, local_pose.timestamp);
 		_vte_position.setLocalPosition(local_pose.xyz, local_pose.pos_valid, local_pose.timestamp);
-		_vte_position.setRangeSensor(local_pose.dist_bottom, local_pose.dist_valid, local_pose.timestamp);
 	}
 
 	_vte_position.setGpsPosOffset(gps_pos_offset_ned, _gps_pos_is_offset);
@@ -633,18 +632,13 @@ void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local
 	perf_end(_cycle_perf_pos);
 }
 
-void VisionTargetEst::updateYawEst(const LocalPose &local_pose, const bool local_pose_updated)
+void VisionTargetEst::updateYawEst()
 {
 	if (!updateWhenIntervalElapsed(_last_update_yaw, kYawUpdatePeriodUs)) {
 		return;
 	}
 
 	perf_begin(_cycle_perf_yaw);
-
-	if (local_pose_updated) {
-		_vte_orientation.setRangeSensor(local_pose.dist_bottom, local_pose.dist_valid, local_pose.timestamp);
-	}
-
 	_vte_orientation.update();
 	perf_end(_cycle_perf_yaw);
 }
@@ -723,12 +717,6 @@ bool VisionTargetEst::pollLocalPose(LocalPose &local_pose)
 	local_pose.vel_xyz(1) = vehicle_local_position.vy;
 	local_pose.vel_xyz(2) = vehicle_local_position.vz;
 	local_pose.vel_valid = vehicle_local_position.v_xy_valid && vehicle_local_position.v_z_valid;
-
-	local_pose.dist_bottom = vehicle_local_position.dist_bottom;
-	local_pose.dist_valid = vehicle_local_position.dist_bottom_valid;
-
-	local_pose.yaw_valid = vehicle_local_position.heading_good_for_control;
-	local_pose.yaw = vehicle_local_position.heading;
 
 	local_pose.timestamp = vehicle_local_position.timestamp;
 

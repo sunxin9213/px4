@@ -73,7 +73,6 @@ static constexpr float kDefaultEvYawVar = kDefaultEvYawNoise * kDefaultEvYawNois
 class VTEOrientationTestable : public vte::VTEOrientation
 {
 public:
-	using vte::VTEOrientation::kDefaultVisionYawDistance;
 	void updateParamsPublic() { updateParams(); }
 };
 
@@ -91,7 +90,6 @@ protected:
 		setParamFloat("VTE_YAW_UNC_IN", 0.2f);
 		setParamFloat("VTE_EVA_NOISE", kDefaultEvYawNoise);
 		setParamFloat("VTE_YAW_NIS_THRE", 3.84f);
-		setParamInt("VTE_EV_NOISE_MD", 0);
 
 		_vte = std::make_unique<VTEOrientationTestable>();
 		ASSERT_TRUE(_vte->init());
@@ -120,11 +118,6 @@ protected:
 	void setParamFloat(const char *name, float value)
 	{
 		ASSERT_TRUE(_param_guard.setFloat(name, value));
-	}
-
-	void setParamInt(const char *name, int32_t value)
-	{
-		ASSERT_TRUE(_param_guard.setInt(name, value));
 	}
 
 	void publishVisionYaw(float yaw, float yaw_var, hrt_abstime timestamp)
@@ -197,14 +190,11 @@ TEST_F(VTEOrientationTest, RejectsInvalidYaw)
 	EXPECT_FALSE(_state_sub->update());
 }
 
-TEST_F(VTEOrientationTest, RejectsInvalidYawVarianceWhenNoiseModeOff)
+TEST_F(VTEOrientationTest, RejectsInvalidYawVariance)
 {
-	// WHY: Vision yaw variance must be finite when noise mode uses message
-	// variance. WHAT: Publish NaN variance and ensure no outputs are produced.
+	// WHY: Vision yaw variance must be finite for fusion.
+	// WHAT: Publish NaN variance and ensure no outputs are produced.
 	enableVisionFusion();
-
-	setParamInt("VTE_EV_NOISE_MD", 0);
-	_vte->updateParamsPublic();
 
 	publishVisionYaw(0.1f, NAN, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();
@@ -246,53 +236,6 @@ TEST_F(VTEOrientationTest, YawNoiseFloor)
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_NEAR(aid.observation_variance, kEvNoise * kEvNoise, kTolerance);
-}
-
-TEST_F(VTEOrientationTest, RangeScaledYawNoise)
-{
-	// WHY: Range-based noise scaling should increase variance with distance.
-	// WHAT: Enable range model and verify expected variance scaling.
-	enableVisionFusion();
-
-	static constexpr float kEvNoise = 0.2f;
-	setParamFloat("VTE_EVA_NOISE", kEvNoise);
-	setParamInt("VTE_EV_NOISE_MD", 1);
-	_vte->updateParamsPublic();
-
-	const float range = 2.f;
-	_vte->setRangeSensor(range, true, vte_test::advanceMicroseconds(kStepUs));
-	publishVisionYaw(0.2f, 0.0f, vte_test::advanceMicroseconds(kStepUs));
-	_vte->update();
-
-	ASSERT_TRUE(_aid_sub->update());
-	const auto aid = _aid_sub->get();
-
-	const float min_var = kEvNoise * kEvNoise;
-	const float expected_var = min_var * range * range;
-	EXPECT_NEAR(aid.observation_variance, expected_var, kTolerance);
-}
-
-TEST_F(VTEOrientationTest, RangeNoiseFallbackUsesDefaultDistance)
-{
-	// WHY: Invalid range readings should fall back to the default distance.
-	// WHAT: Provide an invalid range and verify the default 10m scaling.
-	enableVisionFusion();
-
-	static constexpr float kEvNoise = 0.2f;
-	setParamFloat("VTE_EVA_NOISE", kEvNoise);
-	setParamInt("VTE_EV_NOISE_MD", 1);
-	_vte->updateParamsPublic();
-
-	_vte->setRangeSensor(NAN, true, vte_test::advanceMicroseconds(kStepUs));
-	publishVisionYaw(0.2f, 0.0f, vte_test::advanceMicroseconds(kStepUs));
-	_vte->update();
-
-	ASSERT_TRUE(_aid_sub->update());
-	const auto aid = _aid_sub->get();
-	const float min_var = kEvNoise * kEvNoise;
-	const float default_range = VTEOrientationTestable::kDefaultVisionYawDistance;
-	const float expected_var = min_var * default_range * default_range;
-	EXPECT_NEAR(aid.observation_variance, expected_var, kTolerance);
 }
 
 TEST_F(VTEOrientationTest, RejectsOutlierNis)

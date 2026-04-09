@@ -363,21 +363,16 @@ bool VTEPosition::isVisionDataValid(const fiducial_marker_pos_report_s &fiducial
 		return false;
 	}
 
+	const bool finite_cov = PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[0])
+				&& PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[1])
+				&& PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[2]);
 
-	// if vision relies on the reported covariance, check it
-	if (!useVisionParamNoise()) {
-
-		const bool finite_cov = PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[0])
-					&& PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[1])
-					&& PX4_ISFINITE(fiducial_marker_pose.cov_rel_pos[2]);
-
-		if (!finite_cov) {
-			if (shouldEmitWarning(_vision_pos_warn_last)) {
-				PX4_WARN("VTE: Vision cov is corrupt!");
-			}
-
-			return false;
+	if (!finite_cov) {
+		if (shouldEmitWarning(_vision_pos_warn_last)) {
+			PX4_WARN("VTE: Vision cov is corrupt!");
 		}
+
+		return false;
 	}
 
 	// Rotate vision observation into vc-NED using the reported attitude quaternion
@@ -974,27 +969,15 @@ bool VTEPosition::processObsVision(TargetObs &obs)
 	const matrix::Quaternionf quat_att(report.q);
 	const Vector3f vision_rel(report.rel_pos);
 	const Vector3f vision_ned = quat_att.rotateVector(vision_rel);
-	const bool use_param_noise = useVisionParamNoise();
 	const float min_ev_pos_var = sq(fmaxf(_param_vte_ev_pos_noise.get(), kMinObservationNoise));
 
 	// Rotate covariance matrix to vc-NED
-	SquareMatrix<float, vtest::Axis::size> cov_rotated;
-
-	// Use uncertainty from parameters or from vision messages
-	if (use_param_noise) {
-		// Uncertainty proportional to the vertical distance
-		const float range = _range_sensor.valid ? _range_sensor.dist_bottom : kDefaultVisionRangeM;
-		const float meas_unc = fmaxf(sq(sqrtf(min_ev_pos_var) * range), min_ev_pos_var);
-		cov_rotated = diag(Vector3f(meas_unc, meas_unc, meas_unc));
-
-	} else {
-		const SquareMatrix<float, vtest::Axis::size> cov_mat = diag(Vector3f(
-					fmaxf(report.cov_rel_pos[0], min_ev_pos_var),
-					fmaxf(report.cov_rel_pos[1], min_ev_pos_var),
-					fmaxf(report.cov_rel_pos[2], min_ev_pos_var)));
-		const matrix::Dcmf r_att = matrix::Dcm<float>(quat_att);
-		cov_rotated = r_att * cov_mat * r_att.transpose();
-	}
+	const SquareMatrix<float, vtest::Axis::size> cov_mat = diag(Vector3f(
+				fmaxf(report.cov_rel_pos[0], min_ev_pos_var),
+				fmaxf(report.cov_rel_pos[1], min_ev_pos_var),
+				fmaxf(report.cov_rel_pos[2], min_ev_pos_var)));
+	const matrix::Dcmf r_att = matrix::Dcm<float>(quat_att);
+	const SquareMatrix<float, vtest::Axis::size> cov_rotated = r_att * cov_mat * r_att.transpose();
 
 	// Relative position
 	if (!PX4_ISFINITE(vision_ned(0)) || !PX4_ISFINITE(vision_ned(1)) || !PX4_ISFINITE(vision_ned(2))) {
@@ -1515,11 +1498,7 @@ void VTEPosition::publishTarget()
 
 void VTEPosition::checkMeasurementInputs()
 {
-	// Make sure range sensor, local position and local velocity are up to date.
-	if (_range_sensor.valid) {
-		_range_sensor.valid = isMeasUpdated(_range_sensor.timestamp);
-	}
-
+	// Make sure local position and local velocity are up to date.
 	if (_local_position.valid) {
 		_local_position.valid = isMeasUpdated(_local_position.timestamp);
 	}
@@ -1570,13 +1549,6 @@ void VTEPosition::setVelOffset(const matrix::Vector3f &xyz)
 				     && PX4_ISFINITE(xyz(1))
 				     && PX4_ISFINITE(xyz(2));
 	_velocity_offset_ned.timestamp = hrt_absolute_time();
-}
-
-void VTEPosition::setRangeSensor(const float dist, const bool valid, hrt_abstime timestamp)
-{
-	_range_sensor.valid = valid && isMeasUpdated(timestamp) && (PX4_ISFINITE(dist) && dist > 0.f);
-	_range_sensor.dist_bottom = dist;
-	_range_sensor.timestamp = timestamp;
 }
 
 void VTEPosition::setLocalVelocity(const matrix::Vector3f &vel_xyz, const bool vel_valid, hrt_abstime timestamp)
@@ -1635,11 +1607,6 @@ void VTEPosition::updateParams()
 	}
 
 #endif // CONFIG_VTEST_MOVING
-}
-
-bool VTEPosition::useVisionParamNoise() const
-{
-	return _param_vte_ev_noise_md.get();
 }
 
 float VTEPosition::getMinGpsVelVar() const

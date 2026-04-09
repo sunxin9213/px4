@@ -117,12 +117,6 @@ protected:
 		bool vel_valid = false;
 		matrix::Vector3f vel_xyz{};
 
-		bool dist_valid = false;
-		float dist_bottom = 0.f;
-
-		bool yaw_valid = false;
-		float yaw = 0.f;
-
 		hrt_abstime timestamp{0};
 	};
 
@@ -138,7 +132,7 @@ protected:
 			  const matrix::Vector3f &gps_pos_offset_ned,
 			  const matrix::Vector3f &vel_offset_ned,
 			  const bool vel_offset_updated);
-	void updateYawEst(const LocalPose &local_pose, const bool local_pose_updated);
+	void updateYawEst();
 	void publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sampled, const matrix::Quaternionf &q_att);
 
 	inline bool noActiveTask() const { return _current_task.value == 0; }

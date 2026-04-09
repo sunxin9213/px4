@@ -79,7 +79,6 @@ public:
 
 	void resetFilter();
 
-	void setRangeSensor(float dist, bool valid, hrt_abstime timestamp);
 	void setVteTimeout(uint32_t tout) { _vte_timeout_us = tout; }
 	void setTargetValidTimeout(uint32_t tout)
 	{
@@ -108,8 +107,6 @@ public:
 	} // only vision yaw measurements are handled
 
 protected:
-	static constexpr float kDefaultVisionYawDistance = kDefaultVisionRangeM;
-
 	/*
 	 * update parameters.
 	 */
@@ -154,7 +151,6 @@ private:
 	bool initEstimator(const ObsValidMaskU &fusion_mask, const TargetObs observations[kObsTypeCount]);
 	bool performUpdateStep();
 	void predictionStep(float dt);
-	bool useVisionParamNoise() const;
 
 	inline bool isMeasRecent(hrt_abstime ts) const
 	{
@@ -180,8 +176,6 @@ private:
 
 	uORB::Subscription _fiducial_marker_yaw_report_sub{ORB_ID(fiducial_marker_yaw_report)};
 
-	FloatStamped _range_sensor{};
-
 	bool _estimator_initialized{false};
 
 	KF_orientation _target_est_yaw{};
@@ -205,7 +199,6 @@ private:
 		(ParamFloat<px4::params::VTE_YAW_ACC_UNC>) _param_vte_yaw_acc_unc,
 		(ParamInt<px4::params::VTE_YAW_EN>) _param_vte_yaw_en,
 		(ParamFloat<px4::params::VTE_EVA_NOISE>) _param_vte_ev_angle_noise,
-		(ParamInt<px4::params::VTE_EV_NOISE_MD>) _param_vte_ev_noise_md,
 		(ParamFloat<px4::params::VTE_YAW_NIS_THRE>) _param_vte_yaw_nis_thre
 	)
 };

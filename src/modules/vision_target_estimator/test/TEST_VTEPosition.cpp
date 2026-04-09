@@ -122,7 +122,6 @@ protected:
 		setParamFloat("VTE_POS_NIS_THRE", 3.84f);
 		setParamFloat("VTE_BIA_AVG_THR", 0.3f);
 		setParamFloat("VTE_BIA_AVG_TOUT", 1.0f);
-		setParamInt("VTE_EV_NOISE_MD", 0);
 
 		_vte = std::make_unique<VTEPositionTestable>();
 		ASSERT_TRUE(_vte->init());
@@ -174,11 +173,6 @@ protected:
 	void setParamFloat(const char *name, float value)
 	{
 		ASSERT_TRUE(_param_guard.setFloat(name, value));
-	}
-
-	void setParamInt(const char *name, int32_t value)
-	{
-		ASSERT_TRUE(_param_guard.setInt(name, value));
 	}
 
 	void enableMask(std::initializer_list<FusionMaskOption> sources)
@@ -1208,14 +1202,11 @@ TEST_F(VTEPositionTest, VisionNoiseFloorAndRotation)
 	EXPECT_NEAR(aid.observation_variance[2], kDefaultEvPosVar, kTolerance);
 }
 
-TEST_F(VTEPositionTest, RejectsVisionWithInvalidCovarianceWhenNoiseModeOff)
+TEST_F(VTEPositionTest, RejectsVisionWithInvalidCovariance)
 {
-	// WHY: Vision covariance must be finite when using message-provided noise.
+	// WHY: Vision covariance must be finite.
 	// WHAT: Publish NaN covariance and ensure the measurement is rejected.
 	enableMask({FusionMaskOption::kVisionPos});
-
-	setParamInt("VTE_EV_NOISE_MD", 0);
-	_vte->updateParamsPublic();
 
 	const hrt_abstime vel_time = vte_test::advanceMicroseconds(kStepUs);
 	setLocalVelocity(matrix::Vector3f(0.1f, 0.1f, 0.1f), vel_time);

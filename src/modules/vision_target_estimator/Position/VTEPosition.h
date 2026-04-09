@@ -83,7 +83,6 @@ public:
 	void resetFilter();
 
 	void setMissionPosition(double lat_deg, double lon_deg, float alt_m);
-	void setRangeSensor(float dist, bool valid, hrt_abstime timestamp);
 	void setLocalVelocity(const matrix::Vector3f &vel_xyz, bool valid, hrt_abstime timestamp);
 	void setLocalPosition(const matrix::Vector3f &xyz, bool valid, hrt_abstime timestamp);
 	void setGpsPosOffset(const matrix::Vector3f &xyz, bool gps_is_offset);
@@ -195,7 +194,6 @@ private:
 	bool initEstimator(const AxisEstimatorStates &state_init);
 	bool performUpdateStep(const matrix::Vector3f &vehicle_acc_ned);
 	void predictionStep(const matrix::Vector3f &acc, float dt);
-	bool useVisionParamNoise() const;
 	float getMinGpsVelVar() const;
 	float getMinGpsPosVar() const;
 	float getBiasAveragingThreshold() const;
@@ -326,8 +324,6 @@ private:
 	landing_target_pose_s _target_pose{};
 	vision_target_est_position_s _vte_state{};
 
-	FloatStamped _range_sensor{};
-
 	struct GlobalPose {
 		hrt_abstime timestamp = 0;
 		bool valid = false;
@@ -413,7 +409,6 @@ private:
 		(ParamFloat<px4::params::VTE_ACC_UNC_IN>) _param_vte_acc_unc_in,
 		(ParamFloat<px4::params::VTE_GPS_V_NOISE>) _param_vte_gps_vel_noise,
 		(ParamFloat<px4::params::VTE_GPS_P_NOISE>) _param_vte_gps_pos_noise,
-		(ParamInt<px4::params::VTE_EV_NOISE_MD>) _param_vte_ev_noise_md,
 		(ParamFloat<px4::params::VTE_EVP_NOISE>) _param_vte_ev_pos_noise,
 		(ParamInt<px4::params::VTE_EKF_AID>) _param_vte_ekf_aid,
 		(ParamFloat<px4::params::VTE_MOVING_T_MAX>) _param_vte_moving_t_max,

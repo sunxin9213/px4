@@ -263,17 +263,9 @@ parameters:
       min: 0.01
       max: 10.0
       decimal: 2
-    VTE_EV_NOISE_MD:
-      description:
-        short: Whether to set the external vision observation noise from the parameter or from the vision message
-        long: |-
-          If set to true the observation noise is taken directly from the parameters.
-          If set to false the measurement noise is taken from the vision message and the parameters are used as a lower bound.
-      type: boolean
-      default: 0
     VTE_EVA_NOISE:
       description:
-        short: Measurement noise for vision angle observations used to lower bound or replace the uncertainty included in the message
+        short: Minimum measurement noise for vision angle observations
       type: float
       default: 0.05
       min: 0.05
@@ -281,10 +273,7 @@ parameters:
       decimal: 2
     VTE_EVP_NOISE:
       description:
-        short: Measurement noise for vision position observations used to lower bound or replace the uncertainty included in the message
-        long: |-
-          If used to replace the uncertainty in the message, the measurement noise is linearly scaled with altitude:
-          unc = max((VTE_EVP_NOISE * dist_bottom)^2, VTE_EVP_NOISE^2)
+        short: Minimum measurement noise for vision position observations
       type: float
       default: 0.1
       min: 0.01
