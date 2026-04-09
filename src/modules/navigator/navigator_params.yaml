@@ -69,7 +69,9 @@ parameters:
         short: Set traffic avoidance mode
         long: |-
           Enabling this will allow the system to respond
-          to transponder data from e.g. ADSB transponders
+          to transponder data from e.g. ADSB transponders.
+          Changing this parameter at runtime does not re-evaluate conflicts that are already buffered.
+          The updated action is only applied on later conflict transitions, and automatic mode changes are only issued on conflict escalation.
       type: enum
       values:
         0: Disabled
@@ -78,7 +80,6 @@ parameters:
         3: Land mode
         4: Position Hold mode
       default: 1
-      reboot_required: true
     NAV_TRAFF_A_HOR:
       description:
         short: Set NAV TRAFFIC AVOID horizontal distance

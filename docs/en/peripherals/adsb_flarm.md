@@ -88,14 +88,8 @@ Start with these parameters:
 | `DAA_EN`       | Enables or disables the DAA module.                             |
 | `DAA_STANDARD` | Selects the conflict model: `0` = `Crosstrack`, `1` = `F3442`. |
 
-::: warning
-`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` do **not** use the same integer-to-action mapping.
-
-- `Crosstrack` / `NAV_TRAFF_AVOID`: `2` = Return, `3` = Land, `4` = Hold
-- `F3442` / `DAA_LVL_*_ACT`: `2` = Hold, `3` = Return, `4` = Land, `5` = Terminate
-
-Do not copy integer values directly between these parameter families.
-:::
+`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` share the same mapping for `Disabled`, `Warn only`, `Return`, `Land`, and `Hold`.
+Only `DAA_LVL_*_ACT` adds `5 = Terminate`.
 
 #### Crosstrack
 
@@ -119,6 +113,9 @@ PX4 evaluates four conflict levels and maps each level to an action:
 | `DAA_LVL_MED_ACT`  | Action for the augmented NMAC alert volume.       |
 | `DAA_LVL_HIGH_ACT` | Action for Loss of Well Clear (LoWC).             |
 | `DAA_LVL_CRIT_ACT` | Action for Near Mid-Air Collision (NMAC).         |
+
+Changing `NAV_TRAFF_AVOID` or `DAA_LVL_*_ACT` at runtime does not re-evaluate already buffered conflicts.
+The updated setting is used on later conflict transitions, and automatic mode changes are only issued on escalation.
 
 These parameters use the same action scale:
 `0`: Disabled, `1`: Warn only, `2`: Hold, `3`: Return, `4`: Land, `5`: Terminate.

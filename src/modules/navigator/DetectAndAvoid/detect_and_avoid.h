@@ -81,7 +81,9 @@ static constexpr uint8_t DAA_MAX_TRAFFIC{5};
 static constexpr uint64_t IGNORED_TRAFFIC_NOTIF_TIME{2_s};
 static constexpr uint64_t REMOVE_STALE_CONFLICTS_TIME{2_s};
 
-// Must be defined by order of priority (see conflict_lvl_requires_warning())
+// Internal action priority order used for escalation comparisons.
+// User-facing parameter values are translated separately so DAA_LVL_*_ACT can
+// share the NAV_TRAFF_AVOID convention without changing the priority ladder.
 enum class DAA_ACTION {
 	DISABLED = 0,
 	WARN_ONLY = 1,
@@ -323,6 +325,7 @@ private:
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 	void check_param_change();
 	void update_runtime_control_params();
+	static DAA_ACTION action_param_to_daa_action(int32_t action_param, bool allow_terminate = true);
 	bool try_setting_lib_params() {return _adsb_traffic.try_updating_params();};
 
 	DEFINE_PARAMETERS(
@@ -344,5 +347,12 @@ private:
 
 
 	)
+
+	uint8_t _active_daa_standard{detect_and_avoid_s::DAA_STANDARD_F3442};
+	int32_t _daa_lvl_low_action_param{1};
+	int32_t _daa_lvl_med_action_param{1};
+	int32_t _daa_lvl_high_action_param{1};
+	int32_t _daa_lvl_crit_action_param{1};
+	int32_t _nav_traff_avoid_mode{1};
 
 };

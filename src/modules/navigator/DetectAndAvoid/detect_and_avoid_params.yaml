@@ -66,72 +66,76 @@ parameters:
         long: |-
           Trigger an automated action if the low conflict level is breached.
           Low conflict level boundaries are defined by the configured DAA standard.
+          Changing this parameter at runtime does not re-evaluate conflicts that are already buffered.
+          The updated action is only applied on later conflict transitions, and automatic mode changes are only issued on conflict escalation.
       type: enum
       values:
         0: Disabled
         1: Warn only
-        2: Position Hold mode
-        3: Return mode
-        4: Land mode
+        2: Return mode
+        3: Land mode
+        4: Position Hold mode
         5: Terminate
       default: 1
       min: 0
       max: 5
-      reboot_required: true
     DAA_LVL_MED_ACT:
       description:
         short: Medium conflict level action
         long: |-
           Trigger an automated action if the medium conflict level is breached.
           Medium conflict level boundaries are defined by the configured DAA standard.
+          Changing this parameter at runtime does not re-evaluate conflicts that are already buffered.
+          The updated action is only applied on later conflict transitions, and automatic mode changes are only issued on conflict escalation.
       type: enum
       values:
         0: Disabled
         1: Warn only
-        2: Position Hold mode
-        3: Return mode
-        4: Land mode
+        2: Return mode
+        3: Land mode
+        4: Position Hold mode
         5: Terminate
       default: 1
       min: 0
       max: 5
-      reboot_required: true
     DAA_LVL_HIGH_ACT:
       description:
         short: High conflict level action
         long: |-
           Trigger an automated action if the high conflict level is breached.
           High conflict level boundaries are defined by the configured DAA standard.
+          Changing this parameter at runtime does not re-evaluate conflicts that are already buffered.
+          The updated action is only applied on later conflict transitions, and automatic mode changes are only issued on conflict escalation.
       type: enum
       values:
         0: Disabled
         1: Warn only
-        2: Position Hold mode
-        3: Return mode
-        4: Land mode
+        2: Return mode
+        3: Land mode
+        4: Position Hold mode
         5: Terminate
       default: 1
       min: 0
       max: 5
-      reboot_required: true
     DAA_LVL_CRIT_ACT:
       description:
         short: Critical conflict level action
         long: |-
           Trigger an automated action if the critical conflict level is breached.
           Critical conflict level boundaries are defined by the configured DAA standard.
+          Changing this parameter at runtime does not re-evaluate conflicts that are already buffered.
+          The updated action is only applied on later conflict transitions, and automatic mode changes are only issued on conflict escalation.
       type: enum
       values:
         0: Disabled
         1: Warn only
-        2: Position Hold mode
-        3: Return mode
-        4: Land mode
+        2: Return mode
+        3: Land mode
+        4: Position Hold mode
         5: Terminate
       default: 1
       min: 0
       max: 5
-      reboot_required: true
     F34_LVL_CRIT_RAD:
       description:
         short: F3442 critical conflict cylinder radius

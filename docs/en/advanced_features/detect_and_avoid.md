@@ -199,14 +199,8 @@ If a breached inner level is configured as `Disabled`, DAA safely falls back to 
 
 ## Automated Actions
 
-::: warning
-`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` do **not** use the same integer-to-action mapping.
-
-- `Crosstrack` / `NAV_TRAFF_AVOID`: `2` = Return, `3` = Land, `4` = Hold
-- `F3442` / `DAA_LVL_*_ACT`: `2` = Hold, `3` = Return, `4` = Land, `5` = Terminate
-
-Do not copy integer values directly between those parameter families.
-:::
+`NAV_TRAFF_AVOID` and `DAA_LVL_*_ACT` now share the same mapping for `Disabled`, `Warn only`, `Return`, `Land`, and `Hold`.
+Only `DAA_LVL_*_ACT` adds `5 = Terminate`.
 
 #### Action Severity
 
@@ -214,16 +208,20 @@ The DAA action parameters use these values:
 
 - `0`: Disabled
 - `1`: Warn only
-- `2`: Hold
-- `3`: Return
-- `4`: Land
+- `2`: Return
+- `3`: Land
+- `4`: Hold
 - `5`: Terminate
 
-Severity is strictly ordered as:
+The parameter values are not the severity order.
+Internally, automatic-action severity is strictly ordered as:
 
 $$
 \texttt{Disabled} < \texttt{Warn only} < \texttt{Hold} < \texttt{Return} < \texttt{Land} < \texttt{Terminate}
 $$
+
+Changing `NAV_TRAFF_AVOID` or `DAA_LVL_*_ACT` at runtime does not re-evaluate already buffered conflicts.
+The updated setting is used on later conflict transitions, and automatic mode changes are only issued on escalation.
 
 Navigator commands for actionable levels are:
 

@@ -63,6 +63,32 @@ static constexpr uint8_t DAA_CONFLICT_LVL_MEDIUM = 2;
 static constexpr uint8_t DAA_CONFLICT_LVL_HIGH = 3;
 static constexpr uint8_t DAA_CONFLICT_LVL_CRITICAL = 4;
 
+static constexpr int action_param_value(const DAA_ACTION action)
+{
+	switch (action) {
+	case DAA_ACTION::DISABLED:
+		return 0;
+
+	case DAA_ACTION::WARN_ONLY:
+		return 1;
+
+	case DAA_ACTION::RETURN_MODE:
+		return 2;
+
+	case DAA_ACTION::LAND_MODE:
+		return 3;
+
+	case DAA_ACTION::POSITION_HOLD_MODE:
+		return 4;
+
+	case DAA_ACTION::TERMINATE:
+		return 5;
+
+	default:
+		return 0;
+	}
+}
+
 /* Default drone position. Not important as traffic is defined relatively to uav */
 static constexpr float DFLT_lat_uav = 150.f;
 static constexpr float DFLT_lon_uav = 30.f;
@@ -965,8 +991,8 @@ TEST_F(DetectAndAvoidTest, BasicBehavior)
 TEST_F(DetectAndAvoidTest, DisabledHigherPriorityConflictFallsBackToEnabledZone)
 {
 	// GIVEN: Critical conflicts are configured to take no action while high conflicts still command land.
-	const int critical_action = static_cast<int>(DAA_ACTION::DISABLED);
-	const int high_action = static_cast<int>(DAA_ACTION::LAND_MODE);
+	const int critical_action = action_param_value(DAA_ACTION::DISABLED);
+	const int high_action = action_param_value(DAA_ACTION::LAND_MODE);
 	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action);
 	param_set(param_handle(px4::params::DAA_LVL_HIGH_ACT), &high_action);
 	recreate_navigator();
@@ -1235,7 +1261,7 @@ TEST_F(DetectAndAvoidTest, RuntimeDisableAndReenableUpdatesState)
 TEST_F(DetectAndAvoidTest, NegativeNotificationIntervalIsClampedToZero)
 {
 	const int negative_notification_interval = -1;
-	const int critical_action = static_cast<int>(DAA_ACTION::LAND_MODE);
+	const int critical_action = action_param_value(DAA_ACTION::LAND_MODE);
 	param_set(param_handle(px4::params::DAA_NOTIF_STATE), &negative_notification_interval);
 	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action);
 	recreate_navigator();
@@ -1276,7 +1302,7 @@ TEST_F(DetectAndAvoidTest, FirstLandedWarningIsImmediateWithPositiveInterval)
 {
 	// GIVEN: A long positive notification interval is configured before activation and ownship is landed and armed.
 	const int long_notification_interval = 24 * 60 * 60;
-	const int critical_action = static_cast<int>(DAA_ACTION::LAND_MODE);
+	const int critical_action = action_param_value(DAA_ACTION::LAND_MODE);
 	param_set(param_handle(px4::params::DAA_NOTIF_STATE), &long_notification_interval);
 	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action);
 	recreate_navigator();
@@ -1314,14 +1340,10 @@ TEST_F(DetectAndAvoidTest, FirstLandedWarningIsImmediateWithPositiveInterval)
 	EXPECT_TRUE(any_log_contains(logs, "do not takeoff"));
 }
 
-// WHY: Conflict-shaping parameters are reboot-required, so an active DAA instance must keep using the latched values until the next activation.
-// WHAT: Start with a critical conflict that commands hold, change the critical action to warn-only at runtime, verify the active instance still reports an action, then recreate navigator and confirm the warn-only setting applies.
-TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
+// WHY: Runtime action updates must not re-evaluate the current buffer, but later conflict escalations must use the refreshed action value.
+// WHAT: Start with a medium conflict, change the high-level action to hold at runtime, verify the parameter update alone publishes no command, then escalate to high and confirm hold is commanded.
+TEST_F(DetectAndAvoidTest, RuntimeF3442ActionUpdateAppliesOnNextEscalationOnly)
 {
-	const int critical_action_hold = static_cast<int>(DAA_ACTION::POSITION_HOLD_MODE);
-	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action_hold);
-	recreate_navigator();
-
 	const double lat_uav = 46.52342;
 	const double lon_uav = 6.524234;
 	const float alt_uav = 400.f;
@@ -1333,53 +1355,115 @@ TEST_F(DetectAndAvoidTest, RebootRequiredParamsLatchUntilReactivation)
 	sync_navigator_topics();
 	drain_detect_and_avoid_most_urgent_topic();
 
+	while (_vehicle_command_sub.update()) {}
+
 	breach_distances_s breach_dist;
 	get_DFLT_breach_distances(uav_vel, hor_velocity, breach_dist);
 
-	const float critical_distance = breach_dist.nmac_hor - 1.f;
-	const float critical_alt_diff = breach_dist.nmac_vert - 1.f;
+	const float medium_distance = breach_dist.aug_nmac_hor - 1.f;
+	const float medium_alt_diff = breach_dist.aug_nmac_vert - 1.f;
+	const float high_distance = breach_dist.wc_hor - 1.f;
+	const float high_alt_diff = breach_dist.wc_vert - 1.f;
 
 	publish_traffic_and_check([&]() {
-		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
-				critical_alt_diff,
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", medium_distance, 0.0f, 0.0f,
+				medium_alt_diff,
 				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
 	});
 
 	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
-	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
-	ASSERT_TRUE(_vehicle_command_sub.update());
-	EXPECT_EQ(_vehicle_command_sub.get().command, vehicle_command_s::VEHICLE_CMD_DO_SET_MODE);
+	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_MEDIUM);
+	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.get().has_action);
+	EXPECT_FALSE(_vehicle_command_sub.update());
 
-	const int critical_action_warn = static_cast<int>(DAA_ACTION::WARN_ONLY);
-	param_set(param_handle(px4::params::DAA_LVL_CRIT_ACT), &critical_action_warn);
+	const int high_action_hold = action_param_value(DAA_ACTION::POSITION_HOLD_MODE);
+	param_set(param_handle(px4::params::DAA_LVL_HIGH_ACT), &high_action_hold);
 	publish_parameter_update();
 	drain_detect_and_avoid_most_urgent_topic();
 
+	while (_vehicle_command_sub.update()) {}
+
+	navigator->check_traffic();
+	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_FALSE(_vehicle_command_sub.update());
+
 	publish_traffic_and_check([&]() {
-		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
-				critical_alt_diff,
+		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", high_distance, 0.0f, 0.0f,
+				high_alt_diff,
 				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
 	});
 
 	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_HIGH);
 	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
+	ASSERT_TRUE(_vehicle_command_sub.update());
+	EXPECT_EQ(_vehicle_command_sub.get().command, vehicle_command_s::VEHICLE_CMD_DO_SET_MODE);
+}
 
+// WHY: Runtime NAV_TRAFF_AVOID action updates must not re-evaluate the current buffer, but later conflict escalations must use the refreshed action value.
+// WHAT: Start with a crosstrack conflict in warn-only mode, switch NAV_TRAFF_AVOID to land at runtime, verify no immediate command is sent, then clear and re-trigger the conflict and confirm land is commanded.
+TEST_F(DetectAndAvoidTest, RuntimeCrosstrackActionUpdateAppliesOnNextConflict)
+{
+	const int crosstrack_standard = detect_and_avoid_s::DAA_STANDARD_CROSSTRACK;
+	const int warn_only = action_param_value(DAA_ACTION::WARN_ONLY);
+	const int land_mode = action_param_value(DAA_ACTION::LAND_MODE);
+	param_set(param_handle(px4::params::DAA_STANDARD), &crosstrack_standard);
+	param_set(param_handle(px4::params::NAV_TRAFF_AVOID), &warn_only);
 	recreate_navigator();
+
+	const double lat_uav = 46.52342;
+	const double lon_uav = 6.524234;
+	const float alt_uav = 400.f;
+	const matrix::Vector3f uav_vel{0.f, 0.f, 0.f};
+	const float conflict_distance = 200.f;
+	const float resolve_distance = 5000.f;
+	const float traffic_heading = 3.f * M_PI_2_F;
+	const float traffic_direction = M_PI_2_F;
+	const float hor_velocity = 30.f;
+
 	set_default_uav_state(lat_uav, lon_uav, alt_uav, uav_vel);
 	sync_navigator_topics();
 	drain_detect_and_avoid_most_urgent_topic();
 
 	while (_vehicle_command_sub.update()) {}
 
-	publish_traffic_and_check([&]() {
-		navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", critical_distance, 0.0f, 0.0f,
-				critical_alt_diff,
-				hor_velocity, ver_velocity, 1, lat_uav, lon_uav, alt_uav);
-	});
+	const auto publish_crosstrack_sample = [&](const float distance) {
+		publish_traffic_and_check([&]() {
+			navigator->get_detect_and_avoid()->fake_traffic(14545057, "DDF0A1", distance, traffic_direction, traffic_heading,
+					0.f, hor_velocity, 0.f, 1, lat_uav, lon_uav, alt_uav);
+		});
+	};
+
+	publish_crosstrack_sample(conflict_distance);
 
 	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_HIGH);
 	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.get().has_action);
 	EXPECT_FALSE(_vehicle_command_sub.update());
+
+	param_set(param_handle(px4::params::NAV_TRAFF_AVOID), &land_mode);
+	publish_parameter_update();
+	drain_detect_and_avoid_most_urgent_topic();
+
+	while (_vehicle_command_sub.update()) {}
+
+	navigator->check_traffic();
+	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_FALSE(_vehicle_command_sub.update());
+
+	publish_crosstrack_sample(resolve_distance);
+
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_NONE);
+	EXPECT_FALSE(_detect_and_avoid_most_urgent_sub.get().has_action);
+
+	publish_crosstrack_sample(conflict_distance);
+
+	ASSERT_TRUE(_detect_and_avoid_most_urgent_sub.update());
+	EXPECT_EQ(_detect_and_avoid_most_urgent_sub.get().conflict_level, DAA_CONFLICT_LVL_HIGH);
+	EXPECT_TRUE(_detect_and_avoid_most_urgent_sub.get().has_action);
+	ASSERT_TRUE(_vehicle_command_sub.update());
+	EXPECT_EQ(_vehicle_command_sub.get().command, vehicle_command_s::VEHICLE_CMD_NAV_LAND);
 }
 
 // WHY: Invalid traffic altitude should be rejected before any DAA math runs to avoid propagating NaNs through conflict evaluation.

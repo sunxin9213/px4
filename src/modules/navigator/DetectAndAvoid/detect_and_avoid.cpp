@@ -112,6 +112,11 @@ void DetectAndAvoid::updateParams()
 	ModuleParams::updateParams();
 	_daa_enabled = _param_daa_en.get();
 	_daa_notif_state_s = math::max<int32_t>(0, _param_daa_notif_state.get());
+	_daa_lvl_low_action_param = _param_daa_lvl_low_act.get();
+	_daa_lvl_med_action_param = _param_daa_lvl_med_act.get();
+	_daa_lvl_high_action_param = _param_daa_lvl_high_act.get();
+	_daa_lvl_crit_action_param = _param_daa_lvl_crit_act.get();
+	_nav_traff_avoid_mode = _param_nav_traff_avoid.get();
 }
 
 void DetectAndAvoid::update_runtime_control_params()
@@ -123,6 +128,26 @@ void DetectAndAvoid::update_runtime_control_params()
 	int32_t daa_notif_state = _daa_notif_state_s;
 	param_get(param_handle(px4::params::DAA_NOTIF_STATE), &daa_notif_state);
 	_daa_notif_state_s = math::max<int32_t>(0, daa_notif_state);
+
+	int32_t daa_lvl_low_action = _daa_lvl_low_action_param;
+	param_get(param_handle(px4::params::DAA_LVL_LOW_ACT), &daa_lvl_low_action);
+	_daa_lvl_low_action_param = daa_lvl_low_action;
+
+	int32_t daa_lvl_med_action = _daa_lvl_med_action_param;
+	param_get(param_handle(px4::params::DAA_LVL_MED_ACT), &daa_lvl_med_action);
+	_daa_lvl_med_action_param = daa_lvl_med_action;
+
+	int32_t daa_lvl_high_action = _daa_lvl_high_action_param;
+	param_get(param_handle(px4::params::DAA_LVL_HIGH_ACT), &daa_lvl_high_action);
+	_daa_lvl_high_action_param = daa_lvl_high_action;
+
+	int32_t daa_lvl_crit_action = _daa_lvl_crit_action_param;
+	param_get(param_handle(px4::params::DAA_LVL_CRIT_ACT), &daa_lvl_crit_action);
+	_daa_lvl_crit_action_param = daa_lvl_crit_action;
+
+	int32_t nav_traff_avoid_mode = _nav_traff_avoid_mode;
+	param_get(param_handle(px4::params::NAV_TRAFF_AVOID), &nav_traff_avoid_mode);
+	_nav_traff_avoid_mode = nav_traff_avoid_mode;
 }
 
 void DetectAndAvoid::on_inactivation()
@@ -154,7 +179,8 @@ void DetectAndAvoid::on_activation()
 		return;
 	}
 
-	uint8_t daa_standard = _param_daa_standard.get();
+	_active_daa_standard = _param_daa_standard.get();
+	uint8_t daa_standard = _active_daa_standard;
 
 	switch (daa_standard) {
 	case detect_and_avoid_s::DAA_STANDARD_CROSSTRACK: {
@@ -909,7 +935,7 @@ bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transpon
 		return false;
 	}
 
-	if (_param_daa_standard.get() == detect_and_avoid_s::DAA_STANDARD_CROSSTRACK
+	if (_active_daa_standard == detect_and_avoid_s::DAA_STANDARD_CROSSTRACK
 	    && !PX4_ISFINITE(transponder_report.heading)) {
 		PX4_DEBUG("DAA: transponder data rejected, invalid heading.");
 		return false;
@@ -927,7 +953,7 @@ bool DetectAndAvoid::transponder_data_valid(const transponder_report_s &transpon
 
 bool DetectAndAvoid::transponder_flags_valid(const uint16_t flags) const
 {
-	const uint8_t daa_standard = _param_daa_standard.get();
+	const uint8_t daa_standard = _active_daa_standard;
 	uint16_t required_flags;
 
 	switch (daa_standard) {
@@ -1124,41 +1150,24 @@ DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict
 	const auto get_direct_action = [this](const uint8_t level) {
 		switch (level) {
 		case detect_and_avoid_s::DAA_CONFLICT_LVL_LOW:
-			return DAA_ACTION(_param_daa_lvl_low_act.get());
+			return action_param_to_daa_action(_daa_lvl_low_action_param);
 
 		case detect_and_avoid_s::DAA_CONFLICT_LVL_MEDIUM:
-			return DAA_ACTION(_param_daa_lvl_med_act.get());
+			return action_param_to_daa_action(_daa_lvl_med_action_param);
 
 		case detect_and_avoid_s::DAA_CONFLICT_LVL_HIGH:
-			return DAA_ACTION(_param_daa_lvl_high_act.get());
+			return action_param_to_daa_action(_daa_lvl_high_action_param);
 
 		case detect_and_avoid_s::DAA_CONFLICT_LVL_CRITICAL:
-			return DAA_ACTION(_param_daa_lvl_crit_act.get());
+			return action_param_to_daa_action(_daa_lvl_crit_action_param);
 
 		default:
 			return DAA_ACTION::DISABLED;
 		}
 	};
 
-	if (_param_daa_standard.get() != detect_and_avoid_s::DAA_STANDARD_F3442) {
-		const int32_t crosstrack_avoidance_mode = _param_nav_traff_avoid.get();
-
-		switch (crosstrack_avoidance_mode) {
-		case 1:
-			return DAA_ACTION::WARN_ONLY;
-
-		case 2:
-			return DAA_ACTION::RETURN_MODE;
-
-		case 3:
-			return DAA_ACTION::LAND_MODE;
-
-		case 4:
-			return DAA_ACTION::POSITION_HOLD_MODE;
-
-		default:
-			return DAA_ACTION::DISABLED;
-		}
+	if (_active_daa_standard != detect_and_avoid_s::DAA_STANDARD_F3442) {
+		return action_param_to_daa_action(_nav_traff_avoid_mode, false);
 	}
 
 	// F3442 zones are nested from CRITICAL to LOW. If the action for the
@@ -1172,6 +1181,32 @@ DAA_ACTION DetectAndAvoid::get_action_from_conflict_level(const uint8_t conflict
 	}
 
 	return DAA_ACTION::DISABLED;
+}
+
+DAA_ACTION DetectAndAvoid::action_param_to_daa_action(const int32_t action_param, const bool allow_terminate)
+{
+	switch (action_param) {
+	case 0:
+		return DAA_ACTION::DISABLED;
+
+	case 1:
+		return DAA_ACTION::WARN_ONLY;
+
+	case 2:
+		return DAA_ACTION::RETURN_MODE;
+
+	case 3:
+		return DAA_ACTION::LAND_MODE;
+
+	case 4:
+		return DAA_ACTION::POSITION_HOLD_MODE;
+
+	case 5:
+		return allow_terminate ? DAA_ACTION::TERMINATE : DAA_ACTION::DISABLED;
+
+	default:
+		return DAA_ACTION::DISABLED;
+	}
 }
 
 void DetectAndAvoid::publish_action_command(const DAA_ACTION requested_action)
