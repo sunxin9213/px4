@@ -203,10 +203,6 @@ protected:
 	uint64_t _vte_position_stop_time{0};
 	uint64_t _vte_orientation_stop_time{0};
 
-	uint32_t _vte_timeout_us{3_s};
-	uint32_t _target_valid_timeout_us{2_s};
-	uint32_t _meas_recent_timeout_us{1_s};
-	uint32_t _meas_updated_timeout_us{100_ms};
 	SensorFusionMaskU _vte_aid_mask{};
 	uint16_t adjustAidMask(const int input_mask);
 	void printAidMask();

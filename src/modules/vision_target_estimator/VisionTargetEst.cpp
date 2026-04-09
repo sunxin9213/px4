@@ -256,81 +256,21 @@ void VisionTargetEst::updateParams()
 		printAidMask();
 	}
 
-	const uint32_t new_vte_timeout_us = static_cast<uint32_t>(_param_vte_btout.get() * 1_s);
+	const uint32_t vte_timeout_us = static_cast<uint32_t>(_param_vte_btout.get() * 1_s);
+	_vte_position.setVteTimeout(vte_timeout_us);
+	_vte_orientation.setVteTimeout(vte_timeout_us);
 
-	if (new_vte_timeout_us != _vte_timeout_us) {
+	const uint32_t target_valid_timeout_us = static_cast<uint32_t>(_param_vte_tgt_tout.get() * 1_s);
+	_vte_position.setTargetValidTimeout(target_valid_timeout_us);
+	_vte_orientation.setTargetValidTimeout(target_valid_timeout_us);
 
-		PX4_DEBUG("VTE timeout: %.1f [s] (previous: %.1f [s])",
-			  static_cast<double>(new_vte_timeout_us * kMicrosecondsToSeconds),
-			  static_cast<double>(_vte_timeout_us * kMicrosecondsToSeconds));
+	const uint32_t meas_recent_timeout_us = static_cast<uint32_t>(_param_vte_mrec_tout.get() * 1_s);
+	_vte_position.setMeasRecentTimeout(meas_recent_timeout_us);
+	_vte_orientation.setMeasRecentTimeout(meas_recent_timeout_us);
 
-		_vte_timeout_us = new_vte_timeout_us;
-
-		if (_vte_position_enabled) {
-			_vte_position.setVteTimeout(new_vte_timeout_us);
-		}
-
-		if (_vte_orientation_enabled) {
-			_vte_orientation.setVteTimeout(new_vte_timeout_us);
-		}
-	}
-
-	const uint32_t new_target_valid_timeout_us = static_cast<uint32_t>(_param_vte_tgt_tout.get() * 1_s);
-
-	if (new_target_valid_timeout_us != _target_valid_timeout_us) {
-
-		PX4_DEBUG("VTE target validity timeout: %.2f [s] (previous: %.2f [s])",
-			  static_cast<double>(new_target_valid_timeout_us * kMicrosecondsToSeconds),
-			  static_cast<double>(_target_valid_timeout_us * kMicrosecondsToSeconds));
-
-		_target_valid_timeout_us = new_target_valid_timeout_us;
-
-		if (_vte_position_enabled) {
-			_vte_position.setTargetValidTimeout(new_target_valid_timeout_us);
-		}
-
-		if (_vte_orientation_enabled) {
-			_vte_orientation.setTargetValidTimeout(new_target_valid_timeout_us);
-		}
-	}
-
-	const uint32_t new_meas_recent_timeout_us = static_cast<uint32_t>(_param_vte_mrec_tout.get() * 1_s);
-
-	if (new_meas_recent_timeout_us != _meas_recent_timeout_us) {
-
-		PX4_DEBUG("VTE measurement recent timeout: %.2f [s] (previous: %.2f [s])",
-			  static_cast<double>(new_meas_recent_timeout_us * kMicrosecondsToSeconds),
-			  static_cast<double>(_meas_recent_timeout_us * kMicrosecondsToSeconds));
-
-		_meas_recent_timeout_us = new_meas_recent_timeout_us;
-
-		if (_vte_position_enabled) {
-			_vte_position.setMeasRecentTimeout(new_meas_recent_timeout_us);
-		}
-
-		if (_vte_orientation_enabled) {
-			_vte_orientation.setMeasRecentTimeout(new_meas_recent_timeout_us);
-		}
-	}
-
-	const uint32_t new_meas_updated_timeout_us = static_cast<uint32_t>(_param_vte_mupd_tout.get() * 1_s);
-
-	if (new_meas_updated_timeout_us != _meas_updated_timeout_us) {
-
-		PX4_DEBUG("VTE measurement updated timeout: %.3f [s] (previous: %.3f [s])",
-			  static_cast<double>(new_meas_updated_timeout_us * kMicrosecondsToSeconds),
-			  static_cast<double>(_meas_updated_timeout_us * kMicrosecondsToSeconds));
-
-		_meas_updated_timeout_us = new_meas_updated_timeout_us;
-
-		if (_vte_position_enabled) {
-			_vte_position.setMeasUpdatedTimeout(new_meas_updated_timeout_us);
-		}
-
-		if (_vte_orientation_enabled) {
-			_vte_orientation.setMeasUpdatedTimeout(new_meas_updated_timeout_us);
-		}
-	}
+	const uint32_t meas_updated_timeout_us = static_cast<uint32_t>(_param_vte_mupd_tout.get() * 1_s);
+	_vte_position.setMeasUpdatedTimeout(meas_updated_timeout_us);
+	_vte_orientation.setMeasUpdatedTimeout(meas_updated_timeout_us);
 
 	if (_vte_position_enabled && _position_estimator_running
 	    && !_vte_position.fusionEnabled()) {
