@@ -1,0 +1,329 @@
+module_name: vision_target_estimator
+parameters:
+- group: Vision Target Estimator
+  definitions:
+    VTE_EN:
+      description:
+        short: Vision Target Estimator module enable
+      type: boolean
+      default: 1
+      reboot_required: true
+    VTE_YAW_EN:
+      description:
+        short: Vision Target Estimator module enable orientation estimation
+      type: boolean
+      default: 0
+      reboot_required: true
+    VTE_POS_EN:
+      description:
+        short: Vision Target Estimator module enable position estimation
+      type: boolean
+      default: 1
+      reboot_required: true
+    VTE_EKF_AID:
+      description:
+        short: Use the target relative velocity to aid the EKF state estimation
+      type: boolean
+      default: 1
+    VTE_AID_MASK:
+      description:
+        short: Integer bitmask controlling data fusion and aiding methods
+        long: |-
+          Set bits in the following positions to enable:
+          0 : Set to true to use the target's GNSS position data if available. (+1)
+          1 : Set to true to use the UAV GNSS velocity data if available. (+2)
+          2 : Set to true to use the target relative position from vision-based data if available. (+4)
+          3 : Set to true to use the mission land point. Ignored if target GNSS position enabled. (+8)
+          4 : Set to true to use the target GNSS velocity if available. (+16)
+      type: bitmask
+      bit:
+        0: target GNSS position
+        1: UAV GNSS velocity
+        2: vision relative position
+        3: mission position
+        4: target GNSS velocity
+      default: 14
+    VTE_TASK_MASK:
+      description:
+        short: Integer bitmask controlling the tasks of the target estimator
+        long: |-
+          Set bits in the following positions to enable:
+          0 : Set to true to use the vision target estimator for precision landing. (+1)
+          1 : DEBUG, always active. (+2)
+      type: bitmask
+      bit:
+        0: precision landing
+        1: DEBUG, always active
+      default: 1
+    VTE_BTOUT:
+      description:
+        short: Vision target timeout
+        long: Time after which the target is considered lost without any new position measurements. Velocity measurements are not considered.
+      type: float
+      default: 3.0
+      unit: s
+      min: 0.0
+      max: 50
+      decimal: 1
+      increment: 0.5
+    VTE_TGT_TOUT:
+      description:
+        short: Target validity timeout
+        long: Maximum time without any fused measurements before the published relative pose/yaw is flagged invalid.
+      type: float
+      default: 2.0
+      unit: s
+      min: 0.0
+      max: 50
+      decimal: 2
+      increment: 0.25
+    VTE_M_REC_TOUT:
+      description:
+        short: Measurement recent timeout
+        long: Time window for considering a raw measurement as recent and eligible for fusion.
+      type: float
+      default: 1.0
+      unit: s
+      min: 0.0
+      max: 10
+      decimal: 2
+      increment: 0.05
+    VTE_M_UPD_TOUT:
+      description:
+        short: Measurement updated timeout
+        long: Maximum allowed age of a retained measurement before it is discarded from the estimator's cache.
+      type: float
+      default: 0.1
+      unit: s
+      min: 0.0
+      max: 5
+      decimal: 3
+      increment: 0.01
+    VTE_ACC_D_UNC:
+      description:
+        short: Drone acceleration uncertainty
+        long: |-
+          Variance of the drone's acceleration used for target position prediction.
+          Higher values result in tighter following of the measurements and more lenient outlier rejection.
+      type: float
+      default: 1.0
+      unit: (m/s^2)^2
+      min: 0.01
+      decimal: 2
+    VTE_ACC_T_UNC:
+      description:
+        short: Target acceleration uncertainty
+        long: |-
+          Variance of target acceleration in NED frame used for target position prediction.
+          Higher values result in tighter following of the measurements and more lenient outlier rejection.
+          Default value 0.1 implies that the target acceleration can change sqrt(0.1) = 0.3 m/s^2 per second.
+          Unit: ((m/s^2)^2)/s
+      type: float
+      default: 0.1
+      min: 0.01
+      decimal: 2
+    VTE_BIAS_UNC:
+      description:
+        short: Bias uncertainty
+        long: |-
+          Variance of GPS bias used for target position prediction.
+          Higher values result in tighter following of the measurements and more lenient outlier rejection.
+          Default value 0.01 implies that the bias can drift roughly sqrt(0.01) = 0.1 m = 10 cm per second.
+          Min value 0.001 implies that the bias can drift roughly sqrt(0.001) = 0.03 m = 3 cm per second.
+          Unit: m^2/s
+      type: float
+      default: 0.01
+      min: 0.001
+      decimal: 3
+    VTE_BIAS_LIM:
+      description:
+        short: Bias limit
+        long: Not handled yet. Maximum bias between the drone's GNSS and the target's GNSS.
+      type: float
+      default: 1.0
+      unit: m^2
+      min: 0.01
+      decimal: 2
+    VTE_POS_UNC_IN:
+      description:
+        short: Initial target and drone relative position uncertainty
+        long: Initial variance of the relative target position in x, y, and z direction.
+      type: float
+      default: 0.5
+      unit: m^2
+      min: 0.001
+      decimal: 3
+    VTE_VEL_UNC_IN:
+      description:
+        short: Initial target and drone relative velocity uncertainty
+        long: Initial variance of the relative target velocity in x, y, and z directions.
+      type: float
+      default: 0.5
+      unit: (m/s)^2
+      min: 0.001
+      decimal: 3
+    VTE_BIA_UNC_IN:
+      description:
+        short: Initial GPS bias uncertainty
+        long: Initial variance of the bias between the GPS on the target and the GPS on the drone.
+      type: float
+      default: 1.0
+      unit: m^2
+      min: 0.001
+      decimal: 3
+    VTE_BIA_AVG_THR:
+      description:
+        short: Initial GNSS/vision bias averaging threshold
+        long: |-
+          When the GNSS/vision bias first becomes observable while the estimator is still referenced to GNSS,
+          VTE low-pass filters the first GNSS/vision bias samples before activating the bias estimate.
+          The LPF exit requires consecutive raw bias samples to stay within this threshold and for the LPF
+          to have run for at least 2 * tau, or until VTE_BIA_AVG_TOUT elapses.
+      type: float
+      default: 0.3
+      unit: m
+      min: 0.0
+      decimal: 2
+    VTE_BIA_AVG_TOUT:
+      description:
+        short: Initial GNSS/vision bias averaging timeout
+        long: |-
+          Maximum time spent averaging the initial GNSS bias before activating it once GNSS and vision
+          are jointly observable while the estimator is still referenced to GNSS. During that phase, valid
+          vision samples keep updating the LPF. While the current GNSS-relative measurement stays valid,
+          it can be propagated with the UAV velocity estimate to match the vision timestamp. If that GNSS
+          sample is no longer valid, averaging stops, the current vision position is used, and the current
+          LPF bias is activated.
+
+          Set to 0 to disable averaging and activate the bias immediately.
+      type: float
+      default: 1.0
+      unit: s
+      min: 0.0
+      decimal: 2
+    VTE_YAW_UNC_IN:
+      description:
+        short: Initial orientation uncertainty
+        long: Initial variance of the target orientation yaw in rad^2.
+      type: float
+      default: 1.0
+      min: 0.001
+      decimal: 3
+    VTE_YAW_ACC_UNC:
+      description:
+        short: Yaw acceleration uncertainty
+        long: |-
+          Variance of the yaw acceleration that drives the yaw rate state.
+          Unit: (rad/s^2)^2
+      type: float
+      default: 0.04
+      min: 0.0
+      decimal: 3
+    VTE_ACC_UNC_IN:
+      description:
+        short: Initial target absolute acceleration uncertainty
+        long: Initial variance of the relative target acceleration in x, y, and z directions.
+      type: float
+      default: 0.1
+      unit: (m/s^2)^2
+      min: 0.001
+      decimal: 3
+    VTE_GPS_V_NOISE:
+      description:
+        short: Measurement noise for GPS horizontal velocity
+        long: Minimum allowed observation noise for GPS velocity fusion.
+      type: float
+      default: 0.3
+      unit: m/s
+      min: 0.01
+      max: 5.0
+      decimal: 2
+    VTE_GPS_P_NOISE:
+      description:
+        short: Measurement noise for GPS position
+        long: Minimum allowed observation noise for GPS position fusion.
+      type: float
+      default: 0.5
+      unit: m
+      min: 0.01
+      max: 10.0
+      decimal: 2
+    VTE_EV_NOISE_MD:
+      description:
+        short: Whether to set the external vision observation noise from the parameter or from the vision message
+        long: |-
+          If set to true the observation noise is taken directly from the parameters.
+          If set to false the measurement noise is taken from the vision message and the parameters are used as a lower bound.
+      type: boolean
+      default: 0
+    VTE_EVA_NOISE:
+      description:
+        short: Measurement noise for vision angle observations used to lower bound or replace the uncertainty included in the message
+      type: float
+      default: 0.05
+      min: 0.05
+      unit: rad
+      decimal: 2
+    VTE_EVP_NOISE:
+      description:
+        short: Measurement noise for vision position observations used to lower bound or replace the uncertainty included in the message
+        long: |-
+          If used to replace the uncertainty in the message, the measurement noise is linearly scaled with altitude:
+          unc = max((VTE_EVP_NOISE * dist_bottom)^2, VTE_EVP_NOISE^2)
+      type: float
+      default: 0.1
+      min: 0.01
+      unit: m
+      decimal: 2
+    VTE_MOVING_T_MAX:
+      description:
+        short: Maximum time for target forward-position estimation
+        long: |-
+          When the target is moving, the position setpoint is set where the target will be after a given time in the future.
+          This parameter should be set depending on the expected target speed. The greater the speed, the greater VTE_MOVING_T_MAX.
+      type: float
+      default: 3.0
+      min: 0.1
+      max: 60
+      unit: s
+      decimal: 2
+    VTE_MOVING_T_MIN:
+      description:
+        short: Minimum time for target forward-position estimation
+        long: |-
+          When the target is moving, the position setpoint is set where the target will be after a given time in the future.
+          As the drone gets close to the target, the time of intersection between the target and the drone gets smaller.
+          To avoid missing the target, a minimum time is required. This parameter should be set depending on the expected
+          target speed. The greater the speed, the greater VTE_MOVING_T_MIN.
+      type: float
+      default: 2.0
+      min: 0.1
+      max: 30
+      unit: s
+      decimal: 2
+    VTE_POS_NIS_THRE:
+      description:
+        short: Normalized innovation squared threshold for the position estimator
+        long: |-
+          Lower values mean that more measurements will be rejected. Null hypothesis H0: the innovation is
+          consistent with the innovation covariance matrix. Values of 0.46, 1.64, 2.71, 3.84, 6.63, and 10.83
+          correspond to 50%, 20%, 10%, 5%, 1%, and 0.1% probability respectively that H0 is incorrectly rejected.
+          The confidence interval is computed from the chi-squared distribution.
+      type: float
+      default: 3.84
+      min: 0.46
+      max: 10.83
+      decimal: 2
+    VTE_YAW_NIS_THRE:
+      description:
+        short: Normalized innovation squared threshold for the orientation estimator
+        long: |-
+          Lower values mean that more measurements will be rejected. Null hypothesis H0: the innovation is
+          consistent with the innovation covariance matrix. Values of 0.46, 1.64, 2.71, 3.84, 6.63, and 10.83
+          correspond to 50%, 20%, 10%, 5%, 1%, and 0.1% probability respectively that H0 is incorrectly rejected.
+          The confidence interval is computed from the chi-squared distribution.
+      type: float
+      default: 3.84
+      min: 0.46
+      max: 10.83
+      decimal: 2

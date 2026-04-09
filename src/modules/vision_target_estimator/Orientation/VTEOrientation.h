@@ -192,7 +192,7 @@ private:
 
 	void checkMeasurementInputs();
 
-	/* parameters from vision_target_estimator_params.c*/
+	/* parameters from vision_target_estimator_params.yaml */
 	uint32_t _vte_timeout_us{3_s};
 	uint32_t _target_valid_timeout_us{2_s};
 	uint32_t _meas_recent_timeout_us{1_s};

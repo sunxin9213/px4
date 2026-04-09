@@ -387,7 +387,7 @@ private:
 	hrt_abstime _mission_pos_status_warn_last{0};
 	hrt_abstime _init_vel_warn_last{0};
 
-	/* parameters from vision_target_estimator_params.c*/
+	/* parameters from vision_target_estimator_params.yaml */
 	void checkMeasurementInputs();
 
 	uint32_t _vte_timeout_us{3_s};

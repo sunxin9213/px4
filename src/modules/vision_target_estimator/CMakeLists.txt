@@ -273,6 +273,8 @@ if(CONFIG_MODULES_VISION_TARGET_ESTIMATOR)
 
 			${VTEST_GENERATED_FILES}
 			${VTEST_ORIENTATION_GENERATED_FILES}
+		MODULE_CONFIG
+			vision_target_estimator_params.yaml
 		DEPENDS
 			mathlib
 			px4_work_queue
