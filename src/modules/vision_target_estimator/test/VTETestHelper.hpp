@@ -243,9 +243,9 @@ inline bool publishUavGps(uORB::Publication<sensor_gps_s> &pub, double lat, doub
 	sensor_gps_s msg{};
 	msg.timestamp = timestamp;
 	msg.timestamp_sample = timestamp;
-	msg.latitude_deg = lat;
-	msg.longitude_deg = lon;
-	msg.altitude_msl_m = alt;
+	msg.latitude_deg = static_cast<decltype(msg.latitude_deg)>(lat);
+	msg.longitude_deg = static_cast<decltype(msg.longitude_deg)>(lon);
+	msg.altitude_msl_m = static_cast<decltype(msg.altitude_msl_m)>(alt);
 	msg.eph = eph;
 	msg.epv = epv;
 	msg.vel_n_m_s = vel_ned(0);
@@ -267,9 +267,9 @@ inline bool publishTargetGnss(uORB::Publication<target_gnss_s> &pub, double lat,
 	target_gnss_s msg{};
 	msg.timestamp = timestamp;
 	msg.timestamp_sample = timestamp;
-	msg.latitude_deg = lat;
-	msg.longitude_deg = lon;
-	msg.altitude_msl_m = alt;
+	msg.latitude_deg = static_cast<decltype(msg.latitude_deg)>(lat);
+	msg.longitude_deg = static_cast<decltype(msg.longitude_deg)>(lon);
+	msg.altitude_msl_m = static_cast<decltype(msg.altitude_msl_m)>(alt);
 	msg.eph = eph;
 	msg.epv = epv;
 	msg.abs_pos_updated = abs_pos_updated;
