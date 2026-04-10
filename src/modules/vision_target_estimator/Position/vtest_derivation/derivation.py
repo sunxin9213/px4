@@ -122,9 +122,7 @@ def get_Phi_and_G(dt: sf.Scalar,
         state_pred["acc_target"] = state["acc_target"]
 
     # State vector
-    state_pred_matrix = sf.Matrix([
-        state_pred[key] for key in state.keys_recursive()
-    ])
+    state_pred_matrix = VState(state_pred.to_storage())
 
     # Compute Phi = ∂f/∂x
     Phi = state_pred_matrix.jacobian([state])

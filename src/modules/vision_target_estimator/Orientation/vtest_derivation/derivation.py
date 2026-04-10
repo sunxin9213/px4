@@ -112,13 +112,13 @@ def matrix_to_state(state_vector: VState) -> Values:
     return state_values
 
 
-def state_to_matrix(state_values: Values) -> sf.Matrix:
-    return sf.Matrix([state_values[key] for key in State.keys_recursive()])
+def state_to_matrix(state_values: Values) -> VState:
+    return VState(state_values.to_storage())
 
 
 def predict_state_with_input(dt: sf.Scalar, state_values: Values, yaw_acc: sf.Scalar) -> Values:
     state_pred = state_values.copy()
-    state_pred["yaw"] = state_values["yaw"] + dt * state_values["yaw_rate"] + sf.S(1) / 2 * dt**2 * yaw_acc
+    state_pred["yaw"] = state_values["yaw"] + dt * state_values["yaw_rate"] + dt**2 * yaw_acc / 2
     state_pred["yaw_rate"] = state_values["yaw_rate"] + dt * yaw_acc
     return state_pred
 
