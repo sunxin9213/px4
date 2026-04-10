@@ -192,7 +192,9 @@ PrecLand::on_active()
 		break;
 	}
 
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	publish_prec_land_status(_state != PrecLandState::Done);
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 }
 
 void
@@ -203,8 +205,8 @@ PrecLand::on_inactivation()
 
 #if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	reset_target_yaw_state();
-#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	publish_prec_land_status(false);
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	_is_activated = false;
 }
 
@@ -649,8 +651,6 @@ void PrecLand::reset_target_yaw_state()
 	_last_target_yaw_update = 0;
 }
 
-#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
-
 void PrecLand::publish_prec_land_status(const bool prec_land_ongoing)
 {
 	prec_land_status_s prec_land_status{};
@@ -666,3 +666,5 @@ void PrecLand::publish_prec_land_status(const bool prec_land_ongoing)
 	prec_land_status.nav_state = (int)_state;
 	_prec_land_status_pub.publish(prec_land_status);
 }
+
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR

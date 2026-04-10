@@ -93,7 +93,9 @@ bool FlightTaskAuto::updateInitialize()
 	_sub_home_position.update();
 	_sub_vehicle_status.update();
 	_position_setpoint_triplet_sub.update();
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	_prec_land_status_sub.update();
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 	// require valid reference and valid target
 	ret = ret && _evaluateGlobalReference() && _evaluatePositionSetpointTriplet();
@@ -252,6 +254,8 @@ void FlightTaskAuto::_prepareLandSetpoints()
 	// Update xy-position in case of landing position changes (etc. precision landing)
 	_land_position = Vector3f(_triplet_current(0), _triplet_current(1), NAN);
 
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+
 	// Use the raw navigator/precland yaw command here. _yaw_setpoint can stay finite from
 	// generic land yaw logic even after precland clears current.yaw.
 	if (_param_pld_yaw_en.get()
@@ -259,6 +263,8 @@ void FlightTaskAuto::_prepareLandSetpoints()
 		const float prec_land_yaw = _position_setpoint_triplet_sub.get().current.yaw;
 		_land_heading = PX4_ISFINITE(prec_land_yaw) ? prec_land_yaw : _yaw;
 	}
+
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 	// User input assisted landing
 	if (_param_mpc_land_rc_help.get() && _sticks.checkAndUpdateStickInputs()) {

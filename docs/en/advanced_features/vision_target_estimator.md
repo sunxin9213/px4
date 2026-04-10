@@ -49,7 +49,7 @@ For tuning workflows, log analysis guidance, and instructions on extending the e
 
 VTEST is implemented as two tightly coupled, but independent, estimators managed by the `VisionTargetEst` work item:
 
-- **Position filter (`VTEPosition`)** - three decoupled 1D Kalman filters (one per NED axis) that estimate relative position, vehicle velocity, and GNSS bias. The GNSS bias is the offset between GNSS-based target position and vision-based target position, so GNSS can still point to the target if vision is lost. When the firmware is built with `CONFIG_VTEST_MOVING`, target velocity and acceleration states are also estimated (experimental).
+- **Position filter (`VTEPosition`)** - three decoupled 1D Kalman filters (one per NED axis) that estimate relative position, vehicle velocity, and GNSS bias. This bias is the offset between the active absolute target reference (target-mounted GNSS or the mission landing waypoint) and the vision-based target position, so the absolute reference can still point to the target if vision is lost. When the firmware is built with `CONFIG_VTEST_MOVING`, target velocity and acceleration states are also estimated (experimental).
 - **Orientation filter (`VTEOrientation`)** - a planar yaw filter that estimates the target's heading and yaw rate.
 
 Both filters run at a fixed 20 ms interval (`kPosUpdatePeriodUs = kYawUpdatePeriodUs`), so the target rate is 50 Hz. The position loop downsamples vehicle acceleration, rotates it into NED, forwards attitude/local position/local velocity/range data to `VTEPosition`, and publishes `vision_target_est_input`. The yaw loop forwards range data to `VTEOrientation`. The work item also enforces timeouts, parameter reloads, and task activation.
@@ -148,7 +148,7 @@ All measurements are fused sequentially. For each observation `z` a one-row Jaco
 | Target GNSS position | `target_gnss` | $z = r + b$ once the bias is observable, otherwise $z = r$ | The vehicle GNSS sample is interpolated to the target timestamp using the vehicle velocity so the two receivers share a common epoch. Requires [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 0. Before bias activation, this source is held back if the estimator is already vision-referenced. |
 | Mission landing waypoint | `position_setpoint_triplet` | $z = r$ | Provides a fallback absolute reference when target GNSS is unavailable. Enable [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 3 and avoid combining it with target GNSS because only one GNSS bias can be estimated. Before bias activation, this source is held back if the estimator is already vision-referenced. |
 | Vision pose | `fiducial_marker_pos_report` | $z = r$ after rotating the measurement (`rel_pos`) into NED using `q` | Uses the message variances, lower-bounded by [`VTE_EVP_NOISE`](../advanced_config/parameter_reference.md#VTE_EVP_NOISE). Recent vision fusions are required for EKF aiding. During the initial GNSS/vision bias averaging phase, valid vision samples update the bias low-pass filter but are not fused into the position state yet. This averaging phase only exists when GNSS became the active reference first. |
-| Vehicle GNSS velocity | `sensor_gps` | $z = v^{uav}$ | Removes rotation-induced velocity using the EKF2 GPS offset (`EKF2_GPS_POS_*`). Enable [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 1. |
+| Vehicle GNSS velocity | `sensor_gps` | $z = v^{uav}$ | Removes rotation-induced velocity using `sensor_gps.antenna_offset_{x,y,z}`, which are populated from the vehicle GPS antenna offset parameters (`SENS_GPS0_OFF*`). Enable [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 1. |
 | Target GNSS velocity (moving mode) | `target_gnss` | $z = v^{t}$ | Available only when `CONFIG_VTEST_MOVING=y` and [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 4 is set. |
 | Vision yaw | `fiducial_marker_yaw_report` | $z = \psi$ | Only source used by the orientation filter. Requires [`VTE_YAW_EN`](../advanced_config/parameter_reference.md#VTE_YAW_EN) and [`VTE_AID_MASK`](../advanced_config/parameter_reference.md#VTE_AID_MASK) bit 2. Variance is taken from the message and lower-bounded by [`VTE_EVA_NOISE`](../advanced_config/parameter_reference.md#VTE_EVA_NOISE). |
 
@@ -206,7 +206,7 @@ Bit 2 also enables processing of `fiducial_marker_yaw_report` in the orientation
 
 ### Sensor-specific settings
 
-- **GNSS antenna offsets** - `VisionTargetEst` reads [`EKF2_GPS_POS_X`](../advanced_config/parameter_reference.md#EKF2_GPS_POS_X), [`EKF2_GPS_POS_Y`](../advanced_config/parameter_reference.md#EKF2_GPS_POS_Y), and [`EKF2_GPS_POS_Z`](../advanced_config/parameter_reference.md#EKF2_GPS_POS_Z) to remove position and rotation-induced velocity offsets before forming GNSS measurements, so configure EKF2 with the correct antenna location.
+- **GNSS antenna offsets** - `VisionTargetEst` reads `sensor_gps.antenna_offset_{x,y,z}` to remove position- and rotation-induced velocity offsets before forming GNSS measurements. Configure the vehicle GPS antenna location with [`SENS_GPS0_OFFX`](../advanced_config/parameter_reference.md#SENS_GPS0_OFFX), [`SENS_GPS0_OFFY`](../advanced_config/parameter_reference.md#SENS_GPS0_OFFY), and [`SENS_GPS0_OFFZ`](../advanced_config/parameter_reference.md#SENS_GPS0_OFFZ);
 
 ### EKF2 aiding
 
@@ -282,7 +282,7 @@ The symbolic models live in:
 
 During the build:
 
-- By default, CMake copies the committed pre-generated files into the build tree: `Position/vtest_derivation/generated` (or `generated_moving` when `CONFIG_VTEST_MOVING=y`) and `Orientation/vtest_derivation/generated`.
+- By default, CMake copies the committed pre-generated source-tree files from `Position/vtest_derivation/generated` (or `generated_moving` when `CONFIG_VTEST_MOVING=y`) into `build/<target>/src/modules/vision_target_estimator/vtest_derivation/generated/`, and from `Orientation/vtest_derivation/generated` into `build/<target>/src/modules/vision_target_estimator/vte_orientation_derivation/generated/`.
 - Setting `VTEST_SYMFORCE_GEN=ON` and having SymForce available regenerates both the position and orientation files at configure time.
 - Developers can refresh the committed reference outputs with `-DVTEST_UPDATE_COMMITTED_DERIVATION=ON`.
 

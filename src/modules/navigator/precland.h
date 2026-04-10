@@ -45,9 +45,9 @@
 #include <px4_platform_common/module_params.h>
 #include <uORB/Subscription.hpp>
 #include <uORB/topics/landing_target_pose.h>
-#include <uORB/topics/prec_land_status.h>
 
 #if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+#include <uORB/topics/prec_land_status.h>
 #include <uORB/topics/vision_target_est_orientation.h>
 #endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
@@ -127,9 +127,9 @@ private:
 	float _target_yaw{0.f};
 	bool _target_yaw_valid{false};
 	hrt_abstime _last_target_yaw_update{0};
-#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	uORB::Publication<prec_land_status_s> _prec_land_status_pub {ORB_ID(prec_land_status)};
 	void publish_prec_land_status(const bool prec_land_ongoing);
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 	bool _target_pose_valid{false}; /**< whether we have received a landing target position message */
 	bool _target_pose_updated{false}; /**< wether the landing target position message is updated */
@@ -154,13 +154,15 @@ private:
 	bool _is_activated {false}; /**< indicates if precland is activated */
 
 	DEFINE_PARAMETERS(
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+		(ParamInt<px4::params::PLD_YAW_EN>) _param_pld_yaw_en,
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 		(ParamFloat<px4::params::PLD_BTOUT>) _param_pld_btout,
 		(ParamFloat<px4::params::PLD_HACC_RAD>) _param_pld_hacc_rad,
 		(ParamFloat<px4::params::PLD_FAPPR_ALT>) _param_pld_fappr_alt,
 		(ParamFloat<px4::params::PLD_SRCH_ALT>) _param_pld_srch_alt,
 		(ParamFloat<px4::params::PLD_SRCH_TOUT>) _param_pld_srch_tout,
-		(ParamInt<px4::params::PLD_MAX_SRCH>) _param_pld_max_srch,
-		(ParamInt<px4::params::PLD_YAW_EN>) _param_pld_yaw_en
+		(ParamInt<px4::params::PLD_MAX_SRCH>) _param_pld_max_srch
 	)
 
 	// non-navigator parameters
