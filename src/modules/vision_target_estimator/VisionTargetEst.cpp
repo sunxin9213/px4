@@ -270,7 +270,6 @@ void VisionTargetEst::updateParams()
 
 	const uint32_t meas_updated_timeout_us = static_cast<uint32_t>(_param_vte_mupd_tout.get() * 1_s);
 	_vte_position.setMeasUpdatedTimeout(meas_updated_timeout_us);
-	_vte_orientation.setMeasUpdatedTimeout(meas_updated_timeout_us);
 
 	if (_vte_position_enabled && _position_estimator_running
 	    && !_vte_position.fusionEnabled()) {

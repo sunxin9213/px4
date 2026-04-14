@@ -544,15 +544,16 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 #endif // CONFIG_VTEST_MOVING
 
 	// If both GNSS and vision are available at startup, only keep the GNSS-first
-	// initialization path when bias averaging is explicitly enabled. Otherwise,
-	// trust the current vision position and activate the bias immediately.
-	const bool can_average_initial_bias = shouldSetBias(fusion_mask) && isBiasAveragingEnabled();
+	// path when bias averaging is explicitly enabled. Otherwise, trust vision
+	// and activate the bias immediately.
+	const bool has_vision_observation = fusion_mask.flags.fuse_vision;
+	const bool can_average_initial_bias = shouldSetBias(has_vision_observation) && isBiasAveragingEnabled();
 	const PreBiasReference initial_reference = selectInitialPosition(fusion_mask, observations, initial_position,
 			!can_average_initial_bias);
-	const bool average_initial_bias = shouldAverageInitialBias(fusion_mask, initial_reference);
+	const bool average_initial_bias = shouldAverageInitialBias(has_vision_observation, initial_reference);
 
 	// If the current GNSS/vision pair is already trusted, initialize both position and bias from that pair.
-	if (shouldSetBias(fusion_mask) && !average_initial_bias) {
+	if (shouldSetBias(has_vision_observation) && !average_initial_bias) {
 		PX4_DEBUG("VTE Position setting GNSS bias.");
 		const hrt_abstime sample_time = observations[obsIndex(ObsType::kFiducialMarker)].timestamp;
 		Vector3f gnss_sample{};
@@ -616,7 +617,8 @@ VTEPosition::PreBiasReference VTEPosition::selectInitialPosition(const ObsValidM
 		const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
 		const bool prefer_vision)
 {
-	// Select the best direct position source before the GNSS bias is trusted.
+	// Before the GNSS bias is ready, initialize from vision when requested and
+	// otherwise fall back to the available GNSS position source.
 	if (prefer_vision && fusion_mask.flags.fuse_vision) {
 		initial_position = observations[obsIndex(ObsType::kFiducialMarker)].meas_xyz;
 		return PreBiasReference::kVision;
@@ -722,7 +724,7 @@ void VTEPosition::updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 
 	const Vector3f initial_bias = gnss_sample - initial_position;
 
-	if (!_bias.averaging_active && shouldAverageInitialBias(fusion_mask)) {
+	if (!_bias.averaging_active && shouldAverageInitialBias(fusion_mask.flags.fuse_vision)) {
 		PX4_INFO("GNSS/vision bias observable, averaging initial GNSS bias.");
 		startBiasAveraging(initial_bias, sample_time);
 		return;
@@ -1238,7 +1240,7 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_gnss, Targ
 	obs.updated(vtest::Axis::y) = true;
 	obs.updated(vtest::Axis::z) = true;
 
-	// Keep track of the gps relative position
+	// Keep track of the latest GNSS relative position used for bias initialization.
 	_pos_rel_gnss.timestamp = obs.timestamp;
 	_pos_rel_gnss.valid = (PX4_ISFINITE(gps_relative_pos(0)) && PX4_ISFINITE(gps_relative_pos(1))
 			       && PX4_ISFINITE(gps_relative_pos(2)));

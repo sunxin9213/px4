@@ -118,16 +118,12 @@ void VTEOrientation::update()
 	}
 }
 
-bool VTEOrientation::initEstimator(const ObsValidMaskU &fusion_mask,
-				   const TargetObs observations[kObsTypeCount])
+bool VTEOrientation::initEstimator(const VisionObs &vision_obs)
 {
 	// Until a sensor measures the yaw rate, the estimator starts with zero yaw-rate.
 	OrientationStateVec state_init{};
 
-	// Yaw init
-	if (fusion_mask.flags.fuse_vision) {
-		state_init(KF_orientation::kYaw) = observations[obsIndex(ObsType::kFiducialMarker)].meas;
-	}
+	state_init(KF_orientation::kYaw) = vision_obs.yaw;
 
 	OrientationStateVec state_var_init;
 	state_var_init.setAll(fmaxf(_param_vte_yaw_unc_in.get(), kMinVariance));
@@ -156,35 +152,17 @@ void VTEOrientation::predictionStep(float dt)
 
 bool VTEOrientation::performUpdateStep()
 {
-	ObsValidMaskU fusion_mask{};
-	resetObservations();
-	// Gather the latest observations from each enabled data source.
-	processObservations(fusion_mask, _obs_buffer);
+	VisionObs vision_obs{};
 
-	if (fusion_mask.value == 0) {
+	if (!_vte_aid_mask.flags.use_vision_pos || !processObsVision(vision_obs)) {
 		return false;
 	}
 
-	if (!_estimator_initialized && !initEstimator(fusion_mask, _obs_buffer)) {
+	if (!_estimator_initialized && !initEstimator(vision_obs)) {
 		return false;
 	}
 
-	return fuseActiveMeasurements(fusion_mask, _obs_buffer);
-}
-
-void VTEOrientation::resetObservations()
-{
-	for (auto &obs : _obs_buffer) {
-		obs = {};
-	}
-}
-
-void VTEOrientation::processObservations(ObsValidMaskU &fusion_mask,
-		TargetObs observations[kObsTypeCount])
-{
-	fusion_mask.flags.fuse_vision =
-		_vte_aid_mask.flags.use_vision_pos &&
-		processObsVision(observations[obsIndex(ObsType::kFiducialMarker)]);
+	return fuseMeas(vision_obs);
 }
 
 bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw) const
@@ -207,7 +185,7 @@ bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiduc
 	return true;
 }
 
-bool VTEOrientation::processObsVision(TargetObs &obs)
+bool VTEOrientation::processObsVision(VisionObs &vision_obs)
 {
 	fiducial_marker_yaw_report_s fiducial_marker_yaw;
 
@@ -219,49 +197,29 @@ bool VTEOrientation::processObsVision(TargetObs &obs)
 	const float min_ev_angle_var = sq(fmaxf(_param_vte_ev_angle_noise.get(), kMinObservationNoise));
 	const float yaw_unc = fmaxf(fiducial_marker_yaw.yaw_var_ned, min_ev_angle_var);
 
-	obs.timestamp = fiducial_marker_yaw.timestamp_sample;
-	obs.updated = true;
-	obs.meas = wrap_pi(fiducial_marker_yaw.yaw_ned);
-	obs.meas_unc = yaw_unc;
-	obs.meas_h_theta(KF_orientation::kYaw) = 1.f;
-	obs.type = ObsType::kFiducialMarker;
+	vision_obs.timestamp = fiducial_marker_yaw.timestamp_sample;
+	vision_obs.yaw = wrap_pi(fiducial_marker_yaw.yaw_ned);
+	vision_obs.yaw_var = yaw_unc;
 
 	return true;
 }
 
-bool VTEOrientation::fuseActiveMeasurements(ObsValidMaskU &fusion_mask,
-		const TargetObs observations[kObsTypeCount])
-{
-	bool meas_fused = false;
-
-	// Fuse vision position
-	if (fusion_mask.flags.fuse_vision) {
-		meas_fused |= fuseMeas(observations[obsIndex(ObsType::kFiducialMarker)]);
-	}
-
-	return meas_fused;
-}
-
-bool VTEOrientation::fuseMeas(const TargetObs &target_obs)
+bool VTEOrientation::fuseMeas(const VisionObs &vision_obs)
 {
 	vte_aid_source1d_s target_innov = {};
 	const float nis_threshold = fmaxf(_param_vte_yaw_nis_thre.get(), kMinNisThreshold);
 
-	target_innov.timestamp_sample = target_obs.timestamp;
+	target_innov.timestamp_sample = vision_obs.timestamp;
 	target_innov.timestamp = hrt_absolute_time();
 	target_innov.time_last_predict = _last_predict;
 	target_innov.time_since_meas_ms = static_cast<float>(signedTimeDiffUs(
-			_last_predict, target_obs.timestamp)) * kMicrosecondsToMilliseconds;
+			_last_predict, vision_obs.timestamp)) * kMicrosecondsToMilliseconds;
 
-	if (!target_obs.updated) {
-		target_innov.fusion_status = static_cast<uint8_t>(FusionStatus::kIdle);
-		_vte_aid_ev_yaw_pub.publish(target_innov);
-		return false;
-	}
+	OrientationStateVec meas_h_theta{};
+	meas_h_theta(KF_orientation::kYaw) = 1.f;
 
 	const KF_orientation::ScalarMeas meas_input{
-		target_obs.timestamp, target_obs.meas, target_obs.meas_unc,
-		target_obs.meas_h_theta};
+		vision_obs.timestamp, vision_obs.yaw, vision_obs.yaw_var, meas_h_theta};
 
 	target_innov.observation = meas_input.val;
 	target_innov.observation_variance = meas_input.unc;

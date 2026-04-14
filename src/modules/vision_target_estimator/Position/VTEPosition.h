@@ -109,7 +109,7 @@ public:
 	{
 		return _estimator_initialized && hasTimedOut(_last_update, _vte_timeout_us);
 	}
-	// TODO: Could be more strict and require a relative position meas (vision, GNSS)
+	// TODO: Could be more strict and require a relative-position aid source.
 	bool fusionEnabled() const { return _vte_aid_mask.value != 0; }
 
 protected:
@@ -176,7 +176,7 @@ private:
 		struct {
 			uint8_t fuse_target_gps_pos : 1; ///< bit0: target GPS position ready to be fused
 			uint8_t fuse_uav_gps_vel    : 1; ///< bit1: UAV GPS velocity ready to be fused
-			uint8_t fuse_vision         : 1; ///< bit2: external vision-relative position ready to be fused
+			uint8_t fuse_vision         : 1; ///< bit2: vision relative-position ready to be fused
 			uint8_t fuse_mission_pos    : 1; ///< bit3: mission position ready to be fused
 			uint8_t fuse_target_gps_vel : 1; ///< bit4: target GPS velocity ready to be fused
 			uint8_t reserved            : 3; ///< bits5..7: reserved for future use
@@ -226,10 +226,10 @@ private:
 		return diff <= timeout_us;
 	}
 
-	// Only estimate the GNSS bias if we have a GNSS estimation and a secondary source of position
-	inline bool shouldSetBias(const ObsValidMaskU &fusion_mask) const
+	// Only estimate the GNSS bias if we have a GNSS estimate and vision.
+	inline bool shouldSetBias(const bool has_vision_observation) const
 	{
-		return _pos_rel_gnss.valid && isMeasRecent(_pos_rel_gnss.timestamp) && fusion_mask.flags.fuse_vision;
+		return _pos_rel_gnss.valid && isMeasRecent(_pos_rel_gnss.timestamp) && has_vision_observation;
 	};
 
 	inline bool isBiasAveragingEnabled() const
@@ -237,16 +237,16 @@ private:
 		return getBiasAveragingThreshold() > 0.f && (getBiasAveragingTimeoutUs() > 0);
 	}
 
-	inline bool shouldAverageInitialBias(const ObsValidMaskU &fusion_mask,
+	inline bool shouldAverageInitialBias(const bool has_vision_observation,
 					     const PreBiasReference reference) const
 	{
-		return shouldSetBias(fusion_mask) && (reference == PreBiasReference::kGnss)
+		return shouldSetBias(has_vision_observation) && (reference == PreBiasReference::kGnss)
 		       && isBiasAveragingEnabled();
 	}
 
-	inline bool shouldAverageInitialBias(const ObsValidMaskU &fusion_mask) const
+	inline bool shouldAverageInitialBias(const bool has_vision_observation) const
 	{
-		return shouldAverageInitialBias(fusion_mask, _pre_bias_reference);
+		return shouldAverageInitialBias(has_vision_observation, _pre_bias_reference);
 	}
 
 	inline bool shouldBlockVisionFusionUntilBiasReady() const

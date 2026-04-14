@@ -88,10 +88,6 @@ public:
 	{
 		_meas_recent_timeout_us = tout;
 	}
-	void setMeasUpdatedTimeout(uint32_t tout)
-	{
-		_meas_updated_timeout_us = tout;
-	}
 	void setVteAidMask(uint16_t mask_value)
 	{
 		_vte_aid_mask.value = mask_value;
@@ -104,7 +100,7 @@ public:
 	bool fusionEnabled() const
 	{
 		return _vte_aid_mask.flags.use_vision_pos;
-	} // only vision yaw measurements are handled
+	}
 
 protected:
 	/*
@@ -120,35 +116,13 @@ protected:
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 
 private:
-	enum class ObsType : uint8_t { kFiducialMarker, kTypeCount };
-
-	static constexpr size_t kObsTypeCount = static_cast<size_t>(ObsType::kTypeCount);
-	static constexpr size_t obsIndex(ObsType type)
-	{
-		return static_cast<size_t>(type);
-	}
-
-	union ObsValidMaskU {
-		struct {
-			uint8_t fuse_vision : 1; ///< bit0: external vision data ready to be fused
-			uint8_t reserved    : 7; ///< bit1..7: reserved for future use
-		} flags;
-
-		uint8_t value{0};
-	};
-
-	static_assert(sizeof(ObsValidMaskU) == 1, "Unexpected masking size");
-
-	struct TargetObs {
-		ObsType type;
+	struct VisionObs {
 		hrt_abstime timestamp = 0;
-		bool updated = false;
-		float meas{};
-		float meas_unc{};
-		KF_orientation::VectorState meas_h_theta{};
+		float yaw{};
+		float yaw_var{};
 	};
 
-	bool initEstimator(const ObsValidMaskU &fusion_mask, const TargetObs observations[kObsTypeCount]);
+	bool initEstimator(const VisionObs &vision_obs);
 	bool performUpdateStep();
 	void predictionStep(float dt);
 
@@ -157,29 +131,17 @@ private:
 		return !hasTimedOut(ts, _meas_recent_timeout_us);
 	}
 
-	inline bool isMeasUpdated(hrt_abstime ts) const
-	{
-		return !hasTimedOut(ts, _meas_updated_timeout_us);
-	}
-
-	void processObservations(ObsValidMaskU &fusion_mask,
-				 TargetObs observations[kObsTypeCount]);
-	bool fuseActiveMeasurements(ObsValidMaskU &fusion_mask, const TargetObs observations[kObsTypeCount]);
-
 	/* Vision data */
 	bool isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw) const;
-	bool processObsVision(TargetObs &obs);
-
-	bool fuseMeas(const TargetObs &target_pos_obs);
+	bool processObsVision(VisionObs &vision_obs);
+	bool fuseMeas(const VisionObs &vision_obs);
 	void publishTarget();
-	void resetObservations();
 
 	uORB::Subscription _fiducial_marker_yaw_report_sub{ORB_ID(fiducial_marker_yaw_report)};
 
 	bool _estimator_initialized{false};
 
 	KF_orientation _target_est_yaw{};
-	TargetObs _obs_buffer[kObsTypeCount] {};
 	vision_target_est_orientation_s _orientation_msg{};
 
 	hrt_abstime _last_predict{0}; // timestamp of last filter prediction
@@ -191,7 +153,6 @@ private:
 	uint32_t _vte_timeout_us{3_s};
 	uint32_t _target_valid_timeout_us{2_s};
 	uint32_t _meas_recent_timeout_us{1_s};
-	uint32_t _meas_updated_timeout_us{100_ms};
 	SensorFusionMaskU _vte_aid_mask{};
 
 	DEFINE_PARAMETERS(
