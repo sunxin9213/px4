@@ -37,6 +37,16 @@
 option(VTEST_SYMFORCE_GEN "vtest generate symforce output" OFF)
 option(VTEST_UPDATE_COMMITTED_DERIVATION "Rewrite committed default generated files" OFF)
 
+function(vtest_generated_files_in_dir out_var base_dir)
+	set(files)
+
+	foreach(file_name ${ARGN})
+		list(APPEND files ${base_dir}/${file_name})
+	endforeach()
+
+	set(${out_var} "${files}" PARENT_SCOPE)
+endfunction()
+
 # Check if symforce is available
 execute_process(
 	COMMAND ${PYTHON_EXECUTABLE} -m symforce.symbolic
@@ -54,35 +64,29 @@ endif()
 set(VTEST_DERIVATION_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Position/vtest_derivation)
 set(VTEST_PREGENERATED_STATIC_DIR ${VTEST_DERIVATION_SRC_DIR}/generated)
 set(VTEST_PREGENERATED_MOVING_DIR ${VTEST_DERIVATION_SRC_DIR}/generated_moving)
-
-set(VTEST_PREGENERATED_STATIC_FILES
-	${VTEST_PREGENERATED_STATIC_DIR}/state.h
-	${VTEST_PREGENERATED_STATIC_DIR}/predictCov.h
-	${VTEST_PREGENERATED_STATIC_DIR}/computeInnovCov.h
-	${VTEST_PREGENERATED_STATIC_DIR}/predictState.h
-	${VTEST_PREGENERATED_STATIC_DIR}/getTransitionMatrix.h
-	${VTEST_PREGENERATED_STATIC_DIR}/applyCorrection.h
+set(VTEST_POSITION_GENERATED_HEADERS
+	state.h
+	predictCov.h
+	computeInnovCov.h
+	predictState.h
+	getTransitionMatrix.h
+	applyCorrection.h
 )
 
-set(VTEST_PREGENERATED_MOVING_FILES
-	${VTEST_PREGENERATED_MOVING_DIR}/state.h
-	${VTEST_PREGENERATED_MOVING_DIR}/predictCov.h
-	${VTEST_PREGENERATED_MOVING_DIR}/computeInnovCov.h
-	${VTEST_PREGENERATED_MOVING_DIR}/predictState.h
-	${VTEST_PREGENERATED_MOVING_DIR}/getTransitionMatrix.h
-	${VTEST_PREGENERATED_MOVING_DIR}/applyCorrection.h
+vtest_generated_files_in_dir(VTEST_PREGENERATED_STATIC_FILES
+	${VTEST_PREGENERATED_STATIC_DIR}
+	${VTEST_POSITION_GENERATED_HEADERS}
+)
+vtest_generated_files_in_dir(VTEST_PREGENERATED_MOVING_FILES
+	${VTEST_PREGENERATED_MOVING_DIR}
+	${VTEST_POSITION_GENERATED_HEADERS}
 )
 
 set(VTEST_DERIVATION_DST_DIR ${CMAKE_CURRENT_BINARY_DIR}/vtest_derivation)
 file(MAKE_DIRECTORY ${VTEST_DERIVATION_DST_DIR})
-
-set(VTEST_GENERATED_FILE_LIST_DST
-	${VTEST_DERIVATION_DST_DIR}/generated/state.h
-	${VTEST_DERIVATION_DST_DIR}/generated/predictCov.h
-	${VTEST_DERIVATION_DST_DIR}/generated/computeInnovCov.h
-	${VTEST_DERIVATION_DST_DIR}/generated/predictState.h
-	${VTEST_DERIVATION_DST_DIR}/generated/getTransitionMatrix.h
-	${VTEST_DERIVATION_DST_DIR}/generated/applyCorrection.h
+vtest_generated_files_in_dir(VTEST_GENERATED_FILE_LIST_DST
+	${VTEST_DERIVATION_DST_DIR}/generated
+	${VTEST_POSITION_GENERATED_HEADERS}
 )
 
 # Use one file as the dependency anchor. The custom_command OUTPUT will ensure all are generated.
@@ -91,17 +95,20 @@ set(VTEST_GENERATED_DERIVATION_INCLUDE_PATH ${CMAKE_CURRENT_BINARY_DIR})
 
 set(VTEST_ORIENTATION_DERIVATION_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Orientation/vtest_derivation)
 set(VTEST_ORIENTATION_PREGENERATED_DIR ${VTEST_ORIENTATION_DERIVATION_SRC_DIR}/generated)
-set(VTEST_ORIENTATION_PREGENERATED_FILES
-	${VTEST_ORIENTATION_PREGENERATED_DIR}/predictState.h
-	${VTEST_ORIENTATION_PREGENERATED_DIR}/getTransitionMatrix.h
-	${VTEST_ORIENTATION_PREGENERATED_DIR}/predictCov.h
+set(VTEST_ORIENTATION_GENERATED_HEADERS
+	predictState.h
+	getTransitionMatrix.h
+	predictCov.h
+)
+vtest_generated_files_in_dir(VTEST_ORIENTATION_PREGENERATED_FILES
+	${VTEST_ORIENTATION_PREGENERATED_DIR}
+	${VTEST_ORIENTATION_GENERATED_HEADERS}
 )
 set(VTEST_ORIENTATION_DERIVATION_DST_DIR ${CMAKE_CURRENT_BINARY_DIR}/vte_orientation_derivation)
 file(MAKE_DIRECTORY ${VTEST_ORIENTATION_DERIVATION_DST_DIR})
-set(VTEST_ORIENTATION_GENERATED_FILE_LIST_DST
-	${VTEST_ORIENTATION_DERIVATION_DST_DIR}/generated/predictState.h
-	${VTEST_ORIENTATION_DERIVATION_DST_DIR}/generated/getTransitionMatrix.h
-	${VTEST_ORIENTATION_DERIVATION_DST_DIR}/generated/predictCov.h
+vtest_generated_files_in_dir(VTEST_ORIENTATION_GENERATED_FILE_LIST_DST
+	${VTEST_ORIENTATION_DERIVATION_DST_DIR}/generated
+	${VTEST_ORIENTATION_GENERATED_HEADERS}
 )
 set(VTEST_ORIENTATION_GENERATED_FILES ${VTEST_ORIENTATION_DERIVATION_DST_DIR}/generated/predictCov.h)
 
@@ -280,7 +287,8 @@ if(CONFIG_MODULES_VISION_TARGET_ESTIMATOR)
 			px4_work_queue
 	)
 
-	target_include_directories(modules__vision_target_estimator BEFORE PRIVATE
+	# Public because module headers expose generated vtest/vte_orientation headers.
+	target_include_directories(modules__vision_target_estimator BEFORE PUBLIC
 		${VTEST_GENERATED_DERIVATION_INCLUDE_PATH}
 	)
 endif()

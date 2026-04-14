@@ -196,7 +196,7 @@ public:
 		state = state + K * innov;
 		applied_state_after.push_back(state);
 
-		matrix::Matrix<float, 2, 1> K_mat = K;
+		const matrix::Matrix<float, 2, 1> &K_mat = K;
 
 		cov = cov - (K_mat * K.transpose()) * innov_var;
 	}
@@ -456,7 +456,7 @@ TEST_F(VTEOosmTest, RejectsStaleWhenNowExceedsHistoryWindow)
 	EXPECT_EQ(empty_res.status, vte::FusionStatus::kRejectEmpty);
 }
 
-TEST_F(VTEOosmTest, FusesOosmBetweenSamples_Simplified)
+TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 {
 	// WHY: Ensure OOSM (delayed fusion) yields a result equivalent to
 	// fusing the measurement sequentially at the correct time.
@@ -539,7 +539,7 @@ TEST_F(VTEOosmTest, FusesOosmBetweenSamples_Simplified)
 	EXPECT_NEAR(val_oosm_cov, P_truth(0, 0), 0.01f) << "Covariance mismatch exceeds approximation tolerance";
 }
 
-TEST_F(VTEOosmTest2d, FusesOosm2d_TruthComparison)
+TEST_F(VTEOosmTest2d, FusesOosm2dTruthComparison)
 {
 	// WHY: Verify that 2D OOSM (with matrix projection) matches sequential fusion.
 	// WHAT: Run a filter in which the measurement comes on time and compare it with
@@ -600,7 +600,7 @@ TEST_F(VTEOosmTest2d, FusesOosm2d_TruthComparison)
 	StateVec2 K = P_truth * meas.H / innov_var; // Simple K calculation for this scope
 
 	// Manual correction
-	matrix::Matrix<float, 2, 1> K_mat = K;
+	const matrix::Matrix<float, 2, 1> &K_mat = K;
 	x_truth = x_truth + K * innov;
 	P_truth = P_truth - (K_mat * K.transpose()) * innov_var;
 

@@ -31,45 +31,53 @@
 #
 ############################################################################
 
+set(VTEST_TEST_COMMON_INCLUDES
+	${CMAKE_CURRENT_SOURCE_DIR}/..
+	${CMAKE_CURRENT_SOURCE_DIR}/../Position
+)
+
 px4_add_unit_gtest(
 	SRC TEST_VTEOosm.cpp
-	INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/..
-	         ${CMAKE_CURRENT_SOURCE_DIR}/../Position
+	INCLUDES ${VTEST_TEST_COMMON_INCLUDES}
 )
 
 px4_add_unit_gtest(
 	SRC TEST_VTE_KF_position.cpp
-	INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/..
-	         ${CMAKE_CURRENT_SOURCE_DIR}/../Position
+	INCLUDES ${VTEST_TEST_COMMON_INCLUDES}
 	LINKLIBS modules__vision_target_estimator
 )
 
 px4_add_unit_gtest(
 	SRC TEST_VTE_KF_orientation.cpp
-	INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/..
-	         ${CMAKE_CURRENT_SOURCE_DIR}/../Position
+	INCLUDES ${VTEST_TEST_COMMON_INCLUDES}
 	LINKLIBS modules__vision_target_estimator
 )
 
 px4_add_functional_gtest(
 	SRC TEST_VTEPosition.cpp
-	INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/..
-	         ${CMAKE_CURRENT_SOURCE_DIR}/../Position
+	INCLUDES ${VTEST_TEST_COMMON_INCLUDES}
 	LINKLIBS modules__vision_target_estimator
 	         geo
 )
 
 px4_add_functional_gtest(
 	SRC TEST_VTEOrientation.cpp
-	INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/..
-	         ${CMAKE_CURRENT_SOURCE_DIR}/../Position
+	INCLUDES ${VTEST_TEST_COMMON_INCLUDES}
 	LINKLIBS modules__vision_target_estimator
 )
 
 px4_add_functional_gtest(
 	SRC TEST_VTE_VisionTargetEst.cpp
-	INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/..
-	         ${CMAKE_CURRENT_SOURCE_DIR}/../Position
+	INCLUDES ${VTEST_TEST_COMMON_INCLUDES}
 	LINKLIBS modules__vision_target_estimator
 	         geo
 )
+
+# These tests include headers that pull in the generated position state directly.
+foreach(vtest_target
+		unit-TEST_VTE_KF_position
+		functional-TEST_VTEPosition
+		functional-TEST_VTE_VisionTargetEst
+)
+	add_dependencies(${vtest_target} ${VTEST_GENERATED_TARGET})
+endforeach()
