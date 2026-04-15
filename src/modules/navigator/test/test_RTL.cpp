@@ -48,7 +48,6 @@
 #include <lib/geo/geo.h>
 #include <parameters/param.h>
 #include <uORB/uORB.h>
-#include <uORB/topics/home_position.h>
 #include <uORB/topics/vehicle_status.h>
 #include <uORB/topics/wind.h>
 
