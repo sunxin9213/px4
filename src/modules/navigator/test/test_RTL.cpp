@@ -31,11 +31,16 @@
  *
  ****************************************************************************/
 
+/**
+ * @file test_RTL.cpp
+ *
+ * @author Jonas Perolini <jonspero@me.com>
+ *
+ */
+
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cmath>
-#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -49,6 +54,7 @@
 
 #include "navigator.h"
 #include "rtl.h"
+#include "support/vector_mission_item_store.h"
 
 extern "C" int dataman_main(int argc, char *argv[]);
 
@@ -120,7 +126,8 @@ mission_item_s makeLandApproachItem(double lat, double lon, float altitude, floa
 	return item;
 }
 
-PositionYawSetpoint makePositionFromOffset(double base_lat, double base_lon, float north_m, float east_m, float alt)
+PositionYawSetpoint makePositionYawSetpointFromOffset(double base_lat, double base_lon, float north_m, float east_m,
+		float alt)
 {
 	MapProjection ref{base_lat, base_lon};
 	PositionYawSetpoint position{};
@@ -193,74 +200,41 @@ struct ReadFailureCase {
 	uint8_t expected_count;
 };
 
-/**
- * @brief Safe-point loader with optional read failures.
- */
-class VectorMissionItemLoader
-{
-public:
-	void setItems(const std::vector<mission_item_s> &items)
-	{
-		_items = items;
-		_load_failure_indices.clear();
-	}
-
-	void setLoadFailureIndices(std::initializer_list<int32_t> indices)
-	{
-		_load_failure_indices.assign(indices.begin(), indices.end());
-	}
-
-protected:
-	bool loadItemFromVector(int32_t index, mission_item_s &mission_item) const
-	{
-		if (std::find(_load_failure_indices.begin(), _load_failure_indices.end(), index)
-		    != _load_failure_indices.end()) {
-			return false;
-		}
-
-		if (index < 0 || index >= static_cast<int32_t>(_items.size())) {
-			return false;
-		}
-
-		mission_item = _items[static_cast<size_t>(index)];
-		return true;
-	}
-
-private:
-	std::vector<mission_item_s> _items;
-	std::vector<int32_t> _load_failure_indices;
-};
-
 } // namespace
 
 /**
  * @brief RTL test peer with vector-backed safe points.
  */
-class RTLTestPeer : public RTL, public VectorMissionItemLoader
+class RTLTestPeer : public RTL
 {
 public:
 	explicit RTLTestPeer(Navigator *navigator) : RTL(navigator) {}
 
 	void resetSafePointStatsForTest()
 	{
-		setItems({});
+		_safe_point_store.setItems({});
 		_stats = {};
 		_safe_points_updated = false;
 	}
 
 	void setSafePointsForTest(const std::vector<mission_item_s> &items)
 	{
-		setItems(items);
+		_safe_point_store.setItems(items);
 		_stats = {};
-		_stats.num_items = static_cast<uint16_t>(items.size());
+		_stats.num_items = static_cast<uint16_t>(_safe_point_store.itemCount());
 		_safe_points_updated = true;
+	}
+
+	void setLoadFailureIndices(std::initializer_list<int32_t> indices)
+	{
+		_safe_point_store.setLoadFailureIndices(indices);
 	}
 
 protected:
 	bool loadSafePointItemWait(int seq, mission_item_s &item, hrt_abstime timeout) const override
 	{
 		(void)timeout;
-		return loadItemFromVector(seq, item);
+		return _safe_point_store.loadItem(seq, item);
 	}
 
 public:
@@ -300,6 +274,9 @@ public:
 	{
 		return makeVtolLandApproachPoint(mission_item, home_altitude_amsl);
 	}
+
+private:
+	navigator_test::VectorMissionItemStore _safe_point_store{};
 };
 
 /**
@@ -322,7 +299,7 @@ protected:
 		param_reset_all();
 
 		_rtl.resetSafePointStatsForTest();
-		publishHomePosition(makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt));
+		publishHomePosition(makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt));
 		publishVehicleStatus(false, vehicle_status_s::VEHICLE_TYPE_FIXED_WING);
 		publishWind(0.f, 0.f);
 	}
@@ -400,9 +377,9 @@ protected:
 	ApproachGeometry makeApproachGeometry() const
 	{
 		return ApproachGeometry{
-			makePositionFromOffset(kBaseLat, kBaseLon, 100.f, 100.f, kAlt),
-			makePositionFromOffset(kBaseLat, kBaseLon, 150.f, 100.f, kAlt + 20.f),
-			makePositionFromOffset(kBaseLat, kBaseLon, 50.f, 100.f, kAlt + 20.f),
+			makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 100.f, 100.f, kAlt),
+			makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 150.f, 100.f, kAlt + 20.f),
+			makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 50.f, 100.f, kAlt + 20.f),
 		};
 	}
 
@@ -418,7 +395,7 @@ TEST_F(RTLTest, ChooseBestLandingApproachRequiresLandLocation)
 	// GIVEN: A valid loiter and no land point.
 	publishWind(1.f, 0.f);
 
-	const PositionYawSetpoint north_approach = makePositionFromOffset(kBaseLat, kBaseLon, 50.f, 0.f, kAlt + 20.f);
+	const PositionYawSetpoint north_approach = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 50.f, 0.f, kAlt + 20.f);
 	land_approaches_s vtol_land_approaches{};
 	vtol_land_approaches.approaches[0] = makeLoiterPoint(north_approach);
 
@@ -504,11 +481,11 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_F(RTLTest, ScanVtolLandApproachBlockStopsAtNextRallyPoint)
 {
 	// GIVEN: One block with two loiters, then a new rally point.
-	const PositionYawSetpoint land_1 = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
-	const PositionYawSetpoint loiter_1 = makePositionFromOffset(kBaseLat, kBaseLon, 50.f, 0.f, kAlt + 20.f);
-	const PositionYawSetpoint loiter_2 = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 50.f, kAlt + 30.f);
-	const PositionYawSetpoint land_2 = makePositionFromOffset(kBaseLat, kBaseLon, 200.f, 0.f, kAlt);
-	const PositionYawSetpoint loiter_3 = makePositionFromOffset(kBaseLat, kBaseLon, 250.f, 0.f, kAlt + 40.f);
+	const PositionYawSetpoint land_1 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint loiter_1 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 50.f, 0.f, kAlt + 20.f);
+	const PositionYawSetpoint loiter_2 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 50.f, kAlt + 30.f);
+	const PositionYawSetpoint land_2 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 200.f, 0.f, kAlt);
+	const PositionYawSetpoint loiter_3 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 250.f, 0.f, kAlt + 40.f);
 
 	_rtl.setSafePointsForTest({
 		makeSafePointItem(land_1.lat, land_1.lon, land_1.alt, NAV_FRAME_GLOBAL),
@@ -536,7 +513,7 @@ TEST_F(RTLTest, ScanVtolLandApproachBlockStopsAtNextRallyPoint)
 TEST_F(RTLTest, ScanVtolLandApproachBlockCapsApproachCount)
 {
 	// GIVEN: More valid loiters than the block can hold.
-	const PositionYawSetpoint land = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint land = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
 	std::vector<mission_item_s> mission_items{
 		makeSafePointItem(land.lat, land.lon, land.alt, NAV_FRAME_GLOBAL),
 	};
@@ -544,7 +521,7 @@ TEST_F(RTLTest, ScanVtolLandApproachBlockCapsApproachCount)
 	PositionYawSetpoint last_included{};
 
 	for (uint8_t i = 0; i < land_approaches_s::num_approaches_max + 2; ++i) {
-		const PositionYawSetpoint approach = makePositionFromOffset(kBaseLat, kBaseLon, 25.f * (i + 1), 0.f,
+		const PositionYawSetpoint approach = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 25.f * (i + 1), 0.f,
 						     kAlt + 10.f + i);
 
 		if (i == land_approaches_s::num_approaches_max - 1) {
@@ -564,7 +541,7 @@ TEST_F(RTLTest, ScanVtolLandApproachBlockCapsApproachCount)
 	// THEN: The result stops at the hard limit.
 	ASSERT_TRUE(found_approach);
 	EXPECT_EQ(countValidApproaches(scanned_block), land_approaches_s::num_approaches_max);
-	expectLoiterPointNear(scanned_block.approaches[0], makePositionFromOffset(kBaseLat, kBaseLon, 25.f, 0.f, kAlt + 10.f));
+	expectLoiterPointNear(scanned_block.approaches[0], makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 25.f, 0.f, kAlt + 10.f));
 	expectLoiterPointNear(scanned_block.approaches[land_approaches_s::num_approaches_max - 1], last_included);
 }
 
@@ -573,9 +550,9 @@ TEST_F(RTLTest, ScanVtolLandApproachBlockCapsApproachCount)
 TEST_F(RTLTest, ScanVtolLandApproachBlockHandlesEmptyBlockBeforeNextRallyPoint)
 {
 	// GIVEN: A rally point followed immediately by another rally point.
-	const PositionYawSetpoint land_1 = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
-	const PositionYawSetpoint land_2 = makePositionFromOffset(kBaseLat, kBaseLon, 100.f, 0.f, kAlt);
-	const PositionYawSetpoint loiter = makePositionFromOffset(kBaseLat, kBaseLon, 150.f, 0.f, kAlt + 20.f);
+	const PositionYawSetpoint land_1 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint land_2 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 100.f, 0.f, kAlt);
+	const PositionYawSetpoint loiter = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 150.f, 0.f, kAlt + 20.f);
 
 	_rtl.setSafePointsForTest({
 		makeSafePointItem(land_1.lat, land_1.lon, land_1.alt, NAV_FRAME_GLOBAL),
@@ -598,7 +575,7 @@ TEST_F(RTLTest, ScanVtolLandApproachBlockHandlesEmptyBlockBeforeNextRallyPoint)
 TEST_F(RTLTest, ScanVtolLandApproachBlockHandlesEmptyBlockAtMissionEnd)
 {
 	// GIVEN: A mission that ends with a rally point.
-	const PositionYawSetpoint land = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint land = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
 
 	_rtl.setSafePointsForTest({
 		makeSafePointItem(land.lat, land.lon, land.alt, NAV_FRAME_GLOBAL),
@@ -630,9 +607,9 @@ TEST_P(ScanVtolLandApproachBlockReadFailureTest, ScanVtolLandApproachBlockHandle
 	const ReadFailureCase &test_case = GetParam();
 
 	// GIVEN: One rally point with two loiters.
-	const PositionYawSetpoint land = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
-	const PositionYawSetpoint loiter_1 = makePositionFromOffset(kBaseLat, kBaseLon, 50.f, 0.f, kAlt + 20.f);
-	const PositionYawSetpoint loiter_2 = makePositionFromOffset(kBaseLat, kBaseLon, 100.f, 0.f, kAlt + 30.f);
+	const PositionYawSetpoint land = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint loiter_1 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 50.f, 0.f, kAlt + 20.f);
+	const PositionYawSetpoint loiter_2 = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 100.f, 0.f, kAlt + 30.f);
 	const std::vector<mission_item_s> mission_items{
 		makeSafePointItem(land.lat, land.lon, land.alt, NAV_FRAME_GLOBAL),
 		makeLandApproachItem(loiter_1.lat, loiter_1.lon, loiter_1.alt, kApproachRadius),
@@ -674,9 +651,9 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_F(RTLTest, FindAssociatedSafePointIndexRejectsFarSafePoints)
 {
 	// GIVEN: One rally point outside the threshold and one inside.
-	const PositionYawSetpoint rtl_destination = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
-	const PositionYawSetpoint outside_safe_point = makePositionFromOffset(kBaseLat, kBaseLon, 10.25f, 0.f, kAlt);
-	const PositionYawSetpoint inside_safe_point = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 9.75f, kAlt);
+	const PositionYawSetpoint rtl_destination = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint outside_safe_point = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 10.25f, 0.f, kAlt);
+	const PositionYawSetpoint inside_safe_point = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 9.75f, kAlt);
 
 	_rtl.setSafePointsForTest({
 		makeSafePointItem(outside_safe_point.lat, outside_safe_point.lon, outside_safe_point.alt, NAV_FRAME_GLOBAL),
@@ -703,9 +680,9 @@ TEST_F(RTLTest, FindAssociatedSafePointIndexRejectsFarSafePoints)
 TEST_F(RTLTest, FindAssociatedSafePointIndexReturnsFirstMatch)
 {
 	// GIVEN: Two nearby valid rally points.
-	const PositionYawSetpoint rtl_destination = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
-	const PositionYawSetpoint first_safe_point = makePositionFromOffset(kBaseLat, kBaseLon, 4.f, 0.f, kAlt);
-	const PositionYawSetpoint second_safe_point = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 5.f, kAlt);
+	const PositionYawSetpoint rtl_destination = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint first_safe_point = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 4.f, 0.f, kAlt);
+	const PositionYawSetpoint second_safe_point = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 5.f, kAlt);
 
 	_rtl.setSafePointsForTest({
 		makeSafePointItem(first_safe_point.lat, first_safe_point.lon, first_safe_point.alt, NAV_FRAME_GLOBAL),
@@ -732,9 +709,9 @@ TEST_F(RTLTest, FindAssociatedSafePointIndexReturnsFirstMatch)
 TEST_F(RTLTest, FindAssociatedSafePointIndexHandlesReadFailure)
 {
 	// GIVEN: A matching rally point hidden behind a failed read.
-	const PositionYawSetpoint rtl_destination = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
-	const PositionYawSetpoint skipped_safe_point = makePositionFromOffset(kBaseLat, kBaseLon, 4.f, 0.f, kAlt);
-	const PositionYawSetpoint later_safe_point = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 5.f, kAlt);
+	const PositionYawSetpoint rtl_destination = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint skipped_safe_point = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 4.f, 0.f, kAlt);
+	const PositionYawSetpoint later_safe_point = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 5.f, kAlt);
 
 	_rtl.setSafePointsForTest({
 		makeSafePointItem(skipped_safe_point.lat, skipped_safe_point.lon, skipped_safe_point.alt, NAV_FRAME_GLOBAL),
@@ -759,8 +736,8 @@ TEST_F(RTLTest, FindAssociatedSafePointIndexHandlesReadFailure)
 TEST_F(RTLTest, FindAssociatedSafePointIndexSkipsInvalidRallyPoints)
 {
 	// GIVEN: One invalid nearby rally point followed by a valid nearby rally point.
-	const PositionYawSetpoint rtl_destination = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
-	const PositionYawSetpoint valid_safe_point = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 5.f, kAlt);
+	const PositionYawSetpoint rtl_destination = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 0.f, kAlt);
+	const PositionYawSetpoint valid_safe_point = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 5.f, kAlt);
 
 	_rtl.setSafePointsForTest({
 		makeSafePointItem(91.0, kBaseLon, kAlt, NAV_FRAME_GLOBAL),
@@ -926,8 +903,8 @@ ExtractValidSafePointPositionCase{
 TEST_F(RTLTest, MakeVtolLandApproachPointConvertsRelativeAndAbsoluteAltitude)
 {
 	// GIVEN: Absolute and relative loiter items in both MAVLink frame variants.
-	const PositionYawSetpoint absolute_position = makePositionFromOffset(kBaseLat, kBaseLon, 40.f, 0.f, 530.f);
-	const PositionYawSetpoint relative_position = makePositionFromOffset(kBaseLat, kBaseLon, 0.f, 40.f, NAN);
+	const PositionYawSetpoint absolute_position = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 40.f, 0.f, 530.f);
+	const PositionYawSetpoint relative_position = makePositionYawSetpointFromOffset(kBaseLat, kBaseLon, 0.f, 40.f, NAN);
 
 	const mission_item_s absolute_item = makeLandApproachItem(absolute_position.lat, absolute_position.lon,
 					     absolute_position.alt, kApproachRadius);
