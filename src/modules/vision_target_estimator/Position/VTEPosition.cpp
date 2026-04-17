@@ -77,7 +77,7 @@ VTEPosition::~VTEPosition()
 
 bool VTEPosition::shouldEmitWarning(hrt_abstime &last_warn)
 {
-	const hrt_abstime now = hrt_absolute_time();
+	const hrt_abstime now = nowUs();
 
 	if ((last_warn == 0) || (now < last_warn) || ((now - last_warn) > kWarnThrottleIntervalUs)) {
 		last_warn = now;
@@ -148,7 +148,7 @@ void VTEPosition::update(const Vector3f &acc_ned)
 
 	// Predict the target state using a constant relative-acceleration model.
 	if (_estimator_initialized) {
-		const hrt_abstime now_us = hrt_absolute_time();
+		const hrt_abstime now_us = nowUs();
 
 		if (now_us < _last_predict) {
 			resetFilter();
@@ -602,7 +602,7 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 	PX4_DEBUG("VTE Position Estimator properly initialized.");
 	_estimator_initialized = true;
 	_pre_bias_reference = _bias.set ? PreBiasReference::kUnknown : initial_reference;
-	_last_update = hrt_absolute_time();
+	_last_update = nowUs();
 	_last_predict = _last_update;
 
 	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
@@ -943,7 +943,7 @@ bool VTEPosition::fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned
 			}
 
 			if (fused) {
-				_last_relative_meas_fused_time = hrt_absolute_time();
+				_last_relative_meas_fused_time = nowUs();
 			}
 
 			break;
@@ -1255,7 +1255,7 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 
 	vte_aid_source3d_s target_innov = {};
 	target_innov.timestamp_sample = target_obs.timestamp;
-	target_innov.timestamp = hrt_absolute_time();
+	target_innov.timestamp = nowUs();
 	target_innov.time_last_predict = _last_predict;
 	target_innov.time_since_meas_ms = static_cast<float>(signedTimeDiffUs(_last_predict, target_obs.timestamp))
 					  * kMicrosecondsToMilliseconds;
@@ -1440,7 +1440,7 @@ void VTEPosition::publishTarget()
 
 	// If the target is static, valid and vision obs was fused recently, use the relative to aid the EKF2 state estimation.
 	// Check performed in EKF2 to use target vel: if (landing_target_pose.is_static && landing_target_pose.rel_vel_valid)
-	const hrt_abstime now = hrt_absolute_time();
+	const hrt_abstime now = nowUs();
 	_target_pose.rel_vel_valid = _target_pose.is_static && _param_vte_ekf_aid.get() && _target_pose.rel_pos_valid &&
 				     (_last_relative_meas_fused_time != 0) && (now >= _last_relative_meas_fused_time) &&
 				     (now - _last_relative_meas_fused_time) < _meas_recent_timeout_us;
@@ -1540,7 +1540,7 @@ void VTEPosition::setGpsPosOffset(const matrix::Vector3f &xyz, const bool gps_is
 	_gps_pos_offset_ned.valid = PX4_ISFINITE(xyz(0))
 				    && PX4_ISFINITE(xyz(1))
 				    && PX4_ISFINITE(xyz(2));
-	_gps_pos_offset_ned.timestamp = hrt_absolute_time();
+	_gps_pos_offset_ned.timestamp = nowUs();
 }
 
 void VTEPosition::setVelOffset(const matrix::Vector3f &xyz)
@@ -1549,7 +1549,7 @@ void VTEPosition::setVelOffset(const matrix::Vector3f &xyz)
 	_velocity_offset_ned.valid = PX4_ISFINITE(xyz(0))
 				     && PX4_ISFINITE(xyz(1))
 				     && PX4_ISFINITE(xyz(2));
-	_velocity_offset_ned.timestamp = hrt_absolute_time();
+	_velocity_offset_ned.timestamp = nowUs();
 }
 
 void VTEPosition::setLocalVelocity(const matrix::Vector3f &vel_xyz, const bool vel_valid, hrt_abstime timestamp)

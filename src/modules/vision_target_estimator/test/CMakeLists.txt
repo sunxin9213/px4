@@ -73,6 +73,17 @@ px4_add_functional_gtest(
 	         geo
 )
 
+foreach(vtest_target
+		unit-TEST_VTEOosm
+		unit-TEST_VTE_KF_position
+		unit-TEST_VTE_KF_orientation
+		functional-TEST_VTEPosition
+		functional-TEST_VTEOrientation
+		functional-TEST_VTE_VisionTargetEst
+)
+	target_compile_definitions(${vtest_target} PRIVATE VTE_ENABLE_TEST_HOOKS=1)
+endforeach()
+
 # These tests include headers that pull in the generated position state directly.
 foreach(vtest_target
 		unit-TEST_VTE_KF_position

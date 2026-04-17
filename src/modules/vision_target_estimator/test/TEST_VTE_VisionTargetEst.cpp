@@ -199,6 +199,7 @@ protected:
 	void SetUp() override
 	{
 		param_control_autosave(false);
+		vte_test::useFakeTime();
 
 		setParamInt("VTE_POS_EN", 1);
 		setParamInt("VTE_YAW_EN", 1);
@@ -248,6 +249,7 @@ protected:
 		_attitude_pub.reset();
 
 		_vte.reset();
+		vte_test::useRealTime();
 	}
 
 	void setParamFloat(const char *name, float value)

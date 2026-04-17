@@ -58,8 +58,11 @@
 #include <memory>
 #include <vector>
 
+#include "../common.h"
+
 namespace vte_test
 {
+using namespace time_literals;
 
 class ParamGuard
 {
@@ -193,18 +196,39 @@ void flushSubscription(Subscription &sub)
 	while (sub.update(&msg)) {}
 }
 
+inline hrt_abstime &testClockNowStorage()
+{
+	// Start past VTE's fixed restart/warn windows so zero timestamps
+	// behave the same way they do on a real monotonic clock.
+	static hrt_abstime now_us = 30_s;
+	return now_us;
+}
+
+inline hrt_abstime testClockNow()
+{
+	return testClockNowStorage();
+}
+
+inline void useFakeTime(hrt_abstime start_time_us = 30_s)
+{
+	testClockNowStorage() = start_time_us;
+	vision_target_estimator::TimeSourceProvider::setTimeSourceForTest(testClockNow);
+}
+
+inline void useRealTime()
+{
+	vision_target_estimator::TimeSourceProvider::resetTimeSourceForTest();
+}
+
 inline hrt_abstime advanceMicroseconds(hrt_abstime delta_us)
 {
-	if (delta_us > 0) {
-		px4_usleep(static_cast<useconds_t>(delta_us));
-	}
-
-	return hrt_absolute_time();
+	testClockNowStorage() += delta_us;
+	return testClockNowStorage();
 }
 
 inline hrt_abstime nowUs()
 {
-	return hrt_absolute_time();
+	return testClockNowStorage();
 }
 
 inline bool publishVisionYaw(uORB::Publication<fiducial_marker_yaw_report_s> &pub,

@@ -327,7 +327,7 @@ void VisionTargetEst::resetAccDownsample()
 {
 	_vehicle_acc_ned_sum.setAll(0);
 	_acc_sample_count = 0;
-	_last_acc_reset = hrt_absolute_time();
+	_last_acc_reset = nowUs();
 }
 
 bool VisionTargetEst::startYawEst()
@@ -560,7 +560,7 @@ void VisionTargetEst::stopPosEst()
 	}
 
 	_position_estimator_running = false;
-	_vte_position_stop_time = hrt_absolute_time();
+	_vte_position_stop_time = nowUs();
 }
 
 void VisionTargetEst::stopYawEst()
@@ -572,7 +572,7 @@ void VisionTargetEst::stopYawEst()
 	}
 
 	_orientation_estimator_running = false;
-	_vte_orientation_stop_time = hrt_absolute_time();
+	_vte_orientation_stop_time = nowUs();
 }
 
 void VisionTargetEst::startEstIfNeeded()
@@ -638,10 +638,12 @@ void VisionTargetEst::updateEstimators()
 				     gps_pos_offset_ned, vel_offset_ned, vel_offset_updated);
 
 		} else {
-			if ((_vehicle_acc_body.timestamp != 0) && (hrt_elapsed_time(&_acc_sample_warn_last) > kWarnThrottleIntervalUs)) {
+			const hrt_abstime now = nowUs();
+
+			if ((_vehicle_acc_body.timestamp != 0) && hasTimedOutAt(now, _acc_sample_warn_last, kWarnThrottleIntervalUs)) {
 				PX4_WARN("VTE acc sample stale (%.1f ms)",
-					 static_cast<double>((hrt_absolute_time() - _vehicle_acc_body.timestamp) * kMicrosecondsToMilliseconds));
-				_acc_sample_warn_last = hrt_absolute_time();
+					 static_cast<double>((now - _vehicle_acc_body.timestamp) * kMicrosecondsToMilliseconds));
+				_acc_sample_warn_last = now;
 			}
 
 			resetAccDownsample();
@@ -712,7 +714,7 @@ void VisionTargetEst::publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sa
 				      const matrix::Quaternionf &q_att_sampled)
 {
 	vision_target_est_input_s vte_input_report{};
-	vte_input_report.timestamp = hrt_absolute_time();
+	vte_input_report.timestamp = nowUs();
 	vte_input_report.timestamp_sample = _vehicle_acc_body.timestamp;
 
 	for (int i = 0; i < kVector3ComponentCount; ++i) {
@@ -843,8 +845,10 @@ bool VisionTargetEst::pollEstimatorInput(matrix::Vector3f &vehicle_acc_ned, matr
 
 bool VisionTargetEst::updateWhenIntervalElapsed(hrt_abstime &last_time, const hrt_abstime interval) const
 {
-	if (hrt_elapsed_time(&last_time) > interval) {
-		last_time = hrt_absolute_time();
+	const hrt_abstime now = nowUs();
+
+	if (hasTimedOutAt(now, last_time, interval)) {
+		last_time = now;
 		return true;
 	}
 

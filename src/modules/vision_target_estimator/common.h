@@ -76,6 +76,46 @@ constexpr int kExpectedMovingPositionStateCount = 5;
 // source of truth for the enum values shared between the filters and the logged uORB topics.
 using FusionStatus = vte_aid_source1d_s;
 
+using TimeSource = hrt_abstime(*)();
+
+inline hrt_abstime defaultNowUs()
+{
+	return hrt_absolute_time();
+}
+
+class TimeSourceProvider
+{
+public:
+	static hrt_abstime nowUs()
+	{
+		return timeSourceStorage()();
+	}
+
+#if defined(VTE_ENABLE_TEST_HOOKS)
+	static void setTimeSourceForTest(TimeSource newTimeSource)
+	{
+		timeSourceStorage() = newTimeSource ? newTimeSource : defaultNowUs;
+	}
+
+	static void resetTimeSourceForTest()
+	{
+		timeSourceStorage() = defaultNowUs;
+	}
+#endif
+
+private:
+	static TimeSource &timeSourceStorage()
+	{
+		static TimeSource activeTimeSource = defaultNowUs;
+		return source;
+	}
+};
+
+inline hrt_abstime nowUs()
+{
+	return TimeSourceProvider::nowUs();
+}
+
 struct FusionResult {
 	uint8_t status{FusionStatus::STATUS_IDLE};
 	float innov{0.f};
@@ -84,9 +124,12 @@ struct FusionResult {
 	uint8_t history_steps{0};
 };
 
-static inline bool hasTimedOut(const hrt_abstime ts, const uint32_t timeout_us)
+static inline bool hasTimedOutAt(const hrt_abstime now, const hrt_abstime ts, const uint32_t timeout_us)
 {
-	const hrt_abstime now = hrt_absolute_time();
+	// Zero timestamps are treated as invalid / timed out.
+	if (ts == 0) {
+		return true;
+	}
 
 	// Future timestamps are considered invalid -> timed out
 	if (ts > now) {
@@ -94,6 +137,11 @@ static inline bool hasTimedOut(const hrt_abstime ts, const uint32_t timeout_us)
 	}
 
 	return (now - ts) >= static_cast<hrt_abstime>(timeout_us);
+}
+
+static inline bool hasTimedOut(const hrt_abstime ts, const uint32_t timeout_us)
+{
+	return hasTimedOutAt(nowUs(), ts, timeout_us);
 }
 
 constexpr inline int64_t signedTimeDiffUs(const hrt_abstime newer, const hrt_abstime older)

@@ -81,7 +81,7 @@ void VTEOrientation::update()
 
 	// Predict the target yaw state using the configured kinematic model.
 	if (_estimator_initialized) {
-		const hrt_abstime now_us = hrt_absolute_time();
+		const hrt_abstime now_us = nowUs();
 
 		if (now_us < _last_predict) {
 			resetFilter();
@@ -136,7 +136,7 @@ bool VTEOrientation::initEstimator(const VisionObs &vision_obs)
 
 	PX4_DEBUG("VTE Orientation Estimator properly initialized.");
 	_estimator_initialized = true;
-	_last_update = hrt_absolute_time();
+	_last_update = nowUs();
 	_last_predict = _last_update;
 
 	return true;
@@ -208,7 +208,7 @@ bool VTEOrientation::fuseMeas(const VisionObs &vision_obs)
 	const float nis_threshold = fmaxf(_param_vte_yaw_nis_thre.get(), kMinNisThreshold);
 
 	target_innov.timestamp_sample = vision_obs.timestamp;
-	target_innov.timestamp = hrt_absolute_time();
+	target_innov.timestamp = nowUs();
 	target_innov.time_last_predict = _last_predict;
 	target_innov.time_since_meas_ms = static_cast<float>(signedTimeDiffUs(
 			_last_predict, vision_obs.timestamp)) * kMicrosecondsToMilliseconds;

@@ -86,6 +86,7 @@ protected:
 	void SetUp() override
 	{
 		param_control_autosave(false);
+		vte_test::useFakeTime();
 
 		setParamFloat("VTE_YAW_UNC_IN", 0.2f);
 		setParamFloat("VTE_EVA_NOISE", kDefaultEvYawNoise);
@@ -112,6 +113,7 @@ protected:
 		_vision_pub.reset();
 
 		_vte.reset();
+		vte_test::useRealTime();
 		// Keep the uORB manager alive; parameters retain uORB handles across tests.
 	}
 

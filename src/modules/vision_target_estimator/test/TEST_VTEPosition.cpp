@@ -112,6 +112,7 @@ protected:
 	void SetUp() override
 	{
 		param_control_autosave(false);
+		vte_test::useFakeTime();
 
 		setParamFloat("VTE_POS_UNC_IN", 1.f);
 		setParamFloat("VTE_VEL_UNC_IN", 1.f);
@@ -167,6 +168,7 @@ protected:
 		_vision_pub.reset();
 
 		_vte.reset();
+		vte_test::useRealTime();
 		// Keep the uORB manager alive; parameters retain uORB handles across tests.
 	}
 
