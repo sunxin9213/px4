@@ -3101,7 +3101,7 @@ MavlinkReceiver::handle_message_target_relative(mavlink_message_t *msg)
 		}
 	}
 
-	// Target cannot be sent withtout valid attitude
+	// Target cannot be sent without valid attitude
 	if (!attitude_available) {
 		return;
 	}

@@ -132,7 +132,6 @@ void VTEPosition::resetFilter()
 	_bias.set = false;
 	_pre_bias_reference = PreBiasReference::kUnknown;
 	resetBiasAveraging();
-	_mission_land_position.valid = false;
 
 	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
 		_target_est_pos[axis].resetHistory();

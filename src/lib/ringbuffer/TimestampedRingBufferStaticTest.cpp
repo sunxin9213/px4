@@ -150,3 +150,8 @@ TEST_F(TimestampedRingBufferStaticTest, ResetClearsTimestamps)
 		EXPECT_EQ((*_buffer)[i].time_us, 0u);
 	}
 }
+
+TEST_F(TimestampedRingBufferStaticTest, TotalSizeReflectsInlineStorage)
+{
+	EXPECT_EQ(_buffer->get_total_size(), static_cast<int>(sizeof(TimestampedRingBuffer<Sample, 3>)));
+}

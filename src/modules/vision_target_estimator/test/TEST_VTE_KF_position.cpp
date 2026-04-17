@@ -120,26 +120,38 @@ StateVec makeH(uint8_t index)
 	return H;
 }
 
+void setFilterState(vte::KF_position &filter, const StateVec &state, const StateVec &cov_diag)
+{
+	filter.setState(state);
+	filter.setStateCovarianceDiag(cov_diag);
+}
+
+hrt_abstime makeFusionNow(hrt_abstime meas_time)
+{
+	return meas_time + kNowOffset;
+}
+
 } // namespace
 
 #if !defined(CONFIG_VTEST_MOVING)
 
+// WHY: State propagation is the backbone of the position filter.
+// WHAT: Verify predict() matches the generated model for state and variance.
 TEST(KFPositionTest, PredictUpdatesStateAndCovariance)
 {
-	// WHY: State propagation is the backbone of the position filter.
-	// WHAT: Verify predict() matches the generated model for state and variance.
-
+	// GIVEN: a filter with a non-zero state, covariance, and process-noise settings.
 	vte::KF_position filter;
-	filter.setState(makeState(1.f, 2.f, 3.f));
-	filter.setStateCovarianceDiag(makeDiag(1.f, 2.f, 3.f));
+	setFilterState(filter, makeState(1.f, 2.f, 3.f), makeDiag(1.f, 2.f, 3.f));
 	filter.setInputVar(0.4f);
 	filter.setBiasVar(0.1f);
 
 	const float dt = 0.5f;
 	const float acc = 1.5f;
 
+	// WHEN: we predict forward with a positive UAV acceleration.
 	filter.predict(dt, acc);
 
+	// THEN: the state and covariance match the analytic model coefficients.
 	const StateVec state = filter.getState();
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
@@ -162,14 +174,13 @@ TEST(KFPositionTest, PredictUpdatesStateAndCovariance)
 	EXPECT_NEAR(cov_diag(vtest::State::bias), expected_p22, kTolerance);
 }
 
+// WHY: Innovation consistency ensures measurement mapping is correct.
+// WHAT: Check innov and innov_var against an analytic H*x and HPH^T + R.
 TEST(KFPositionTest, InnovationMatchesH)
 {
-	// WHY: Innovation consistency ensures measurement mapping is correct.
-	// WHAT: Check innov and innov_var against an analytic H*x and HPH^T + R.
-
+	// GIVEN: a filter with a position measurement model and a finite prior covariance.
 	vte::KF_position filter;
-	filter.setState(makeState(1.f, 2.f, 3.f));
-	filter.setStateCovarianceDiag(makeDiag(4.f, 1.f, 1.f));
+	setFilterState(filter, makeState(1.f, 2.f, 3.f), makeDiag(4.f, 1.f, 1.f));
 
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 1_s;
@@ -177,27 +188,30 @@ TEST(KFPositionTest, InnovationMatchesH)
 
 	const StateVec state_before = filter.getState();
 	const StateVec cov_diag_before = filter.getStateCovarianceDiag();
-	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 1e6f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
+	// WHEN: we fuse the measurement with a permissive NIS threshold.
+	const vte::FusionResult res = filter.fuseScalarAtTime(meas, makeFusionNow(kMeasTime), 1e6f);
+
+	// THEN: the reported innovation terms equal the analytic residual and variance.
 	const float expected_innov = meas.val - state_before(vtest::State::pos_rel);
 	const float expected_innov_var = cov_diag_before(vtest::State::pos_rel) + meas.unc;
+
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
 	EXPECT_NEAR(res.innov_var, expected_innov_var, kTolerance);
 }
 
+// WHY: The fast-path (non-OOSM) fusion is used for most measurements.
+// WHAT: Verify current fusion updates state and reduces covariance as expected.
 TEST(KFPositionTest, FusesCurrentMeasurement)
 {
-	// WHY: The fast-path (non-OOSM) fusion is used for most measurements.
-	// WHAT: Verify current fusion updates state and reduces covariance as expected.
-
+	// GIVEN: a filter with uncertainty on relative position and a matching position measurement.
 	vte::KF_position filter;
-	filter.setState(makeState(0.f, 0.f, 0.f));
-	filter.setStateCovarianceDiag(makeDiag(4.f, 1.f, 1.f));
+	setFilterState(filter, makeState(0.f, 0.f, 0.f), makeDiag(4.f, 1.f, 1.f));
 
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 2_s;
-	const hrt_abstime now = kMeasTime + kNowOffset;
+	const hrt_abstime now = makeFusionNow(kMeasTime);
 	const ScalarMeas meas = makeMeas(kMeasTime, 5.f, 1.f, H);
 
 	const float state_pos = filter.getState()(vtest::State::pos_rel);
@@ -205,39 +219,42 @@ TEST(KFPositionTest, FusesCurrentMeasurement)
 	const float innov = meas.val - state_pos;
 	const float innov_var = p00 + meas.unc;
 	const float k_pos = p00 / innov_var;
-	const float expected_pos = k_pos * innov;
+	const float expected_pos = state_pos + k_pos * innov;
 	const float expected_p00 = (1.f - k_pos) * p00;
 
+	// WHEN: we fuse the current measurement and then one stamped slightly in the future.
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, now, 100.f);
 	const StateVec state = filter.getState();
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
+	const hrt_abstime future_meas_time = now + 10_ms;
+	const ScalarMeas future_meas = makeMeas(future_meas_time, 6.f, 1.f, H);
+	const vte::FusionResult future_res = filter.fuseScalarAtTime(future_meas, now, 100.f);
 
+	// THEN: only the observed state is corrected and future stamps still use the current path.
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(state(vtest::State::pos_rel), expected_pos, kTolerance);
 	EXPECT_NEAR(cov_diag(vtest::State::pos_rel), expected_p00, kTolerance);
 	EXPECT_NEAR(cov_diag(vtest::State::vel_uav), 1.f, kTolerance);
 	EXPECT_NEAR(cov_diag(vtest::State::bias), 1.f, kTolerance);
-
-	const hrt_abstime future_meas_time = now + 10_ms;
-	const ScalarMeas future_meas = makeMeas(future_meas_time, 6.f, 1.f, H);
-	const vte::FusionResult future_res = filter.fuseScalarAtTime(future_meas, now, 100.f);
 	EXPECT_EQ(future_res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 }
 
+// WHY: Invalid innovation variance must stop the correction to avoid NaNs.
+// WHAT: Ensure REJECT_COV and unchanged state when S is near zero.
 TEST(KFPositionTest, RejectsInvalidInnovationVariance)
 {
-	// WHY: Invalid innovation variance must stop the correction to avoid NaNs.
-	// WHAT: Ensure REJECT_COV and unchanged state when S is near zero.
-
+	// GIVEN: a measurement with zero uncertainty applied to a zero-covariance prior.
 	vte::KF_position filter;
-	filter.setState(makeState(1.f, 2.f, 3.f));
-	filter.setStateCovarianceDiag(makeDiag(0.f, 0.f, 0.f));
+	setFilterState(filter, makeState(1.f, 2.f, 3.f), makeDiag(0.f, 0.f, 0.f));
 
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 3_s;
 	const ScalarMeas meas = makeMeas(kMeasTime, 1.f, 0.f, H);
 
-	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
+	// WHEN: we attempt to fuse the measurement.
+	const vte::FusionResult res = filter.fuseScalarAtTime(meas, makeFusionNow(kMeasTime), 100.f);
+
+	// THEN: the filter rejects the correction and preserves the full state.
 	const StateVec state = filter.getState();
 
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_COV);
@@ -246,18 +263,22 @@ TEST(KFPositionTest, RejectsInvalidInnovationVariance)
 	EXPECT_NEAR(state(vtest::State::bias), 3.f, kTolerance);
 }
 
+// WHY: NIS gating protects against large outliers.
+// WHAT: Provide a large innovation with small variance and expect REJECT_NIS.
 TEST(KFPositionTest, RejectsOutlierNis)
 {
-	// WHY: NIS gating protects against large outliers.
-	// WHAT: Provide a large innovation with small variance and expect REJECT_NIS.
+	// GIVEN: a tightly constrained prior and a large position residual.
 	vte::KF_position filter;
-	filter.setState(makeState(0.f, 0.f, 0.f));
-	filter.setStateCovarianceDiag(makeDiag(0.01f, 0.01f, 0.01f));
+	setFilterState(filter, makeState(0.f, 0.f, 0.f), makeDiag(0.01f, 0.01f, 0.01f));
 
 	const StateVec H = makeH(vtest::State::pos_rel);
 	static constexpr hrt_abstime kMeasTime = 3500_ms;
 	const ScalarMeas meas = makeMeas(kMeasTime, 10.f, 0.01f, H);
-	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 0.1f);
+
+	// WHEN: we fuse with a tight NIS threshold.
+	const vte::FusionResult res = filter.fuseScalarAtTime(meas, makeFusionNow(kMeasTime), 0.1f);
+
+	// THEN: the measurement is rejected and the state remains untouched.
 	const StateVec state = filter.getState();
 
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_NIS);
@@ -266,13 +287,13 @@ TEST(KFPositionTest, RejectsOutlierNis)
 	EXPECT_NEAR(state(vtest::State::bias), 0.f, kTolerance);
 }
 
+// WHY: GNSS with bias must use H(pos_rel)=1 and H(bias)=1.
+// WHAT: Verify innovation and corrections for a joint position+bias observation.
 TEST(KFPositionTest, FusesMeasurementWithBiasInH)
 {
-	// WHY: GNSS with bias must use H(pos_rel)=1 and H(bias)=1.
-	// WHAT: Verify innovation and corrections for a joint position+bias observation.
+	// GIVEN: a filter whose position and bias both contribute to the scalar measurement.
 	vte::KF_position filter;
-	filter.setState(makeState(1.f, 0.f, 2.f));
-	filter.setStateCovarianceDiag(makeDiag(2.f, 1.f, 3.f));
+	setFilterState(filter, makeState(1.f, 0.f, 2.f), makeDiag(2.f, 1.f, 3.f));
 
 	StateVec H{};
 	H(vtest::State::pos_rel) = 1.f;
@@ -280,13 +301,17 @@ TEST(KFPositionTest, FusesMeasurementWithBiasInH)
 
 	static constexpr hrt_abstime kMeasTime = 3600_ms;
 	const ScalarMeas meas = makeMeas(kMeasTime, 10.f, 1.f, H);
-	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
+
+	// WHEN: we fuse the combined position-plus-bias observation.
+	const vte::FusionResult res = filter.fuseScalarAtTime(meas, makeFusionNow(kMeasTime), 100.f);
+
+	// THEN: the innovation is shared across both observed states according to their variance.
 	const StateVec state = filter.getState();
 
 	const float expected_innov = 10.f - (1.f + 2.f);
-	const float S = 2.f + 3.f + 1.f;
-	const float k_pos = 2.f / S;
-	const float k_bias = 3.f / S;
+	const float innov_var = 2.f + 3.f + 1.f;
+	const float k_pos = 2.f / innov_var;
+	const float k_bias = 3.f / innov_var;
 
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
@@ -294,14 +319,13 @@ TEST(KFPositionTest, FusesMeasurementWithBiasInH)
 	EXPECT_NEAR(state(vtest::State::bias), 2.f + k_bias * expected_innov, kTolerance);
 }
 
+// WHY: OOSM fusion must handle delayed measurements consistently.
+// WHAT: Provide history and fuse a delayed measurement to trigger FUSED_OOSM.
 TEST(KFPositionTest, FusesOosmMeasurementWithHistory)
 {
-	// WHY: OOSM fusion must handle delayed measurements consistently.
-	// WHAT: Provide history and fuse a delayed measurement to trigger FUSED_OOSM.
-
+	// GIVEN: a filter with three history snapshots spanning the delayed measurement time.
 	vte::KF_position filter;
-	filter.setState(makeState(0.f, 0.f, 0.f));
-	filter.setStateCovarianceDiag(makeDiag(1.f, 1.f, 1.f));
+	setFilterState(filter, makeState(0.f, 0.f, 0.f), makeDiag(1.f, 1.f, 1.f));
 	filter.setInputVar(0.2f);
 	filter.setBiasVar(0.1f);
 
@@ -321,7 +345,10 @@ TEST(KFPositionTest, FusesOosmMeasurementWithHistory)
 	const StateVec H = makeH(vtest::State::pos_rel);
 	const ScalarMeas meas = makeMeas(kT0 + kMeasOffset, 5.f, 0.5f, H);
 
+	// WHEN: we fuse the delayed measurement after newer samples are already in history.
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kT0 + kNowOffsetLocal, 100.f);
+
+	// THEN: the OOSM path is used and the delayed correction changes the current state.
 	const StateVec state_after = filter.getState();
 
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
@@ -329,21 +356,22 @@ TEST(KFPositionTest, FusesOosmMeasurementWithHistory)
 	EXPECT_GT(fabsf(state_after(vtest::State::pos_rel) - state_before(vtest::State::pos_rel)), 1e-4f);
 }
 
+// WHY: Very small covariances can destabilize future updates.
+// WHAT: Verify covariance diagonals are clamped to a minimum after correction.
 TEST(KFPositionTest, ClampCovarianceToMin)
 {
-	// WHY: Very small covariances can destabilize future updates.
-	// WHAT: Verify covariance diagonals are clamped to a minimum after correction.
-
+	// GIVEN: a filter with near-zero covariance and a near-zero innovation measurement.
 	vte::KF_position filter;
-	filter.setState(makeState(0.f, 0.f, 0.f));
-	filter.setStateCovarianceDiag(makeDiag(1e-12f, 1e-12f, 1e-12f));
+	setFilterState(filter, makeState(0.f, 0.f, 0.f), makeDiag(1e-12f, 1e-12f, 1e-12f));
 
 	const StateVec H = makeH(vtest::State::pos_rel);
-	// Use a near-zero innovation to avoid NIS rejection while exercising the clamp.
 	static constexpr hrt_abstime kMeasTime = 4_s;
 	const ScalarMeas meas = makeMeas(kMeasTime, 0.f, 1e-4f, H);
 
-	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
+	// WHEN: we fuse without triggering NIS rejection.
+	const vte::FusionResult res = filter.fuseScalarAtTime(meas, makeFusionNow(kMeasTime), 100.f);
+
+	// THEN: every diagonal entry is clamped to at least the configured minimum variance.
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
@@ -355,13 +383,14 @@ TEST(KFPositionTest, ClampCovarianceToMin)
 #endif // !defined(CONFIG_VTEST_MOVING)
 
 #if defined(CONFIG_VTEST_MOVING)
+// WHY: Moving-target model adds target velocity/acceleration to relative position.
+// WHAT: Validate state propagation and acc_target random-walk covariance.
 TEST(KFPositionTest, PredictMovingTargetAddsTargetTerms)
 {
-	// WHY: Moving-target model adds target velocity/acceleration to relative position.
-	// WHAT: Validate state propagation and acc_target random-walk covariance.
+	// GIVEN: a moving-target state with non-zero target velocity and acceleration.
 	vte::KF_position filter;
-	filter.setState(makeStateMoving(1.f, 2.f, 3.f, 0.4f, -0.5f));
-	filter.setStateCovarianceDiag(makeDiagMoving(0.f, 0.f, 0.f, 0.f, 0.f));
+	setFilterState(filter, makeStateMoving(1.f, 2.f, 3.f, 0.4f, -0.5f),
+		       makeDiagMoving(0.f, 0.f, 0.f, 0.f, 0.f));
 	filter.setInputVar(0.f);
 	filter.setBiasVar(0.f);
 	filter.setTargetAccVar(0.2f);
@@ -369,8 +398,10 @@ TEST(KFPositionTest, PredictMovingTargetAddsTargetTerms)
 	const float dt = 0.5f;
 	const float acc_uav = 1.2f;
 
+	// WHEN: we predict forward by half a second.
 	filter.predict(dt, acc_uav);
 
+	// THEN: target motion contributes to the propagated state and target-acceleration variance.
 	const StateVec state = filter.getState();
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 

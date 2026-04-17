@@ -180,9 +180,6 @@ bool VisionTargetEst::init()
 		return false;
 	}
 
-	_orientation_estimator_running = false;
-	_position_estimator_running = false;
-
 	_vte_position_enabled = false;
 	_vte_orientation_enabled = false;
 

@@ -77,6 +77,37 @@ static constexpr float kTolerance = 1e-4f;
 static constexpr float kGravity = 9.80665f;
 static constexpr hrt_abstime kStepUs = 1_ms;
 
+void expectVectorNear(const matrix::Vector3f &actual, const matrix::Vector3f &expected)
+{
+	EXPECT_NEAR(actual(0), expected(0), kTolerance);
+	EXPECT_NEAR(actual(1), expected(1), kTolerance);
+	EXPECT_NEAR(actual(2), expected(2), kTolerance);
+}
+
+void expectVectorArrayNear(const float *actual, const matrix::Vector3f &expected)
+{
+	EXPECT_NEAR(actual[0], expected(0), kTolerance);
+	EXPECT_NEAR(actual[1], expected(1), kTolerance);
+	EXPECT_NEAR(actual[2], expected(2), kTolerance);
+}
+
+void expectQuaternionArrayNear(const float *actual, const matrix::Quaternionf &expected)
+{
+	EXPECT_NEAR(actual[0], expected(0), kTolerance);
+	EXPECT_NEAR(actual[1], expected(1), kTolerance);
+	EXPECT_NEAR(actual[2], expected(2), kTolerance);
+	EXPECT_NEAR(actual[3], expected(3), kTolerance);
+}
+
+position_setpoint_triplet_s makePositionSetpointTriplet(hrt_abstime timestamp, uint8_t current_type, uint8_t next_type)
+{
+	position_setpoint_triplet_s triplet{};
+	triplet.timestamp = timestamp;
+	triplet.current.type = current_type;
+	triplet.next.type = next_type;
+	return triplet;
+}
+
 } // namespace
 
 class VisionTargetEstTestable : public vte::VisionTargetEst
@@ -290,74 +321,87 @@ protected:
 	vte_test::ParamGuard _param_guard{};
 };
 
+// WHY: If there is a GNSS on the target, do not use the mission position
+// WHAT: Enable mission position and GNSS on target, expect GNSS on target only
 TEST_F(VisionTargetEstTest, AdjustAidMaskResolvesConflicts)
 {
-	// WHY: If there is a GNSS on the target, do not use the mission position
-	// WHAT: Enable mission position and GNSS on target, expect GNSS on target only
+	// GIVEN: Mission position and target GNSS aiding are both enabled.
 	vte::SensorFusionMaskU mask{};
 	mask.flags.use_target_gps_pos = 1;
 	mask.flags.use_mission_pos = 1;
 
+	// WHEN: The aid mask is sanitized.
 	const uint16_t adjusted = _vte->adjustAidMask(mask.value);
 	vte::SensorFusionMaskU adjusted_mask{};
 	adjusted_mask.value = adjusted;
 
+	// THEN: Mission position aiding is dropped in favor of target GNSS.
 	EXPECT_TRUE(adjusted_mask.flags.use_target_gps_pos);
 	EXPECT_FALSE(adjusted_mask.flags.use_mission_pos);
 }
 
+// WHY: The active GPS antenna offset comes from vehicle_gps_position
+// WHAT: Publish non-zero then zero antenna offsets and verify the cached lever arm tracks the topic output.
 TEST_F(VisionTargetEstTest, UpdateGpsAntennaOffsetTracksVehicleGpsPosition)
 {
-	// WHY: The active GPS antenna offset comes from vehicle_gps_position
-	// WHAT: Publish non-zero then zero antenna offsets and verify the cached lever arm tracks the topic output.
-
+	// GIVEN: The vehicle GPS topic reports a non-zero antenna lever arm.
 	const matrix::Vector3f gps_offset_gt{0.2, -0.015, 3.1};
 	publishUavGps(gps_offset_gt, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: The module refreshes the cached GPS antenna offset.
 	ASSERT_TRUE(_vte->updateGpsAntennaOffset());
 
+	// THEN: The cached lever arm matches the published GPS offset.
 	EXPECT_TRUE(_vte->_gps_pos_is_offset);
-	const matrix::Vector3f gps_offset = _vte->_gps_pos_offset_xyz;
-	EXPECT_NEAR(gps_offset(0), gps_offset_gt(0), kTolerance);
-	EXPECT_NEAR(gps_offset(1), gps_offset_gt(1), kTolerance);
-	EXPECT_NEAR(gps_offset(2), gps_offset_gt(2), kTolerance);
+	expectVectorNear(_vte->_gps_pos_offset_xyz, gps_offset_gt);
 
+	// GIVEN: The next GPS sample reports no antenna offset.
 	publishUavGps(matrix::Vector3f{}, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: The offset cache is refreshed again.
 	ASSERT_TRUE(_vte->updateGpsAntennaOffset());
 
+	// THEN: The cached lever arm is cleared.
 	EXPECT_FALSE(_vte->_gps_pos_is_offset);
-	const matrix::Vector3f gps_offset_reset = _vte->_gps_pos_offset_xyz;
-	EXPECT_NEAR(gps_offset_reset(0), 0.f, kTolerance);
-	EXPECT_NEAR(gps_offset_reset(1), 0.f, kTolerance);
-	EXPECT_NEAR(gps_offset_reset(2), 0.f, kTolerance);
+	expectVectorNear(_vte->_gps_pos_offset_xyz, matrix::Vector3f{});
 }
 
+// WHY: Compensate for the rotational velocity if the GNSS antenna is not at the center of mass,
+// i.e. when the drone rotates around the center of mass, the GNSS will record a velocity.
+// WHAT: Expect false without config/data, then true once angular velocity is published.
 TEST_F(VisionTargetEstTest, ComputeGpsVelocityOffsetRequiresOffsetAndData)
 {
-	// WHY: Compensate for the rotational velocity if the GNSS antenna is not at the center of mass,
-	// i.e. when the drone rotates around the center of mass, the GNSS will record a velocity.
-	// WHAT: Expect false without config/data, then true once angular velocity is published.
+	// GIVEN: No lever arm or angular velocity samples are available yet.
 	matrix::Vector3f vel_offset{};
+
+	// WHEN: The velocity compensation is computed without prerequisites.
 	EXPECT_FALSE(_vte->computeGpsVelocityOffset(vel_offset));
 
+	// GIVEN: A GPS antenna lever arm is configured, but angular velocity is still missing.
 	const matrix::Vector3f gps_offset(1.f, 0.f, 0.f);
 	_vte->_gps_pos_is_offset = true;
 	_vte->_gps_pos_offset_xyz = gps_offset;
 
+	// WHEN: The compensation is computed again without gyro data.
 	EXPECT_FALSE(_vte->computeGpsVelocityOffset(vel_offset));
 
+	// GIVEN: Angular velocity data is now available.
 	const matrix::Vector3f ang_vel(0.f, 0.f, 1.f);
 	publishAngularVelocity(ang_vel, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: The velocity compensation is recomputed with all required inputs.
 	EXPECT_TRUE(_vte->computeGpsVelocityOffset(vel_offset));
 	const matrix::Vector3f expected_offset = ang_vel.cross(gps_offset);
-	EXPECT_NEAR(vel_offset(0), expected_offset(0), kTolerance);
-	EXPECT_NEAR(vel_offset(1), expected_offset(1), kTolerance);
-	EXPECT_NEAR(vel_offset(2), expected_offset(2), kTolerance);
+
+	// THEN: The offset matches the rigid-body cross product.
+	expectVectorNear(vel_offset, expected_offset);
 }
 
+// WHY: Attitude is required to transform body-frame data into NED.
+// WHAT: Call pollEstimatorInput without attitude and expect it to fail.
 TEST_F(VisionTargetEstTest, PollEstimatorInputRequiresAttitude)
 {
-	// WHY: Attitude is required to transform body-frame data into NED.
-	// WHAT: Call pollEstimatorInput without attitude and expect it to fail.
+	// GIVEN: No vehicle attitude sample has been published.
 	matrix::Vector3f acc_ned{};
 	matrix::Quaternionf q_att{};
 	matrix::Vector3f gps_offset{};
@@ -365,14 +409,16 @@ TEST_F(VisionTargetEstTest, PollEstimatorInputRequiresAttitude)
 	const bool vel_offset_updated = true;
 	bool acc_valid = true;
 
+	// WHEN: The estimator input is polled.
 	EXPECT_FALSE(_vte->pollEstimatorInput(acc_ned, q_att, gps_offset, vel_offset,
 					      vel_offset_updated, acc_valid));
 }
 
+// WHY: Valid inputs should be rotated into NED and include gravity compensation.
+// WHAT: Publish attitude/accel with offsets and verify transformed outputs.
 TEST_F(VisionTargetEstTest, PollEstimatorInputTransformsAccelerationAndOffsets)
 {
-	// WHY: Valid inputs should be rotated into NED and include gravity compensation.
-	// WHAT: Publish attitude/accel with offsets and verify transformed outputs.
+	// GIVEN: Attitude, acceleration, and GPS lever-arm data are all available.
 	const hrt_abstime timestamp = vte_test::nowUs();
 	matrix::Quaternionf q{0.f, 0.f, 0.f, 1.f}; // 180 degrees rotation around z-axis
 	const matrix::Vector3f non_rotated_vec{1.f, 2.f, 3.f};
@@ -391,26 +437,22 @@ TEST_F(VisionTargetEstTest, PollEstimatorInputTransformsAccelerationAndOffsets)
 	const bool vel_offset_updated = true;
 	bool acc_valid = false;
 
+	// WHEN: The estimator input is polled.
 	ASSERT_TRUE(_vte->pollEstimatorInput(acc_ned, q_att, gps_offset, vel_offset,
 					     vel_offset_updated, acc_valid));
+
+	// THEN: Acceleration and offset vectors are rotated into NED.
 	EXPECT_TRUE(acc_valid);
-	EXPECT_NEAR(acc_ned(0), rotated_vec(0), kTolerance);
-	EXPECT_NEAR(acc_ned(1), rotated_vec(1), kTolerance);
-	EXPECT_NEAR(acc_ned(2), rotated_vec(2) + kGravity, kTolerance);
-
-	EXPECT_NEAR(gps_offset(0), rotated_vec(0), kTolerance);
-	EXPECT_NEAR(gps_offset(1), rotated_vec(1), kTolerance);
-	EXPECT_NEAR(gps_offset(2), rotated_vec(2), kTolerance);
-
-	EXPECT_NEAR(vel_offset(0), rotated_vec(0), kTolerance);
-	EXPECT_NEAR(vel_offset(1), rotated_vec(1), kTolerance);
-	EXPECT_NEAR(vel_offset(2), rotated_vec(2), kTolerance);
+	expectVectorNear(acc_ned, matrix::Vector3f(rotated_vec(0), rotated_vec(1), rotated_vec(2) + kGravity));
+	expectVectorNear(gps_offset, rotated_vec);
+	expectVectorNear(vel_offset, rotated_vec);
 }
 
+// WHY: With GPS offset disabled, offset vectors must be zeroed.
+// WHAT: Disable offset and verify returned GNSS/velocity offsets are zero.
 TEST_F(VisionTargetEstTest, PollEstimatorInputNoOffsetZerosVectors)
 {
-	// WHY: With GPS offset disabled, offset vectors must be zeroed.
-	// WHAT: Disable offset and verify returned GNSSS/velocity offsets are zero.
+	// GIVEN: Attitude and acceleration are present, but GPS offset compensation is disabled.
 	const hrt_abstime timestamp = vte_test::nowUs();
 	publishAttitude(vte_test::identityQuat(), timestamp);
 	publishAcceleration(matrix::Vector3f(0.1f, 0.2f, 0.3f), timestamp);
@@ -425,77 +467,90 @@ TEST_F(VisionTargetEstTest, PollEstimatorInputNoOffsetZerosVectors)
 	const bool vel_offset_updated = true;
 	bool acc_valid = false;
 
+	// WHEN: The estimator input is polled.
 	ASSERT_TRUE(_vte->pollEstimatorInput(acc_ned, q_att, gps_offset, vel_offset,
 					     vel_offset_updated, acc_valid));
+
+	// THEN: Offset vectors are zeroed even if stale values were passed in.
 	EXPECT_TRUE(acc_valid);
-	EXPECT_NEAR(gps_offset(0), 0.f, kTolerance);
-	EXPECT_NEAR(gps_offset(1), 0.f, kTolerance);
-	EXPECT_NEAR(gps_offset(2), 0.f, kTolerance);
-	EXPECT_NEAR(vel_offset(0), 0.f, kTolerance);
-	EXPECT_NEAR(vel_offset(1), 0.f, kTolerance);
-	EXPECT_NEAR(vel_offset(2), 0.f, kTolerance);
+	expectVectorNear(gps_offset, matrix::Vector3f{});
+	expectVectorNear(vel_offset, matrix::Vector3f{});
 }
 
+// WHY: Published inputs must reflect the sampled accel and attitude data.
+// WHAT: Populate sample timestamp and verify the published message fields.
 TEST_F(VisionTargetEstTest, PublishVteInputPopulatesMessage)
 {
-	// WHY: Published inputs must reflect the sampled accel and attitude data.
-	// WHAT: Populate sample timestamp and verify the published message fields.
+	// GIVEN: A sampled acceleration timestamp and estimator inputs are prepared.
 	const hrt_abstime sample_time = vte_test::nowUs();
 	_vte->_vehicle_acc_body.timestamp = sample_time;
 
 	const matrix::Vector3f acc_ned(0.5f, -0.25f, 9.0f);
 	const matrix::Quaternionf q_att = vte_test::identityQuat();
 
+	// WHEN: The vision target estimator input topic is published.
 	_vte->publishVteInput(acc_ned, q_att);
 
+	// THEN: The published message mirrors the sampled timestamp and data payload.
 	ASSERT_TRUE(_vte_input_sub->update());
 	const auto msg = _vte_input_sub->get();
 
 	EXPECT_EQ(msg.timestamp_sample, sample_time);
-	EXPECT_NEAR(msg.acc_xyz[0], acc_ned(0), kTolerance);
-	EXPECT_NEAR(msg.acc_xyz[1], acc_ned(1), kTolerance);
-	EXPECT_NEAR(msg.acc_xyz[2], acc_ned(2), kTolerance);
-	EXPECT_NEAR(msg.q_att[0], q_att(0), kTolerance);
-	EXPECT_NEAR(msg.q_att[1], q_att(1), kTolerance);
-	EXPECT_NEAR(msg.q_att[2], q_att(2), kTolerance);
-	EXPECT_NEAR(msg.q_att[3], q_att(3), kTolerance);
+	expectVectorArrayNear(msg.acc_xyz, acc_ned);
+	expectQuaternionArrayNear(msg.q_att, q_att);
 }
 
+// WHY: The update gate should only allow execution after the interval elapses.
+// WHAT: Expect false before the interval and true after waiting.
 TEST_F(VisionTargetEstTest, UpdateWhenIntervalElapsedRespectsInterval)
 {
-	// WHY: The update gate should only allow execution after the interval elapses.
-	// WHAT: Expect false before the interval and true after waiting.
+	// GIVEN: An interval and a timestamp from the current simulated time.
 	const hrt_abstime interval = 10_ms;
 	hrt_abstime last_time = vte_test::nowUs();
+
+	// WHEN: The interval has not elapsed yet.
 	EXPECT_FALSE(_vte->updateWhenIntervalElapsed(last_time, interval));
 
+	// GIVEN: The last update time is moved far enough into the past.
 	last_time = vte_test::nowUs() - interval - 1_ms;
+
+	// WHEN: The interval check runs again.
+	// THEN: The update is allowed.
 	EXPECT_TRUE(_vte->updateWhenIntervalElapsed(last_time, interval));
 }
 
+// WHY: Precision landing should use the active land setpoint.
+// WHAT: Publish triplets with land as current/next and verify selection.
 TEST_F(VisionTargetEstTest, FindLandSetpointSelectsCorrectSetpoint)
 {
-	// WHY: Precision landing should use the active land setpoint.
-	// WHAT: Publish triplets with land as current/next and verify selection.
+	// GIVEN: No setpoint triplet has been published yet.
 	EXPECT_EQ(_vte->findLandSetpoint(), nullptr);
 
-	position_setpoint_triplet_s triplet{};
-	triplet.timestamp = vte_test::advanceMicroseconds(kStepUs);
-	triplet.current.type = position_setpoint_s::SETPOINT_TYPE_LAND;
-	triplet.next.type = position_setpoint_s::SETPOINT_TYPE_IDLE;
+	// GIVEN: The current setpoint is a land setpoint.
+	position_setpoint_triplet_s triplet = makePositionSetpointTriplet(
+			vte_test::advanceMicroseconds(kStepUs),
+			position_setpoint_s::SETPOINT_TYPE_LAND,
+			position_setpoint_s::SETPOINT_TYPE_IDLE);
 	publishPositionSetpointTriplet(triplet);
 
+	// WHEN: The active land setpoint is queried.
 	const position_setpoint_s *current_sp = _vte->findLandSetpoint();
+
+	// THEN: The current setpoint is returned.
 	ASSERT_NE(current_sp, nullptr);
 	EXPECT_EQ(current_sp, &_vte->_pos_sp_triplet_buffer.current);
 
-	triplet = {};
-	triplet.timestamp = vte_test::advanceMicroseconds(kStepUs);
-	triplet.current.type = position_setpoint_s::SETPOINT_TYPE_IDLE;
-	triplet.next.type = position_setpoint_s::SETPOINT_TYPE_LAND;
+	// GIVEN: The next setpoint is now the land setpoint.
+	triplet = makePositionSetpointTriplet(
+			  vte_test::advanceMicroseconds(kStepUs),
+			  position_setpoint_s::SETPOINT_TYPE_IDLE,
+			  position_setpoint_s::SETPOINT_TYPE_LAND);
 	publishPositionSetpointTriplet(triplet);
 
+	// WHEN: The land setpoint is queried again.
 	const position_setpoint_s *next_sp = _vte->findLandSetpoint();
+
+	// THEN: The next setpoint is selected and remains cached for repeated reads.
 	ASSERT_NE(next_sp, nullptr);
 	EXPECT_EQ(next_sp, &_vte->_pos_sp_triplet_buffer.next);
 
@@ -504,46 +559,62 @@ TEST_F(VisionTargetEstTest, FindLandSetpointSelectsCorrectSetpoint)
 	EXPECT_EQ(cached_sp, &_vte->_pos_sp_triplet_buffer.next);
 }
 
+// WHY: Precision landing tasks should start once requested and complete on land detect.
+// WHAT: Request the task, then publish land detected and verify completion.
 TEST_F(VisionTargetEstTest, PrecisionLandTaskRequestAndCompletion)
 {
-	// WHY: Precision landing tasks should start once requested and complete on land detect.
-	// WHAT: Request the task, then publish land detected and verify completion.
+	// GIVEN: Precision landing is enabled and currently active.
 	_vte->_vte_task_mask.value = 0;
 	_vte->_vte_task_mask.flags.for_prec_land = true;
 	_vte->_current_task.value = 0;
 	_vte->_is_in_prec_land = true;
 
+	// WHEN: Task availability is checked.
 	EXPECT_TRUE(_vte->isNewTaskAvailable());
+
+	// THEN: The precision landing task becomes current.
 	EXPECT_TRUE(_vte->_current_task.flags.for_prec_land);
 
+	// GIVEN: Land detection reports touchdown.
 	publishLandDetected(true, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: Task completion is checked.
+	// THEN: The task completes and precision landing state is cleared.
 	EXPECT_TRUE(_vte->isCurrentTaskComplete());
 	EXPECT_FALSE(_vte->_is_in_prec_land);
 }
 
 #if !defined(CONSTRAINED_FLASH)
+// WHY: Precision landing status topics should drive internal task state.
+// WHAT: Publish ongoing and stopped states and verify the internal flag toggles.
 TEST_F(VisionTargetEstTest, UpdateTaskTopicsTracksPrecisionLandState)
 {
-	// WHY: Precision landing status topics should drive internal task state.
-	// WHAT: Publish ongoing and stopped states and verify the internal flag toggles.
+	// GIVEN: Precision landing task tracking is enabled.
 	_vte->_vte_task_mask.value = 0;
 	_vte->_vte_task_mask.flags.for_prec_land = true;
 	_vte->_is_in_prec_land = false;
 
+	// WHEN: The precision landing status reports an active state.
 	publishPrecLandStatus(prec_land_status_s::PREC_LAND_STATE_HORIZONTAL, vte_test::advanceMicroseconds(kStepUs));
 	_vte->updateTaskTopics();
+
+	// THEN: Internal task state reflects an active precision landing sequence.
 	EXPECT_TRUE(_vte->_is_in_prec_land);
 
+	// WHEN: The precision landing status reports that it has stopped.
 	publishPrecLandStatus(prec_land_status_s::PREC_LAND_STATE_STOPPED, vte_test::advanceMicroseconds(kStepUs));
 	_vte->updateTaskTopics();
+
+	// THEN: The internal precision landing state is cleared.
 	EXPECT_FALSE(_vte->_is_in_prec_land);
 }
 #endif
 
+// WHY: The acceleration downsample must reset after timeout to avoid stale averages.
+// WHAT: Force a timeout and verify the accumulator resets on update.
 TEST_F(VisionTargetEstTest, UpdatePosEstResetsDownsampleOnTimeout)
 {
-	// WHY: The acceleration downsample must reset after timeout to avoid stale averages.
-	// WHAT: Force a timeout and verify the accumulator resets on update.
+	// GIVEN: The downsample accumulator already contains stale acceleration data.
 	_vte->_acc_sample_count = 3;
 	_vte->_vehicle_acc_ned_sum = matrix::Vector3f(50.f, 60.f, 70.f);
 	const hrt_abstime now = vte_test::nowUs();
@@ -553,18 +624,20 @@ TEST_F(VisionTargetEstTest, UpdatePosEstResetsDownsampleOnTimeout)
 
 	const matrix::Vector3f acc_sample(1.f, 2.f, 3.f);
 	VisionTargetEstTestable::LocalPose local_pose{};
+
+	// WHEN: Position estimation consumes a fresh acceleration sample after the timeout.
 	_vte->updatePosEst(local_pose, false, acc_sample, matrix::Vector3f{}, matrix::Vector3f{}, false);
 
+	// THEN: The accumulator is reset and restarted from the new sample.
 	EXPECT_EQ(_vte->_acc_sample_count, 1u);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(0), acc_sample(0), kTolerance);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(1), acc_sample(1), kTolerance);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(2), acc_sample(2), kTolerance);
+	expectVectorNear(_vte->_vehicle_acc_ned_sum, acc_sample);
 }
 
+// WHY: The averaged acceleration must reflect the mean of collected samples.
+// WHAT: Feed multiple samples, trigger an update, and verify the published mean.
 TEST_F(VisionTargetEstTest, UpdatePosEstAveragesSamplesCorrectly)
 {
-	// WHY: The averaged acceleration must reflect the mean of collected samples.
-	// WHAT: Feed multiple samples, trigger an update, and verify the published mean.
+	// GIVEN: A clean position estimator accumulator.
 	VisionTargetEstTestable::LocalPose local_pose{};
 	const hrt_abstime now = vte_test::nowUs();
 	_vte->_vehicle_acc_ned_sum.setAll(0.f);
@@ -575,36 +648,37 @@ TEST_F(VisionTargetEstTest, UpdatePosEstAveragesSamplesCorrectly)
 	const matrix::Vector3f gps_offset{};
 	const matrix::Vector3f vel_offset{};
 
+	// WHEN: Two samples arrive before the publish interval.
 	const matrix::Vector3f acc1(1.f, 2.f, 3.f);
 	_vte->updatePosEst(local_pose, false, acc1, gps_offset, vel_offset, false);
 
 	const matrix::Vector3f acc2(3.f, 4.f, 5.f);
 	_vte->updatePosEst(local_pose, false, acc2, gps_offset, vel_offset, false);
 
+	// THEN: The accumulator stores the running sum.
 	EXPECT_EQ(_vte->_acc_sample_count, 2u);
 	const matrix::Vector3f acc_sum = acc1 + acc2;
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(0), acc_sum(0), kTolerance);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(1), acc_sum(1), kTolerance);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(2), acc_sum(2), kTolerance);
+	expectVectorNear(_vte->_vehicle_acc_ned_sum, acc_sum);
 
+	// WHEN: A third sample arrives after the publish interval has elapsed.
 	vte_test::advanceMicroseconds(VisionTargetEstTestable::kPosUpdatePeriodUs + 1_ms);
 	const matrix::Vector3f acc3(2.f, 6.f, 1.f);
 	_vte->updatePosEst(local_pose, false, acc3, gps_offset, vel_offset, false);
 
+	// THEN: The published acceleration is the mean of all collected samples.
 	ASSERT_TRUE(_vte_input_sub->update());
 	const auto msg = _vte_input_sub->get();
 	const matrix::Vector3f mean_acc = (acc1 + acc2 + acc3) / 3.f;
-	EXPECT_NEAR(msg.acc_xyz[0], mean_acc(0), kTolerance);
-	EXPECT_NEAR(msg.acc_xyz[1], mean_acc(1), kTolerance);
-	EXPECT_NEAR(msg.acc_xyz[2], mean_acc(2), kTolerance);
+	expectVectorArrayNear(msg.acc_xyz, mean_acc);
 
 	EXPECT_EQ(_vte->_acc_sample_count, 0u);
 }
 
+// WHY: Restart timeout prevents rapid toggling of estimators.
+// WHAT: Start, stop, and verify restart is blocked until the timeout passes.
 TEST_F(VisionTargetEstTest, StartEstimatorsEnforceRestartTimeout)
 {
-	// WHY: Restart timeout prevents rapid toggling of estimators.
-	// WHAT: Start, stop, and verify restart is blocked until the timeout passes.
+	// GIVEN: Both estimators are enabled and old enough to start immediately.
 	_vte->_vte_position_enabled = true;
 	_vte->_vte_orientation_enabled = true;
 	_vte->_current_task.value = 0;
@@ -614,32 +688,40 @@ TEST_F(VisionTargetEstTest, StartEstimatorsEnforceRestartTimeout)
 	_vte->_vte_position_stop_time = past_time;
 	_vte->_vte_orientation_stop_time = past_time;
 
+	// WHEN: The estimators are started, stopped, and restarted immediately.
 	EXPECT_TRUE(_vte->startPosEst());
 	EXPECT_TRUE(_vte->startYawEst());
 
 	_vte->stopPosEst();
 	_vte->stopYawEst();
 
+	// THEN: Restart is blocked during the protection window.
 	EXPECT_FALSE(_vte->startPosEst());
 	EXPECT_FALSE(_vte->startYawEst());
 
+	// GIVEN: The stop timestamps are still just inside the restart timeout.
 	_vte->_vte_position_stop_time =
 		vte_test::nowUs() - (VisionTargetEstTestable::kEstRestartTimeUs - 1_ms);
 	_vte->_vte_orientation_stop_time =
 		vte_test::nowUs() - (VisionTargetEstTestable::kEstRestartTimeUs - 1_ms);
 
+	// WHEN: Restart is attempted again before the timeout expires.
 	EXPECT_FALSE(_vte->startPosEst());
 	EXPECT_FALSE(_vte->startYawEst());
 
+	// WHEN: Time advances past the restart timeout.
 	vte_test::advanceMicroseconds(2_ms);
+
+	// THEN: Both estimators can start again.
 	EXPECT_TRUE(_vte->startPosEst());
 	EXPECT_TRUE(_vte->startYawEst());
 }
 
+// WHY: Disabling the aid mask at runtime should stop any estimator that no longer has inputs.
+// WHAT: Mark both estimators running, then clear VTE_AID_MASK and verify they are stopped.
 TEST_F(VisionTargetEstTest, UpdateParamsStopsRunningEstimatorsWhenFusionDisabled)
 {
-	// WHY: Disabling the aid mask at runtime should stop any estimator that no longer has inputs.
-	// WHAT: Mark both estimators running, then clear VTE_AID_MASK and verify they are stopped.
+	// GIVEN: Both estimators are running with a non-zero aid mask.
 	_vte->_vte_position_enabled = true;
 	_vte->_vte_orientation_enabled = true;
 	_vte->_position_estimator_running = true;
@@ -650,35 +732,41 @@ TEST_F(VisionTargetEstTest, UpdateParamsStopsRunningEstimatorsWhenFusionDisabled
 	setParamInt("VTE_AID_MASK", aid_mask.value);
 	_vte->updateParams();
 
+	// THEN: The estimators remain running while valid fusion input is configured.
 	EXPECT_TRUE(_vte->_position_estimator_running);
 	EXPECT_TRUE(_vte->_orientation_estimator_running);
 
+	// WHEN: Fusion input is disabled at runtime.
 	setParamInt("VTE_AID_MASK", 0);
 	_vte->updateParams();
 
+	// THEN: Both estimators stop and record a stop timestamp.
 	EXPECT_FALSE(_vte->_position_estimator_running);
 	EXPECT_FALSE(_vte->_orientation_estimator_running);
 	EXPECT_GT(_vte->_vte_position_stop_time, 0u);
 	EXPECT_GT(_vte->_vte_orientation_stop_time, 0u);
 }
 
+// WHY: Changing the frequency of the filter has consequences.
+// If the period is changed, the OOSM windows:
 TEST_F(VisionTargetEstTest, EstimatorUpdatePeriod)
 {
-	// WHY: Changing the frequency of the filter has consequences.
-	// If the period is changed, the OOSM windows:
 	//	OOSMManager<KF_position, vtest::State::size, float, 25> _oosm;
 	//	OOSMManager<KF_orientation, State::size, EmptyInput, 25> _oosm;
 	// must be updated accordingly
 	// Other constants such as kAccUpdatedTimeoutUs or kMinAccDownsampleTimeoutUs
+
+	// THEN: The expected estimator timing constants stay in sync.
 	ASSERT_EQ(VisionTargetEstTestable::kPosUpdatePeriodUs, 20_ms);
 	ASSERT_EQ(VisionTargetEstTestable::kYawUpdatePeriodUs, 20_ms);
 	EXPECT_LT(VisionTargetEstTestable::kAccUpdatedTimeoutUs, VisionTargetEstTestable::kMinAccDownsampleTimeoutUs);
 }
 
+// WHY: Timeout detection must stop a running estimator and record stop time.
+// WHAT: Initialize, force a timeout, and verify the estimator stops.
 TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsPositionEstimator)
 {
-	// WHY: Timeout detection must stop a running estimator and record stop time.
-	// WHAT: Initialize, force a timeout, and verify the estimator stops.
+	// GIVEN: A running position estimator with fresh vision input.
 	_vte->_vte_position_enabled = true;
 	_vte->_position_estimator_running = true;
 	_vte->_orientation_estimator_running = false;
@@ -696,6 +784,7 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsPositionEstimator)
 			    vision_pub, matrix::Vector3f(1.f, 0.f, -1.f), vte_test::identityQuat(),
 			    matrix::Vector3f(0.01f, 0.01f, 0.01f), timestamp));
 
+	// WHEN: The estimator times out after receiving an initial update.
 	_vte->_vte_position.update(matrix::Vector3f{0.f, 0.f, 0.f});
 	const hrt_abstime time_param_update = vte_test::nowUs();
 	_vte->_vte_position.setVteTimeout(1_ms);
@@ -703,15 +792,17 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsPositionEstimator)
 
 	vte_test::advanceMicroseconds(2_ms);
 
+	// THEN: Timeout handling stops the position estimator and records the stop time.
 	EXPECT_TRUE(_vte->allEstStoppedDueToTimeout());
 	EXPECT_FALSE(_vte->_position_estimator_running);
 	EXPECT_GT(_vte->_vte_position_stop_time, time_param_update);
 }
 
+// WHY: Timeout detection must stop a running yaw estimator and record stop time.
+// WHAT: Initialize, force a timeout, and verify the estimator stops.
 TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsOrientationEstimator)
 {
-	// WHY: Timeout detection must stop a running yaw estimator and record stop time.
-	// WHAT: Initialize, force a timeout, and verify the estimator stops.
+	// GIVEN: A running orientation estimator with fresh yaw input.
 	_vte->_vte_orientation_enabled = true;
 	_vte->_orientation_estimator_running = true;
 	_vte->_position_estimator_running = false;
@@ -725,6 +816,7 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsOrientationEstimator)
 	uORB::Publication<fiducial_marker_yaw_report_s> vision_yaw_pub{ORB_ID(fiducial_marker_yaw_report)};
 	ASSERT_TRUE(vte_test::publishVisionYaw(vision_yaw_pub, 0.2f, 0.01f, timestamp));
 
+	// WHEN: The estimator times out after receiving an initial update.
 	_vte->_vte_orientation.update();
 	const hrt_abstime time_param_update = vte_test::nowUs();
 	_vte->_vte_orientation.setVteTimeout(1_ms);
@@ -732,15 +824,17 @@ TEST_F(VisionTargetEstTest, AllEstStoppedDueToTimeoutStopsOrientationEstimator)
 
 	vte_test::advanceMicroseconds(2_ms);
 
+	// THEN: Timeout handling stops the orientation estimator and records the stop time.
 	EXPECT_TRUE(_vte->allEstStoppedDueToTimeout());
 	EXPECT_FALSE(_vte->_orientation_estimator_running);
 	EXPECT_GT(_vte->_vte_orientation_stop_time, time_param_update);
 }
 
+// WHY: Estimator updates should tolerate missing local pose data.
+// WHAT: Provide attitude and acceleration only and ensure update proceeds.
 TEST_F(VisionTargetEstTest, UpdateEstimatorsHandlesMissingLocalPose)
 {
-	// WHY: Estimator updates should tolerate missing local pose data.
-	// WHAT: Provide attitude and acceleration only and ensure update proceeds.
+	// GIVEN: Position estimation is running with attitude and acceleration data only.
 	_vte->_vte_position_enabled = true;
 	_vte->_position_estimator_running = true;
 
@@ -751,15 +845,18 @@ TEST_F(VisionTargetEstTest, UpdateEstimatorsHandlesMissingLocalPose)
 	_vte->_last_update_pos = timestamp - (VisionTargetEstTestable::kPosUpdatePeriodUs + 1_ms);
 	_vte->_last_acc_reset = timestamp;
 
+	// WHEN: The estimators are updated without local pose input.
 	_vte->updateEstimators();
 
+	// THEN: A new estimator input message is still published.
 	ASSERT_TRUE(_vte_input_sub->update());
 }
 
+// WHY: Stale acceleration should reset downsampling and update warning timestamp.
+// WHAT: Publish stale accel data and verify reset and warning tracking.
 TEST_F(VisionTargetEstTest, UpdateEstimatorsWarnsOnStaleAcceleration)
 {
-	// WHY: Stale acceleration should reset downsampling and update warning timestamp.
-	// WHAT: Publish stale accel data and verify reset and warning tracking.
+	// GIVEN: The estimator has accumulated acceleration samples before the input goes stale.
 	_vte->_vte_position_enabled = true;
 	_vte->_position_estimator_running = true;
 	_vte->_acc_sample_count = 2;
@@ -773,11 +870,11 @@ TEST_F(VisionTargetEstTest, UpdateEstimatorsWarnsOnStaleAcceleration)
 		timestamp - (VisionTargetEstTestable::kAccUpdatedTimeoutUs + 1_ms);
 	publishAcceleration(matrix::Vector3f(0.1f, -0.2f, 9.5f), stale_timestamp);
 
+	// WHEN: Estimator updates run with stale acceleration input.
 	_vte->updateEstimators();
 
+	// THEN: The accumulator is cleared and the warning timestamp advances.
 	EXPECT_EQ(_vte->_acc_sample_count, 0u);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(0), 0.f, kTolerance);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(1), 0.f, kTolerance);
-	EXPECT_NEAR(_vte->_vehicle_acc_ned_sum(2), 0.f, kTolerance);
+	expectVectorNear(_vte->_vehicle_acc_ned_sum, matrix::Vector3f{});
 	EXPECT_GT(_vte->_acc_sample_warn_last, warn_before);
 }

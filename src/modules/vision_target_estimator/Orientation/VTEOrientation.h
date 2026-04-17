@@ -147,8 +147,6 @@ private:
 	hrt_abstime _last_predict{0}; // timestamp of last filter prediction
 	hrt_abstime _last_update{0}; // timestamp of last filter update (used to check timeout)
 
-	void checkMeasurementInputs();
-
 	/* parameters from vision_target_estimator_params.yaml */
 	uint32_t _vte_timeout_us{3_s};
 	uint32_t _target_valid_timeout_us{2_s};
@@ -158,7 +156,6 @@ private:
 	DEFINE_PARAMETERS(
 		(ParamFloat<px4::params::VTE_YAW_UNC_IN>) _param_vte_yaw_unc_in,
 		(ParamFloat<px4::params::VTE_YAW_ACC_UNC>) _param_vte_yaw_acc_unc,
-		(ParamInt<px4::params::VTE_YAW_EN>) _param_vte_yaw_en,
 		(ParamFloat<px4::params::VTE_EVA_NOISE>) _param_vte_ev_angle_noise,
 		(ParamFloat<px4::params::VTE_YAW_NIS_THRE>) _param_vte_yaw_nis_thre
 	)

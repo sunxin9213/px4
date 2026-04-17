@@ -96,10 +96,11 @@ StateVec makeH(size_t index)
 
 } // namespace
 
+// WHY: Yaw must remain in [-pi, pi] to avoid discontinuities.
+// WHAT: Predict across the wrap and ensure yaw is normalized.
 TEST(KFOrientationTest, PredictWrapsYaw)
 {
-	// WHY: Yaw must remain in [-pi, pi] to avoid discontinuities.
-	// WHAT: Predict across the wrap and ensure yaw is normalized.
+	// GIVEN: a yaw near +pi with a positive yaw-rate.
 	vte::KF_orientation filter;
 	const float yaw = 3.1f;
 	const float yaw_rate = 1.0f;
@@ -107,8 +108,10 @@ TEST(KFOrientationTest, PredictWrapsYaw)
 	filter.setState(makeState(yaw, yaw_rate));
 	filter.setStateCovarianceDiag(makeDiag(0.f, 0.f));
 
+	// WHEN: we advance the filter by one second (crossing pi).
 	filter.predict(dt);
 
+	// THEN: the predicted yaw is wrapped back into [-pi, pi] and yaw-rate is unchanged.
 	const StateVec state = filter.getState();
 	const float expected_yaw = matrix::wrap_pi(yaw + yaw_rate * dt);
 
@@ -116,17 +119,20 @@ TEST(KFOrientationTest, PredictWrapsYaw)
 	EXPECT_NEAR(state(vte::KF_orientation::kYawRate), yaw_rate, kTolerance);
 }
 
+// WHY: Process noise must be injected to model yaw acceleration uncertainty.
+// WHAT: Verify Q terms are added when yaw_acc_var > 0.
 TEST(KFOrientationTest, PredictAddsProcessNoise)
 {
-	// WHY: Process noise must be injected to model yaw acceleration uncertainty.
-	// WHAT: Verify Q terms are added when yaw_acc_var > 0.
+	// GIVEN: a zero-initialized covariance and a positive yaw-acceleration variance.
 	vte::KF_orientation filter;
 	filter.setState(makeState(0.f, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(0.f, 0.f));
 	filter.setYawAccVar(0.4f);
 
+	// WHEN: we predict for dt = 2s.
 	filter.predict(2.0f);
 
+	// THEN: the diagonal terms match the white-noise yaw-acceleration integration.
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
 	const float expected_p00 = (8.f / 3.f) * 0.4f;
@@ -136,18 +142,21 @@ TEST(KFOrientationTest, PredictAddsProcessNoise)
 	EXPECT_NEAR(cov_diag(vte::KF_orientation::kYawRate), expected_p11, kTolerance);
 }
 
+// WHY: The white-noise yaw acceleration model introduces cross-covariance terms.
+// WHAT: Ensure off-diagonal terms match dt^2/2 * var and covariance remains symmetric.
 TEST(KFOrientationTest, PredictAddsOffDiagonalCovariance)
 {
-	// WHY: The white-noise yaw acceleration model introduces cross-covariance terms.
-	// WHAT: Ensure off-diagonal terms match dt^2/2 * var and covariance remains symmetric.
+	// GIVEN: a zero covariance with a positive yaw-acc variance.
 	vte::KF_orientation filter;
 	filter.setState(makeState(0.f, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(0.f, 0.f));
 	filter.setYawAccVar(0.4f);
 
+	// WHEN: we predict by dt = 0.5s.
 	const float dt = 0.5f;
 	filter.predict(dt);
 
+	// THEN: yaw/yaw-rate cross terms equal dt^2/2 * var and are symmetric.
 	const auto cov = filter.getStateCovariance();
 	const float expected_off_diag = 0.5f * dt * dt * 0.4f;
 
@@ -157,27 +166,31 @@ TEST(KFOrientationTest, PredictAddsOffDiagonalCovariance)
 		    kTolerance);
 }
 
+// WHY: Invalid noise parameters must not corrupt the covariance.
+// WHAT: Confirm negative yaw_acc_var bypasses the Q addition.
 TEST(KFOrientationTest, PredictIgnoresInvalidYawAccVar)
 {
-	// WHY: Invalid noise parameters must not corrupt the covariance.
-	// WHAT: Confirm negative yaw_acc_var bypasses the Q addition.
+	// GIVEN: a valid prior covariance and a negative (invalid) yaw-acc variance.
 	vte::KF_orientation filter;
 	filter.setState(makeState(0.f, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(1.f, 2.f));
 	filter.setYawAccVar(-1.f);
 
+	// WHEN: we predict for dt = 1s.
 	filter.predict(1.0f);
 
+	// THEN: only the deterministic propagation is applied (no Q injection).
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
 	EXPECT_NEAR(cov_diag(vte::KF_orientation::kYaw), 3.f, kTolerance);
 	EXPECT_NEAR(cov_diag(vte::KF_orientation::kYawRate), 2.f, kTolerance);
 }
 
+// WHY: Zero dt should not change state or covariance.
+// WHAT: Predict with dt=0 and ensure state/cov stay unchanged.
 TEST(KFOrientationTest, PredictZeroDtNoChange)
 {
-	// WHY: Zero dt should not change state or covariance.
-	// WHAT: Predict with dt=0 and ensure state/cov stay unchanged.
+	// GIVEN: a filter with an arbitrary state/covariance snapshot.
 	vte::KF_orientation filter;
 	filter.setState(makeState(1.2f, -0.5f));
 	filter.setStateCovarianceDiag(makeDiag(0.3f, 0.2f));
@@ -186,7 +199,10 @@ TEST(KFOrientationTest, PredictZeroDtNoChange)
 	const StateVec state_before = filter.getState();
 	const auto cov_before = filter.getStateCovariance();
 
+	// WHEN: we call predict with dt = 0.
 	filter.predict(0.f);
+
+	// THEN: the filter is a no-op — state and covariance are preserved.
 
 	const StateVec state_after = filter.getState();
 	const auto cov_after = filter.getStateCovariance();
@@ -201,10 +217,10 @@ TEST(KFOrientationTest, PredictZeroDtNoChange)
 			vte::KF_orientation::kYawRate), kTolerance);
 }
 
+// WHY: Negative dt is invalid and should be ignored.
+// WHAT: Verify predict() does not change state or covariance for dt < 0.
 TEST(KFOrientationTest, PredictNegativeDtReturnsEarly)
 {
-	// WHY: Negative dt is invalid and should be ignored.
-	// WHAT: Verify predict() does not change state or covariance for dt < 0.
 	vte::KF_orientation filter;
 	filter.setState(makeState(-1.0f, 0.7f));
 	filter.setStateCovarianceDiag(makeDiag(0.6f, 0.4f));
@@ -226,10 +242,10 @@ TEST(KFOrientationTest, PredictNegativeDtReturnsEarly)
 			vte::KF_orientation::kYawRate), kTolerance);
 }
 
+// WHY: Innovations across the wrap should be small, not ~2pi.
+// WHAT: Check innovation for +pi to -pi transitions is wrapped.
 TEST(KFOrientationTest, InnovationWrapsAcrossPi)
 {
-	// WHY: Innovations across the wrap should be small, not ~2pi.
-	// WHAT: Check innovation for +pi to -pi transitions is wrapped.
 	vte::KF_orientation filter;
 	filter.setState(makeState(kYawNearPi, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(1.f, 1.f));
@@ -245,10 +261,10 @@ TEST(KFOrientationTest, InnovationWrapsAcrossPi)
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
 }
 
+// WHY: Only yaw innovations should be wrapped; yaw-rate is linear.
+// WHAT: Ensure yaw-rate innovation uses the raw difference.
 TEST(KFOrientationTest, InnovationDoesNotWrapYawRateMeasurement)
 {
-	// WHY: Only yaw innovations should be wrapped; yaw-rate is linear.
-	// WHAT: Ensure yaw-rate innovation uses the raw difference.
 	vte::KF_orientation filter;
 	filter.setState(makeState(0.f, kYawNearPi));
 	filter.setStateCovarianceDiag(makeDiag(1.f, 1.f));
@@ -264,10 +280,10 @@ TEST(KFOrientationTest, InnovationDoesNotWrapYawRateMeasurement)
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
 }
 
+// WHY: NIS gating is critical to rejecting yaw outliers.
+// WHAT: Provide a large innovation and expect REJECT_NIS.
 TEST(KFOrientationTest, RejectsOutlierNis)
 {
-	// WHY: NIS gating is critical to rejecting yaw outliers.
-	// WHAT: Provide a large innovation and expect REJECT_NIS.
 	vte::KF_orientation filter;
 	filter.setState(makeState(0.f, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(0.01f, 0.01f));
@@ -284,10 +300,10 @@ TEST(KFOrientationTest, RejectsOutlierNis)
 	EXPECT_NEAR(state(vte::KF_orientation::kYawRate), 0.f, kTolerance);
 }
 
+// WHY: Very small variances can destabilize future updates.
+// WHAT: Ensure correction enforces a minimum covariance floor.
 TEST(KFOrientationTest, ClampCovarianceToMin)
 {
-	// WHY: Very small variances can destabilize future updates.
-	// WHAT: Ensure correction enforces a minimum covariance floor.
 	vte::KF_orientation filter;
 	filter.setState(makeState(0.f, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(1e-12f, 1e-12f));
@@ -304,10 +320,10 @@ TEST(KFOrientationTest, ClampCovarianceToMin)
 	EXPECT_GE(cov_diag(vte::KF_orientation::kYawRate), vte::KF_orientation::kMinVar);
 }
 
+// WHY: Correction should normalize yaw after applying the gain.
+// WHAT: Force a correction that would exceed pi without wrapping.
 TEST(KFOrientationTest, CorrectionWrapsYaw)
 {
-	// WHY: Correction should normalize yaw after applying the gain.
-	// WHAT: Force a correction that would exceed pi without wrapping.
 	vte::KF_orientation filter;
 	filter.setState(makeState(kYawNearPi, 0.f));
 	filter.setStateCovarianceDiag(makeDiag(0.5f, 0.2f));
@@ -329,10 +345,10 @@ TEST(KFOrientationTest, CorrectionWrapsYaw)
 	EXPECT_GE(state(vte::KF_orientation::kYaw), -kPi);
 }
 
+// WHY: Corrections must keep covariance symmetric and bounded.
+// WHAT: Perform a correction and validate off-diagonal symmetry and magnitude.
 TEST(KFOrientationTest, CorrectionMaintainsSymmetricCovariance)
 {
-	// WHY: Corrections must keep covariance symmetric and bounded.
-	// WHAT: Perform a correction and validate off-diagonal symmetry and magnitude.
 	vte::KF_orientation filter;
 	filter.setState(makeState(0.2f, 0.1f));
 	filter.setStateCovarianceDiag(makeDiag(0.6f, 0.4f));

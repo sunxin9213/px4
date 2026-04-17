@@ -332,65 +332,76 @@ protected:
 
 };
 
+// WHY: The OOSM manager must use the fast path for fresh measurements.
+// WHAT: Ensure a current measurement updates state/covariance and returns FUSED_CURRENT.
 TEST_F(VTEOosmTest, FusesCurrentMeasurement)
 {
-	// WHY: The OOSM manager must use the fast path for fresh measurements.
-	// WHAT: Ensure a current measurement updates state/covariance and returns FUSED_CURRENT.
+	// GIVEN: a fresh measurement that is newer than the OOSM cutoff.
 	const uint64_t now_us = 1_s;
 	const uint64_t current_offset = Manager::kOosmMinTimeUs - 1_ms;
 	const ScalarMeas meas = makeMeas(now_us - current_offset, 2.f, 1.f);
 
+	// WHEN: the measurement is fused.
 	const vte::FusionResult res = fuseMeas(meas, now_us, 10.f);
 
+	// THEN: the current-fusion path updates the live state once.
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(state, 1.6f, kTolerance);
 	EXPECT_NEAR(cov, 0.8f, kTolerance);
 	EXPECT_EQ(filter.applied_k.size(), 1u);
 }
 
+// WHY: Near-zero innovation variance should never result in a correction.
+// WHAT: Verify REJECT_COV and that the live state stays unchanged.
 TEST_F(VTEOosmTest, RejectsInvalidInnovationVariance)
 {
-	// WHY: Near-zero innovation variance should never result in a correction.
-	// WHAT: Verify REJECT_COV and that the live state stays unchanged.
+	// GIVEN: a zero-variance prior and a zero-uncertainty measurement.
 	const uint64_t now_us = 2_s;
 	state = 1.f;
 	cov = 0.f;
 	const uint64_t current_offset = Manager::kOosmMinTimeUs - 1_ms;
 	const ScalarMeas meas = makeMeas(now_us - current_offset, 1.f, 0.f);
 
+	// WHEN: the measurement is fused.
 	const vte::FusionResult res = fuseMeas(meas, now_us, 10.f);
 
+	// THEN: the correction is rejected before any gain is applied.
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_COV);
 	EXPECT_EQ(filter.applied_k.size(), 0u);
 	EXPECT_NEAR(state, 1.f, kTolerance);
 	EXPECT_NEAR(cov, 0.f, kTolerance);
 }
 
+// WHY: NIS gating is the primary protection against outlier measurements.
+// WHAT: Ensure large innovation triggers REJECT_NIS without changing state.
 TEST_F(VTEOosmTest, RejectsNisForCurrentMeasurement)
 {
-	// WHY: NIS gating is the primary protection against outlier measurements.
-	// WHAT: Ensure large innovation triggers REJECT_NIS without changing state.
+	// GIVEN: a current measurement with a large residual and a small innovation variance.
 	const uint64_t now_us = 3_s;
 	state = 0.f;
 	cov = 0.1f;
 	const uint64_t current_offset = Manager::kOosmMinTimeUs - 1_ms;
 	const ScalarMeas meas = makeMeas(now_us - current_offset, 10.f, 0.1f);
 
+	// WHEN: the measurement is fused with a tight NIS threshold.
 	const vte::FusionResult res = fuseMeas(meas, now_us, 1.f);
 
+	// THEN: the measurement is rejected and the live state is unchanged.
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_NIS);
 	EXPECT_EQ(filter.applied_k.size(), 0u);
 	EXPECT_NEAR(state, 0.f, kTolerance);
 	EXPECT_NEAR(cov, 0.1f, kTolerance);
 }
 
+// WHY: OOSM fusion must protect against empty or inconsistent history.
+// WHAT: Validate REJECT_EMPTY and REJECT_STALE behavior with history reset.
 TEST_F(VTEOosmTest, RejectsOosmHistoryGuards)
 {
-	// WHY: OOSM fusion must protect against empty or inconsistent history.
-	// WHAT: Validate REJECT_EMPTY and REJECT_STALE behavior with history reset.
+	// GIVEN: a delayed measurement, first with no history and then with stale history timing.
 	const uint64_t meas_time_us = 900_ms;
 	const ScalarMeas meas = makeMeas(meas_time_us, 0.f, 1.f);
 
+	// WHEN: we fuse without history, then with a now timestamp older than the newest stored sample.
 	const vte::FusionResult empty_res = fuseMeas(meas, 1_s, 10.f);
 	EXPECT_EQ(empty_res.status, vte::FusionStatus::STATUS_REJECT_EMPTY);
 
@@ -399,14 +410,16 @@ TEST_F(VTEOosmTest, RejectsOosmHistoryGuards)
 	const vte::FusionResult stale_res = fuseMeas(meas, 800_ms, 10.f);
 	EXPECT_EQ(stale_res.status, vte::FusionStatus::STATUS_REJECT_STALE);
 
+	// THEN: the stale path resets history and the next attempt is empty again.
 	const vte::FusionResult post_reset_res = fuseMeas(meas, 1_s, 10.f);
 	EXPECT_EQ(post_reset_res.status, vte::FusionStatus::STATUS_REJECT_EMPTY);
 }
 
+// WHY: OOSM fusion must reject timestamps outside the valid window.
+// WHAT: Check REJECT_TOO_NEW and REJECT_TOO_OLD for valid history.
 TEST_F(VTEOosmTest, RejectsOosmOutOfRangeTimestamps)
 {
-	// WHY: OOSM fusion must reject timestamps outside the valid window.
-	// WHAT: Check REJECT_TOO_NEW and REJECT_TOO_OLD for valid history.
+	// GIVEN: a populated history window and delayed measurements just outside both ends.
 	pushSample(100_ms, 0.f, 4.f, 0.f);
 	pushSample(200_ms, 1.f, 4.f, 0.f);
 	pushSample(250_ms, 2.f, 4.f, 0.f);
@@ -414,6 +427,8 @@ TEST_F(VTEOosmTest, RejectsOosmOutOfRangeTimestamps)
 	const uint64_t now_us = 300_ms;
 	const uint64_t too_new_time = now_us + Manager::kOosmMinTimeUs + 1_us;
 	const ScalarMeas meas_too_new = makeMeas(too_new_time, 0.f, 1.f);
+
+	// WHEN: the timestamps lie just beyond the allowed future/past bounds.
 	const vte::FusionResult too_new_res = fuseMeas(meas_too_new, now_us, 10.f);
 	EXPECT_EQ(too_new_res.status, vte::FusionStatus::STATUS_REJECT_TOO_NEW);
 
@@ -421,47 +436,58 @@ TEST_F(VTEOosmTest, RejectsOosmOutOfRangeTimestamps)
 	const uint64_t too_old_time = oldest_time - 10_ms;
 	const ScalarMeas meas_too_old = makeMeas(too_old_time, 0.f, 1.f);
 	const vte::FusionResult too_old_res = fuseMeas(meas_too_old, now_us, 10.f);
+
+	// THEN: both samples are rejected for being out of range.
 	EXPECT_EQ(too_old_res.status, vte::FusionStatus::STATUS_REJECT_TOO_OLD);
 }
 
+// WHY: When the floor sample is the newest, OOSM should use current input.
+// WHAT: Provide a measurement between newest sample and now and verify curr_input was used.
 TEST_F(VTEOosmTest, UsesCurrentInputWhenFloorIsNewest)
 {
-	// WHY: When the floor sample is the newest, OOSM should use current input.
-	// WHAT: Provide a measurement between newest sample and now and verify curr_input was used.
+	// GIVEN: history whose newest sample is still older than the delayed measurement.
 	const uint64_t t0 = 1_s;
 	pushSample(t0, 0.f, 4.f, 1.f);
 
 	curr_input = 5.f;
 
 	const ScalarMeas meas = makeMeas(t0 + 30_ms, 1.f, 1.f);
+
+	// WHEN: the delayed measurement falls between the newest sample and now.
 	const vte::FusionResult res = fuseMeas(meas, t0 + 60_ms, 10.f);
 
+	// THEN: the projection uses the live input rather than stale history input.
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
 	EXPECT_FLOAT_EQ(filter.last_predict_input, curr_input);
 }
 
+// WHY: Large time gaps between history and now should reset the buffer.
+// WHAT: Force now to exceed the max OOSM window and verify REJECT_STALE with reset.
 TEST_F(VTEOosmTest, RejectsStaleWhenNowExceedsHistoryWindow)
 {
-	// WHY: Large time gaps between history and now should reset the buffer.
-	// WHAT: Force now to exceed the max OOSM window and verify REJECT_STALE with reset.
+	// GIVEN: history that is older than the maximum supported OOSM window.
 	const uint64_t t0 = 1_s;
 	pushSample(t0, 0.f, 4.f, 0.f);
 
 	const ScalarMeas meas = makeMeas(t0 + 50_ms, 1.f, 1.f);
 	const uint64_t stale_now = t0 + Manager::kOosmMaxTimeUs + 1_ms;
+
+	// WHEN: we fuse with a now timestamp outside the allowed live/history span.
 	const vte::FusionResult stale_res = fuseMeas(meas, stale_now, 10.f);
 	EXPECT_EQ(stale_res.status, vte::FusionStatus::STATUS_REJECT_STALE);
 
+	// THEN: history is cleared and the next call sees an empty buffer.
 	const vte::FusionResult empty_res = fuseMeas(meas, stale_now, 10.f);
 	EXPECT_EQ(empty_res.status, vte::FusionStatus::STATUS_REJECT_EMPTY);
 }
 
+// WHY: Ensure OOSM (delayed fusion) yields a result equivalent to
+// fusing the measurement sequentially at the correct time.
+// WHAT: Run a filter in which the measurement comes on time and compare it with
+// a filter with the same measurement but delayed
 TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 {
-	// WHY: Ensure OOSM (delayed fusion) yields a result equivalent to
-	// fusing the measurement sequentially at the correct time.
-	// WHAT: Run a filter in which the measurement comes on time and compare it with
-	// a filter with the same measurement but delayed
+	// GIVEN: a scalar linear system with history at t0, t1, and t2 plus a delayed sample at t_meas.
 
 	static constexpr uint64_t t0 = 100_ms;
 	static constexpr uint64_t t_meas = 150_ms;
@@ -498,7 +524,7 @@ TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 	state = x2(0);
 	cov = P2(0, 0);
 
-	// The "OOSM" Path (Real World Scenario), Fuse Delayed Measurement
+	// WHEN: we fuse the delayed sample through OOSM and compare it with chronological truth.
 	const vte::FusionResult oosm_res = fuseMeas(meas, t2, 100.f);
 
 	EXPECT_EQ(oosm_res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
@@ -507,7 +533,7 @@ TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 	const float val_oosm_state = state;
 	const float val_oosm_cov = cov;
 
-	// We run a separate filter instance in perfect chronological order.
+	// The truth path fuses the same sample exactly at t_meas.
 	TestFilter truth_filter;
 	matrix::Vector<float, kStateDim> x_truth = x0;
 	matrix::SquareMatrix<float, kStateDim> P_truth = P0;
@@ -529,7 +555,7 @@ TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 	float dt_2 = (t2 - t_meas) * 1e-6f;
 	truth_filter.predictState(dt_2, kInput, x_truth, P_truth, x_truth, P_truth);
 
-	// State: For linear systems, OOSM state projection is exact.
+	// THEN: state matches the chronological result and covariance stays within approximation tolerance.
 	EXPECT_NEAR(val_oosm_state, x_truth(0), kTolerance) << "State mismatch: OOSM vs Truth";
 
 	// Covariance: Will differ slightly.
@@ -539,11 +565,12 @@ TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 	EXPECT_NEAR(val_oosm_cov, P_truth(0, 0), 0.01f) << "Covariance mismatch exceeds approximation tolerance";
 }
 
+// WHY: Verify that 2D OOSM (with matrix projection) matches sequential fusion.
+// WHAT: Run a filter in which the measurement comes on time and compare it with
+// a filter with the same measurement but delayed
 TEST_F(VTEOosmTest2d, FusesOosm2dTruthComparison)
 {
-	// WHY: Verify that 2D OOSM (with matrix projection) matches sequential fusion.
-	// WHAT: Run a filter in which the measurement comes on time and compare it with
-	// a filter with the same measurement but delayed
+	// GIVEN: a 2D linear system with delayed position measurement and stored history.
 
 	static constexpr uint64_t t0 = 100_ms;
 	static constexpr uint64_t t_meas = 150_ms;
@@ -578,7 +605,7 @@ TEST_F(VTEOosmTest2d, FusesOosm2dTruthComparison)
 	cov = P2;
 	curr_input = kInput;
 
-	// Fuse delayed measurement (OOSM)
+	// WHEN: we fuse the delayed sample through OOSM and through perfect chronological replay.
 	const vte::FusionResult oosm_res = fuseMeas(meas, t2, 100.f);
 	EXPECT_EQ(oosm_res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
 
@@ -608,7 +635,7 @@ TEST_F(VTEOosmTest2d, FusesOosm2dTruthComparison)
 	float dt_2 = (t2 - t_meas) * 1e-6f;
 	truth_filter.predictState(dt_2, kInput, x_truth, P_truth, x_truth, P_truth);
 
-	// State must match closely (checking both Pos and Vel)
+	// THEN: both state components and covariance remain close to the truth model.
 	EXPECT_NEAR(oosm_state(0), x_truth(0), kTolerance) << "Position Mismatch";
 	EXPECT_NEAR(oosm_state(1), x_truth(1), kTolerance) << "Velocity Mismatch";
 
@@ -617,12 +644,13 @@ TEST_F(VTEOosmTest2d, FusesOosm2dTruthComparison)
 	EXPECT_NEAR(oosm_cov(1, 1), P_truth(1, 1), 0.05f) << "Cov(1,1) Mismatch";
 }
 
+// WHY: The OOSM manager relies on a ring buffer. Indices must wrap correctly.
+// WHAT: Push enough samples to wrap the buffer (Size=8), then perform OOSM
+// on a sample that is technically "older" in memory index but "newer" in time
+// than the wrapped limit, ensuring the iterator logic holds.
 TEST_F(VTEOosmTest, HandlesRingBufferWrapAroundAndBoundaries)
 {
-	// WHY: The OOSM manager relies on a ring buffer. Indices must wrap correctly.
-	// WHAT: Push enough samples to wrap the buffer (Size=8), then perform OOSM
-	// on a sample that is technically "older" in memory index but "newer" in time
-	// than the wrapped limit, ensuring the iterator logic holds.
+	// GIVEN: a history buffer that wraps around and then a second history with 1 ms spacing.
 
 	// Standard Wrap-Around (Wide Timestamps)
 	// Fill buffer (0 to 7)
@@ -648,6 +676,8 @@ TEST_F(VTEOosmTest, HandlesRingBufferWrapAroundAndBoundaries)
 	// And the correction loop to traverse Index 4 -> 5 -> 6 -> 7 -> 0
 	const uint64_t mid_offset = 100_ms;
 	const ScalarMeas meas_mid = makeMeas(cutoff_time + mid_offset, 5.5f, 1.f);
+
+	// WHEN: we fuse delayed samples in the middle of the wrapped buffer and at the time-window edges.
 	EXPECT_EQ(fuseMeas(meas_mid, now_us, 10.f).status,
 		  vte::FusionStatus::STATUS_FUSED_OOSM) << "Failed mid-buffer fusion";
 
@@ -713,37 +743,46 @@ TEST_F(VTEOosmTest, HandlesRingBufferWrapAroundAndBoundaries)
 	const ScalarMeas meas_oldest_valid = makeMeas(oldest_time, 0.f, 1.f);
 	vte::FusionResult res_valid = fuseMeas(meas_oldest_valid, tight_now, 10.f);
 
+	// THEN: wrapped-but-valid samples still fuse, while overwritten samples are rejected as too old.
 	EXPECT_EQ(res_valid.status, vte::FusionStatus::STATUS_FUSED_OOSM)
 			<< "Expected FUSED_OOSM for oldest valid sample. Got: " << (int)res_valid.status;
 }
 
+// WHY: OOSM logic has a specific optimization when t_meas == t_history.
+// WHAT: Verify fusion works when measurement time aligns exactly with a sample.
 TEST_F(VTEOosmTest, FusesOosmExactTimeMatch)
 {
-	// WHY: OOSM logic has a specific optimization when t_meas == t_history.
-	// WHAT: Verify fusion works when measurement time aligns exactly with a sample.
+	// GIVEN: history containing a sample with the exact same timestamp as the delayed measurement.
 	pushSample(100_ms, 0.f, 4.f, 0.f);
 	pushSample(200_ms, 2.f, 4.f, 0.f);
 
 	// Measurement matches the sample at 100 ms exactly
 	const ScalarMeas meas = makeMeas(100_ms, 0.5f, 1.f);
+
+	// WHEN: the exact-match delayed sample is fused.
 	const vte::FusionResult res = fuseMeas(meas, 250_ms, 10.f);
 
+	// THEN: the OOSM path corrects history and projects it forward.
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
 	// Should update 100 ms (floor) and project to 200 ms, then Live.
 	EXPECT_GT(filter.applied_k.size(), 0u);
 }
 
+// WHY: A delayed measurement might look valid now, but was an outlier at the time it occurred.
+// WHAT: Provide a measurement that contradicts the history state at t_meas.
 TEST_F(VTEOosmTest, RejectsNisDuringOosmPrediction)
 {
-	// WHY: A delayed measurement might look valid now, but was an outlier at the time it occurred.
-	// WHAT: Provide a measurement that contradicts the history state at t_meas.
+	// GIVEN: a delayed measurement whose residual is large at its own timestamp.
 	pushSample(100_ms, 0.f, 0.1f, 0.f);
 	pushSample(200_ms, 0.f, 0.1f, 0.f);
 
 	// State at 150 ms is ~0.0. Meas is 10.0. Variance small. Should fail NIS.
 	const ScalarMeas meas = makeMeas(150_ms, 10.f, 0.1f);
+
+	// WHEN: the OOSM logic evaluates that historical innovation.
 	const vte::FusionResult res = fuseMeas(meas, 250_ms, 1.f);
 
+	// THEN: the delayed sample is rejected before any projected correction is applied.
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_NIS);
 	// Ensure no history corrections were applied
 	EXPECT_EQ(filter.applied_k.size(), 0u);

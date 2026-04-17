@@ -140,17 +140,20 @@ protected:
 	vte_test::ParamGuard _param_guard{};
 };
 
+// WHY: The estimator must initialize from the first valid yaw measurement.
+// WHAT: Publish a valid yaw and verify state and innovation messages.
 TEST_F(VTEOrientationTest, InitFromVisionYawPublishesOrientation)
 {
-	// WHY: The estimator must initialize from the first valid yaw measurement.
-	// WHAT: Publish a valid yaw and verify state and innovation messages.
+	// GIVEN: vision fusion is enabled and the first measurement has finite yaw and variance.
 	enableVisionFusion();
 
 	const float yaw_meas = 0.5f;
 	publishVisionYaw(yaw_meas, 0.01f, vte_test::advanceMicroseconds(kStepUs));
 
+	// WHEN: the estimator processes the first yaw observation.
 	_vte->update();
 
+	// THEN: the state initializes from that sample and publishes a fused innovation report.
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
 	EXPECT_NEAR(state.yaw, yaw_meas, kTolerance);
@@ -165,48 +168,61 @@ TEST_F(VTEOrientationTest, InitFromVisionYawPublishesOrientation)
 	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
 }
 
+// WHY: Fusion should be disabled when the aid mask is empty.
+// WHAT: Publish a valid yaw without enabling vision fusion and expect no
+// output.
 TEST_F(VTEOrientationTest, DoesNotFuseWhenVisionDisabled)
 {
-	// WHY: Fusion should be disabled when the aid mask is empty.
-	// WHAT: Publish a valid yaw without enabling vision fusion and expect no
-	// output.
+	// GIVEN: a valid yaw report but no enabled aid source.
 	publishVisionYaw(0.2f, 0.01f, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: the estimator updates.
 	_vte->update();
 
+	// THEN: no state or innovation message is published.
 	EXPECT_FALSE(_aid_sub->update());
 	EXPECT_FALSE(_state_sub->update());
 }
 
+// WHY: Corrupt yaw measurements should not initialize or fuse.
+// WHAT: Publish NaN yaw and ensure no outputs are produced.
 TEST_F(VTEOrientationTest, RejectsInvalidYaw)
 {
-	// WHY: Corrupt yaw measurements should not initialize or fuse.
-	// WHAT: Publish NaN yaw and ensure no outputs are produced.
+	// GIVEN: vision fusion is enabled but the yaw field is invalid.
 	enableVisionFusion();
 
 	publishVisionYaw(NAN, 0.01f, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: the estimator processes the sample.
 	_vte->update();
 
+	// THEN: the sample is ignored.
 	EXPECT_FALSE(_aid_sub->update());
 	EXPECT_FALSE(_state_sub->update());
 }
 
+// WHY: Vision yaw variance must be finite for fusion.
+// WHAT: Publish NaN variance and ensure no outputs are produced.
 TEST_F(VTEOrientationTest, RejectsInvalidYawVariance)
 {
-	// WHY: Vision yaw variance must be finite for fusion.
-	// WHAT: Publish NaN variance and ensure no outputs are produced.
+	// GIVEN: vision fusion is enabled but the reported variance is invalid.
 	enableVisionFusion();
 
 	publishVisionYaw(0.1f, NAN, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: the estimator processes the sample.
 	_vte->update();
 
+	// THEN: the sample is rejected before fusion.
 	EXPECT_FALSE(_aid_sub->update());
 	EXPECT_FALSE(_state_sub->update());
 }
 
+// WHY: Stale yaw data can destabilize the filter.
+// WHAT: Set a tiny timeout and verify stale data is ignored.
 TEST_F(VTEOrientationTest, RejectsStaleMeasurement)
 {
-	// WHY: Stale yaw data can destabilize the filter.
-	// WHAT: Set a tiny timeout and verify stale data is ignored.
+	// GIVEN: vision fusion is enabled and the sample timestamp is already stale.
 	enableVisionFusion();
 
 	const hrt_abstime meas_timeout = 1_ms;
@@ -214,16 +230,20 @@ TEST_F(VTEOrientationTest, RejectsStaleMeasurement)
 
 	const hrt_abstime stale_time = vte_test::nowUs() - (meas_timeout + 1_ms);
 	publishVisionYaw(0.1f, 0.01f, stale_time);
+
+	// WHEN: the estimator updates.
 	_vte->update();
 
+	// THEN: nothing is fused or published.
 	EXPECT_FALSE(_aid_sub->update());
 	EXPECT_FALSE(_state_sub->update());
 }
 
+// WHY: Measurement variance must never drop below the configured floor.
+// WHAT: Provide a tiny variance and verify the floor is applied.
 TEST_F(VTEOrientationTest, YawNoiseFloor)
 {
-	// WHY: Measurement variance must never drop below the configured floor.
-	// WHAT: Provide a tiny variance and verify the floor is applied.
+	// GIVEN: vision fusion is enabled and the configured floor is above the reported variance.
 	enableVisionFusion();
 
 	static constexpr float kEvNoise = 0.2f;
@@ -231,18 +251,22 @@ TEST_F(VTEOrientationTest, YawNoiseFloor)
 	_vte->updateParamsPublic();
 
 	publishVisionYaw(0.3f, 0.0f, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: the estimator fuses the sample.
 	_vte->update();
 
+	// THEN: the innovation log uses the configured floor instead of zero variance.
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_NEAR(aid.observation_variance, kEvNoise * kEvNoise, kTolerance);
 }
 
+// WHY: NIS gating protects against yaw outliers.
+// WHAT: Initialize at yaw 0, then fuse a far measurement and expect
+// rejection.
 TEST_F(VTEOrientationTest, RejectsOutlierNis)
 {
-	// WHY: NIS gating protects against yaw outliers.
-	// WHAT: Initialize at yaw 0, then fuse a far measurement and expect
-	// rejection.
+	// GIVEN: an initialized estimator with a very small NIS threshold.
 	enableVisionFusion();
 	setParamFloat("VTE_YAW_NIS_THRE", 0.2f);
 	_vte->updateParamsPublic();
@@ -254,8 +278,11 @@ TEST_F(VTEOrientationTest, RejectsOutlierNis)
 	vte_test::flushSubscription(_aid_sub);
 
 	publishVisionYaw(kPi, 0.01f, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: a far-away yaw sample is fused.
 	_vte->update();
 
+	// THEN: the innovation is rejected and the state stays near the initialized yaw.
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_EQ(aid.fusion_status,
@@ -266,10 +293,11 @@ TEST_F(VTEOrientationTest, RejectsOutlierNis)
 	EXPECT_NEAR(state.yaw, 0.f, 0.1f);
 }
 
+// WHY: Wrap handling should not average 0 and 2pi to pi.
+// WHAT: Toggle measurements near 0 and 2pi and verify yaw stays near zero.
 TEST_F(VTEOrientationTest, WrapsAcrossZeroAndTwoPi)
 {
-	// WHY: Wrap handling should not average 0 and 2pi to pi.
-	// WHAT: Toggle measurements near 0 and 2pi and verify yaw stays near zero.
+	// GIVEN: an initialized estimator with two measurements straddling the wrap boundary.
 	enableVisionFusion();
 
 	const float yaw_near_zero = 0.01f;
@@ -279,8 +307,11 @@ TEST_F(VTEOrientationTest, WrapsAcrossZeroAndTwoPi)
 	_vte->update();
 
 	publishVisionYaw(yaw_near_two_pi, 0.01f, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: both measurements are fused in sequence.
 	_vte->update();
 
+	// THEN: the estimate stays close to zero instead of jumping toward pi.
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
 	const float expected = matrix::wrap_pi(yaw_near_two_pi);
@@ -289,10 +320,11 @@ TEST_F(VTEOrientationTest, WrapsAcrossZeroAndTwoPi)
 	EXPECT_LT(fabsf(state.yaw), 0.2f);
 }
 
+// WHY: Initial yaw uncertainty is only meant to seed a new estimator instance.
+// WHAT: Change VTE_YAW_UNC_IN while the filter is running and verify the active estimator is not reset.
 TEST_F(VTEOrientationTest, DoesNotResetOnYawUncChangeWhileRunning)
 {
-	// WHY: Initial yaw uncertainty is only meant to seed a new estimator instance.
-	// WHAT: Change VTE_YAW_UNC_IN while the filter is running and verify the active estimator is not reset.
+	// GIVEN: an already running estimator with a fused yaw state.
 	enableVisionFusion();
 
 	static constexpr float kEvNoise = 0.2f;
@@ -309,18 +341,22 @@ TEST_F(VTEOrientationTest, DoesNotResetOnYawUncChangeWhileRunning)
 	_vte->updateParamsPublic();
 
 	publishVisionYaw(0.2f, kEvVar, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: the initial-uncertainty parameter changes while the estimator keeps running.
 	_vte->update();
 
+	// THEN: the live state keeps converging instead of being reinitialized.
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
 	EXPECT_NEAR(state.yaw, 0.2f, 0.1f);
 	EXPECT_LT(state.cov_yaw, state_before.cov_yaw);
 }
 
+// WHY: Delayed yaw measurements should follow the OOSM fusion path.
+// WHAT: Populate history, then fuse a delayed measurement and expect FUSED_OOSM.
 TEST_F(VTEOrientationTest, FusesOosmYawMeasurement)
 {
-	// WHY: Delayed yaw measurements should follow the OOSM fusion path.
-	// WHAT: Populate history, then fuse a delayed measurement and expect FUSED_OOSM.
+	// GIVEN: an estimator with enough history for a delayed yaw sample.
 	enableVisionFusion();
 	setParamFloat("VTE_YAW_NIS_THRE", 100.f);
 	_vte->updateParamsPublic();
@@ -345,18 +381,22 @@ TEST_F(VTEOrientationTest, FusesOosmYawMeasurement)
 	vte_test::advanceMicroseconds(30_ms);
 	const hrt_abstime oosm_time = first_predict_time;
 	publishVisionYaw(0.12f, 0.01f, oosm_time);
+
+	// WHEN: a measurement arrives delayed but still inside the OOSM window.
 	_vte->update();
 
+	// THEN: the OOSM path is taken and reports replayed history steps.
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_OOSM));
 	EXPECT_GT(aid.history_steps, 0u);
 }
 
+// WHY: A long scheduling gap should reset the filter instead of predicting across stale time.
+// WHAT: Initialize once, wait past the allowed prediction gap, then verify a fresh measurement re-initializes cleanly.
 TEST_F(VTEOrientationTest, ResetsFilterOnStalePredictionGap)
 {
-	// WHY: A long scheduling gap should reset the filter instead of predicting across stale time.
-	// WHAT: Initialize once, wait past the allowed prediction gap, then verify a fresh measurement re-initializes cleanly.
+	// GIVEN: an initialized estimator that then experiences a gap longer than the allowed prediction horizon.
 	enableVisionFusion();
 
 	publishVisionYaw(0.1f, 0.01f, vte_test::advanceMicroseconds(kStepUs));
@@ -369,6 +409,8 @@ TEST_F(VTEOrientationTest, ResetsFilterOnStalePredictionGap)
 	vte_test::flushSubscription(_state_sub);
 
 	vte_test::advanceMicroseconds(120_ms);
+
+	// WHEN: the estimator updates after the stale gap and then sees a fresh measurement.
 	_vte->update();
 
 	EXPECT_FALSE(_aid_sub->update());
@@ -377,6 +419,7 @@ TEST_F(VTEOrientationTest, ResetsFilterOnStalePredictionGap)
 	publishVisionYaw(-0.25f, 0.01f, vte_test::advanceMicroseconds(kStepUs));
 	_vte->update();
 
+	// THEN: the stale state is dropped and the fresh sample initializes a new current fusion.
 	ASSERT_TRUE(_aid_sub->update());
 	EXPECT_EQ(_aid_sub->get().fusion_status,
 		  static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
@@ -387,16 +430,20 @@ TEST_F(VTEOrientationTest, ResetsFilterOnStalePredictionGap)
 	EXPECT_NEAR(state.yaw_rate, 0.f, kTolerance);
 }
 
+// WHY: Orientation validity must reflect the configured timeout.
+// WHAT: Set timeout to zero and confirm orientation_valid is false.
 TEST_F(VTEOrientationTest, TargetValidityTimeout)
 {
-	// WHY: Orientation validity must reflect the configured timeout.
-	// WHAT: Set timeout to zero and confirm orientation_valid is false.
+	// GIVEN: an estimator with zero target-valid timeout.
 	enableVisionFusion();
 	_vte->setTargetValidTimeout(0);
 
 	publishVisionYaw(0.1f, 0.01f, vte_test::advanceMicroseconds(kStepUs));
+
+	// WHEN: a valid sample is fused.
 	_vte->update();
 
+	// THEN: the published state is immediately marked invalid.
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
 	EXPECT_FALSE(state.orientation_valid);

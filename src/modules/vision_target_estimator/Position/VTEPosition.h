@@ -109,8 +109,12 @@ public:
 	{
 		return _estimator_initialized && hasTimedOut(_last_update, _vte_timeout_us);
 	}
-	// TODO: Could be more strict and require a relative-position aid source.
-	bool fusionEnabled() const { return _vte_aid_mask.value != 0; }
+	bool fusionEnabled() const
+	{
+		return _vte_aid_mask.flags.use_vision_pos
+		       || _vte_aid_mask.flags.use_target_gps_pos
+		       || _vte_aid_mask.flags.use_mission_pos;
+	}
 
 protected:
 	static constexpr double kLatAbsMaxDeg = 90.0;

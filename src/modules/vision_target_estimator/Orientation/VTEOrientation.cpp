@@ -79,8 +79,6 @@ void VTEOrientation::update()
 		updateParams();
 	}
 
-	checkMeasurementInputs();
-
 	// Predict the target yaw state using the configured kinematic model.
 	if (_estimator_initialized) {
 		const hrt_abstime now_us = hrt_absolute_time();
@@ -255,10 +253,6 @@ void VTEOrientation::publishTarget()
 	vision_target_orientation.cov_yaw_rate = state_var(KF_orientation::kYawRate);
 
 	_target_orientation_pub.publish(vision_target_orientation);
-}
-
-void VTEOrientation::checkMeasurementInputs()
-{
 }
 
 void VTEOrientation::updateParams()

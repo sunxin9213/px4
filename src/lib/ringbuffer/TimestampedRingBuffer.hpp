@@ -41,6 +41,7 @@
 
 #pragma once
 
+#include <climits>
 #include <cstddef>
 #include <inttypes.h>
 
@@ -131,8 +132,12 @@ public:
 		return false;
 	}
 
-	int get_used_size() const { return sizeof(*this) + sizeof(data_type) * entries(); }
-	int get_total_size() const { return sizeof(*this) + sizeof(data_type) * kSize; }
+	int get_total_size() const
+	{
+		static_assert(sizeof(TimestampedRingBuffer<data_type, SIZE>) <= INT_MAX,
+			      "static ring buffer size must fit in int");
+		return static_cast<int>(sizeof(TimestampedRingBuffer<data_type, SIZE>));
+	}
 
 	int entries() const { return _entries; }
 	bool empty() const { return _entries == 0; }

@@ -15,8 +15,8 @@ menuconfig USER_VISION_TARGET_ESTIMATOR
 
 menuconfig VTEST_MOVING
 	depends on MODULES_VISION_TARGET_ESTIMATOR
-        bool "vtest with moving target"
-        default n
+	bool "vtest with moving target"
+	default n
 	depends on !BOARD_CONSTRAINED_MEMORY
 	depends on !BOARD_CONSTRAINED_FLASH
 	---help---
