@@ -134,7 +134,7 @@ public:
 
 	int get_total_size() const
 	{
-		static_assert(sizeof(TimestampedRingBuffer<data_type, SIZE>) <= INT_MAX,
+		static_assert(sizeof(TimestampedRingBuffer<data_type, SIZE>) <= static_cast<size_t>(INT_MAX),
 			      "static ring buffer size must fit in int");
 		return static_cast<int>(sizeof(TimestampedRingBuffer<data_type, SIZE>));
 	}

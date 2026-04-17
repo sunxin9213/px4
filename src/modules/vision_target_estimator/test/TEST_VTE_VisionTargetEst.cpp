@@ -49,6 +49,8 @@
 #include <uORB/Subscription.hpp>
 #include <uORB/topics/fiducial_marker_pos_report.h>
 #include <uORB/topics/fiducial_marker_yaw_report.h>
+#include <uORB/topics/home_position.h>
+#include <uORB/topics/navigator_mission_item.h>
 #include <uORB/topics/position_setpoint_triplet.h>
 #include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/vehicle_acceleration.h>
@@ -66,6 +68,7 @@
 
 #include "VTETestHelper.hpp"
 #include "VisionTargetEst.h"
+#include "../../navigator/navigation.h"
 
 namespace vte = vision_target_estimator;
 
@@ -108,6 +111,19 @@ position_setpoint_triplet_s makePositionSetpointTriplet(hrt_abstime timestamp, u
 	return triplet;
 }
 
+navigator_mission_item_s makeNavigatorMissionItem(hrt_abstime timestamp, uint16_t nav_cmd,
+		float lat, float lon, float alt, bool altitude_is_relative = false)
+{
+	navigator_mission_item_s mission_item{};
+	mission_item.timestamp = timestamp;
+	mission_item.nav_cmd = nav_cmd;
+	mission_item.latitude = lat;
+	mission_item.longitude = lon;
+	mission_item.altitude = alt;
+	mission_item.altitude_is_relative = altitude_is_relative;
+	return mission_item;
+}
+
 } // namespace
 
 class VisionTargetEstTestable : public vte::VisionTargetEst
@@ -118,12 +134,15 @@ public:
 	using vte::VisionTargetEst::_current_task;
 	using vte::VisionTargetEst::_gps_pos_is_offset;
 	using vte::VisionTargetEst::_gps_pos_offset_xyz;
+	using vte::VisionTargetEst::_home_position_sub;
 	using vte::VisionTargetEst::_is_in_prec_land;
 	using vte::VisionTargetEst::_last_acc_reset;
 	using vte::VisionTargetEst::_last_update_pos;
+	using vte::VisionTargetEst::_navigator_mission_item_sub;
 	using vte::VisionTargetEst::_orientation_estimator_running;
 	using vte::VisionTargetEst::_pos_sp_triplet_buffer;
 	using vte::VisionTargetEst::_pos_sp_triplet_sub;
+	using vte::VisionTargetEst::_prec_land_mission_setpoint;
 	using vte::VisionTargetEst::_vte_orientation;
 	using vte::VisionTargetEst::_position_estimator_running;
 	using vte::VisionTargetEst::_vehicle_acc_body;
@@ -143,6 +162,7 @@ public:
 	using vte::VisionTargetEst::adjustAidMask;
 	using vte::VisionTargetEst::allEstStoppedDueToTimeout;
 	using vte::VisionTargetEst::computeGpsVelocityOffset;
+	using vte::VisionTargetEst::cachePrecLandMissionSetpoint;
 	using vte::VisionTargetEst::findLandSetpoint;
 	using vte::VisionTargetEst::isCurrentTaskComplete;
 	using vte::VisionTargetEst::isNewTaskAvailable;
@@ -154,6 +174,7 @@ public:
 	using vte::VisionTargetEst::LocalPose;
 	using vte::VisionTargetEst::pollEstimatorInput;
 	using vte::VisionTargetEst::publishVteInput;
+	using vte::VisionTargetEst::resetPrecLandMissionSetpoint;
 	using vte::VisionTargetEst::startPosEst;
 	using vte::VisionTargetEst::startYawEst;
 	using vte::VisionTargetEst::stopPosEst;
@@ -161,6 +182,7 @@ public:
 	using vte::VisionTargetEst::updateGpsAntennaOffset;
 	using vte::VisionTargetEst::updateEstimators;
 	using vte::VisionTargetEst::updateParams;
+	using vte::VisionTargetEst::updatePrecLandMissionSetpoint;
 	using vte::VisionTargetEst::updatePosEst;
 	using vte::VisionTargetEst::updateTaskTopics;
 	using vte::VisionTargetEst::updateWhenIntervalElapsed;
@@ -193,6 +215,8 @@ protected:
 		_accel_pub = std::make_unique<uORB::Publication<vehicle_acceleration_s>>(ORB_ID(vehicle_acceleration));
 		_ang_vel_pub = std::make_unique<uORB::Publication<vehicle_angular_velocity_s>>(ORB_ID(vehicle_angular_velocity));
 		_uav_gps_pub = std::make_unique<uORB::Publication<sensor_gps_s>>(ORB_ID(vehicle_gps_position));
+		_home_position_pub = std::make_unique<uORB::Publication<home_position_s>>(ORB_ID(home_position));
+		_navigator_mission_item_pub = std::make_unique<uORB::Publication<navigator_mission_item_s>>(ORB_ID(navigator_mission_item));
 		_pos_sp_triplet_pub = std::make_unique<uORB::Publication<position_setpoint_triplet_s>>(ORB_ID(position_setpoint_triplet));
 		_land_detected_pub = std::make_unique<uORB::Publication<vehicle_land_detected_s>>(ORB_ID(vehicle_land_detected));
 #if !defined(CONSTRAINED_FLASH)
@@ -216,6 +240,8 @@ protected:
 #endif
 		_land_detected_pub.reset();
 		_pos_sp_triplet_pub.reset();
+		_navigator_mission_item_pub.reset();
+		_home_position_pub.reset();
 		_uav_gps_pub.reset();
 		_ang_vel_pub.reset();
 		_accel_pub.reset();
@@ -268,6 +294,19 @@ protected:
 						    matrix::Vector3f{}, 0.1f, true, timestamp, antenna_offset));
 	}
 
+	void publishHomePosition(float alt_amsl, hrt_abstime timestamp)
+	{
+		home_position_s msg{};
+		msg.timestamp = timestamp;
+		msg.alt = alt_amsl;
+		ASSERT_TRUE(_home_position_pub->publish(msg));
+	}
+
+	void publishNavigatorMissionItem(const navigator_mission_item_s &mission_item)
+	{
+		ASSERT_TRUE(_navigator_mission_item_pub->publish(mission_item));
+	}
+
 	void publishLandDetected(bool landed, hrt_abstime timestamp)
 	{
 		vehicle_land_detected_s msg{};
@@ -297,6 +336,8 @@ protected:
 		vte_test::flushSubscription<vehicle_acceleration_s>(_vte->_vehicle_acceleration_sub);
 		vte_test::flushSubscription<vehicle_angular_velocity_s>(_vte->_vehicle_angular_velocity_sub);
 		vte_test::flushSubscription<sensor_gps_s>(_vte->_vehicle_gps_position_sub);
+		vte_test::flushSubscription<home_position_s>(_vte->_home_position_sub);
+		vte_test::flushSubscription<navigator_mission_item_s>(_vte->_navigator_mission_item_sub);
 		vte_test::flushSubscription<vehicle_local_position_s>(_vte->_vehicle_local_position_sub);
 		vte_test::flushSubscription<position_setpoint_triplet_s>(_vte->_pos_sp_triplet_sub);
 		vte_test::flushSubscription<vehicle_land_detected_s>(_vte->_vehicle_land_detected_sub);
@@ -310,6 +351,8 @@ protected:
 	std::unique_ptr<uORB::Publication<vehicle_acceleration_s>> _accel_pub;
 	std::unique_ptr<uORB::Publication<vehicle_angular_velocity_s>> _ang_vel_pub;
 	std::unique_ptr<uORB::Publication<sensor_gps_s>> _uav_gps_pub;
+	std::unique_ptr<uORB::Publication<home_position_s>> _home_position_pub;
+	std::unique_ptr<uORB::Publication<navigator_mission_item_s>> _navigator_mission_item_pub;
 	std::unique_ptr<uORB::Publication<position_setpoint_triplet_s>> _pos_sp_triplet_pub;
 	std::unique_ptr<uORB::Publication<vehicle_land_detected_s>> _land_detected_pub;
 #if !defined(CONSTRAINED_FLASH)
@@ -519,18 +562,30 @@ TEST_F(VisionTargetEstTest, UpdateWhenIntervalElapsedRespectsInterval)
 	EXPECT_TRUE(_vte->updateWhenIntervalElapsed(last_time, interval));
 }
 
-// WHY: Precision landing should use the active land setpoint.
-// WHAT: Publish triplets with land as current/next and verify selection.
-TEST_F(VisionTargetEstTest, FindLandSetpointSelectsCorrectSetpoint)
+// WHY: The triplet fallback must ignore stale land types on invalid setpoints.
+// WHAT: Publish invalid then valid land setpoints and verify only valid entries are selected.
+TEST_F(VisionTargetEstTest, FindLandSetpointRequiresValidSetpoint)
 {
 	// GIVEN: No setpoint triplet has been published yet.
 	EXPECT_EQ(_vte->findLandSetpoint(), nullptr);
 
-	// GIVEN: The current setpoint is a land setpoint.
+	// GIVEN: The current setpoint is marked as land but invalid.
 	position_setpoint_triplet_s triplet = makePositionSetpointTriplet(
 			vte_test::advanceMicroseconds(kStepUs),
 			position_setpoint_s::SETPOINT_TYPE_LAND,
 			position_setpoint_s::SETPOINT_TYPE_IDLE);
+	triplet.current.valid = false;
+	publishPositionSetpointTriplet(triplet);
+
+	// WHEN: The active land setpoint is queried.
+	// THEN: Invalid land entries are ignored.
+	EXPECT_EQ(_vte->findLandSetpoint(), nullptr);
+
+	// GIVEN: The current setpoint is a valid land setpoint.
+	triplet.current.valid = true;
+	triplet.current.lat = 47.1;
+	triplet.current.lon = 8.2;
+	triplet.current.alt = 520.f;
 	publishPositionSetpointTriplet(triplet);
 
 	// WHEN: The active land setpoint is queried.
@@ -545,6 +600,11 @@ TEST_F(VisionTargetEstTest, FindLandSetpointSelectsCorrectSetpoint)
 			  vte_test::advanceMicroseconds(kStepUs),
 			  position_setpoint_s::SETPOINT_TYPE_IDLE,
 			  position_setpoint_s::SETPOINT_TYPE_LAND);
+	triplet.current.valid = false;
+	triplet.next.valid = true;
+	triplet.next.lat = 47.2;
+	triplet.next.lon = 8.3;
+	triplet.next.alt = 530.f;
 	publishPositionSetpointTriplet(triplet);
 
 	// WHEN: The land setpoint is queried again.
@@ -557,6 +617,111 @@ TEST_F(VisionTargetEstTest, FindLandSetpointSelectsCorrectSetpoint)
 	const position_setpoint_s *cached_sp = _vte->findLandSetpoint();
 	ASSERT_NE(cached_sp, nullptr);
 	EXPECT_EQ(cached_sp, &_vte->_pos_sp_triplet_buffer.next);
+}
+
+// WHY: Precision landing needs a stable mission waypoint even after precland mutates the live triplet.
+// WHAT: Cache the navigator mission land item, then verify task start keeps using it after the triplet changes.
+TEST_F(VisionTargetEstTest, StartPosEstUsesCachedNavigatorMissionLandSetpoint)
+{
+	// GIVEN: A precision-land task with a stable navigator mission land item and a mutable triplet.
+	_vte->_vte_position_enabled = true;
+	_vte->_current_task.value = 0;
+	_vte->_current_task.flags.for_prec_land = true;
+	_vte->_vte_position_stop_time = 0;
+	_vte->resetPrecLandMissionSetpoint();
+
+	const hrt_abstime timestamp = vte_test::advanceMicroseconds(kStepUs);
+	publishHomePosition(500.f, timestamp);
+	publishNavigatorMissionItem(makeNavigatorMissionItem(timestamp, NAV_CMD_LAND, 47.1f, 8.2f, 15.f, true));
+
+	position_setpoint_triplet_s triplet = makePositionSetpointTriplet(timestamp,
+					      position_setpoint_s::SETPOINT_TYPE_POSITION,
+					      position_setpoint_s::SETPOINT_TYPE_IDLE);
+	triplet.current.valid = true;
+	triplet.current.lat = 47.9;
+	triplet.current.lon = 8.9;
+	triplet.current.alt = 650.f;
+	publishPositionSetpointTriplet(triplet);
+
+	// WHEN: The position estimator starts for precision landing.
+	ASSERT_TRUE(_vte->startPosEst());
+
+	// THEN: The cached mission waypoint is used instead of the rewritten triplet.
+	EXPECT_TRUE(_vte->_prec_land_mission_setpoint.valid);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lat, 47.1, kTolerance);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lon, 8.2, kTolerance);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.alt, 515.f, kTolerance);
+}
+
+// WHY: The mission controller can expose the upcoming landing point in triplet.next before the current logical mission item becomes LAND.
+// WHAT: Publish a non-land navigator mission item with a valid next land setpoint and verify VTE still caches the upcoming landing waypoint.
+TEST_F(VisionTargetEstTest, UpdatePrecLandMissionSetpointFallsBackToNextLandSetpoint)
+{
+	// GIVEN: The current logical mission item is not LAND yet, but the next triplet setpoint already is.
+	_vte->resetPrecLandMissionSetpoint();
+
+	const hrt_abstime timestamp = vte_test::advanceMicroseconds(kStepUs);
+	publishNavigatorMissionItem(makeNavigatorMissionItem(timestamp, NAV_CMD_WAYPOINT, 47.0f, 8.0f, 540.f));
+
+	position_setpoint_triplet_s triplet = makePositionSetpointTriplet(timestamp,
+					      position_setpoint_s::SETPOINT_TYPE_POSITION,
+					      position_setpoint_s::SETPOINT_TYPE_LAND);
+	triplet.current.valid = true;
+	triplet.current.lat = 47.0;
+	triplet.current.lon = 8.0;
+	triplet.current.alt = 540.f;
+	triplet.next.valid = true;
+	triplet.next.lat = 47.5;
+	triplet.next.lon = 8.5;
+	triplet.next.alt = 520.f;
+	publishPositionSetpointTriplet(triplet);
+
+	// WHEN: The precision-land mission setpoint is updated.
+	ASSERT_TRUE(_vte->updatePrecLandMissionSetpoint());
+
+	// THEN: The upcoming LAND setpoint from triplet.next is cached.
+	EXPECT_TRUE(_vte->_prec_land_mission_setpoint.valid);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lat, triplet.next.lat, kTolerance);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lon, triplet.next.lon, kTolerance);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.alt, triplet.next.alt, kTolerance);
+}
+
+// WHY: Internal estimator restarts during the same precision-land task must not switch to precland's dynamic triplet.
+// WHAT: Start once from navigator mission data, mutate the triplet to a different land point, then restart and verify the cached point stays fixed.
+TEST_F(VisionTargetEstTest, StartPosEstKeepsCachedMissionLandSetpointAcrossRestart)
+{
+	// GIVEN: Precision landing already cached the original mission land setpoint.
+	_vte->_vte_position_enabled = true;
+	_vte->_current_task.value = 0;
+	_vte->_current_task.flags.for_prec_land = 1;
+	_vte->_vte_position_stop_time = 0;
+	_vte->resetPrecLandMissionSetpoint();
+
+	const hrt_abstime timestamp = vte_test::advanceMicroseconds(kStepUs);
+	publishNavigatorMissionItem(makeNavigatorMissionItem(timestamp, NAV_CMD_LAND, 47.3f, 8.4f, 530.f));
+	ASSERT_TRUE(_vte->startPosEst());
+
+	const position_setpoint_s cached_setpoint = _vte->_prec_land_mission_setpoint;
+
+	// GIVEN: Precland later rewrites the current triplet to another land position.
+	position_setpoint_triplet_s triplet = makePositionSetpointTriplet(vte_test::advanceMicroseconds(kStepUs),
+					      position_setpoint_s::SETPOINT_TYPE_LAND,
+					      position_setpoint_s::SETPOINT_TYPE_IDLE);
+	triplet.current.valid = true;
+	triplet.current.lat = 48.0;
+	triplet.current.lon = 9.0;
+	triplet.current.alt = 700.f;
+	publishPositionSetpointTriplet(triplet);
+
+	// WHEN: The estimator is stopped and restarted within the same task.
+	_vte->stopPosEst();
+	_vte->_vte_position_stop_time = 0;
+	ASSERT_TRUE(_vte->startPosEst());
+
+	// THEN: The original mission land point is reused instead of the rewritten triplet.
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lat, cached_setpoint.lat, kTolerance);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lon, cached_setpoint.lon, kTolerance);
+	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.alt, cached_setpoint.alt, kTolerance);
 }
 
 // WHY: Precision landing tasks should start once requested and complete on land detect.

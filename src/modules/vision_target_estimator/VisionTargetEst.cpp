@@ -43,6 +43,7 @@
 
 #include <mathlib/mathlib.h>
 
+#include "../navigator/navigation.h"
 #include "VisionTargetEst.h"
 
 namespace vision_target_estimator
@@ -147,6 +148,7 @@ void VisionTargetEst::Run()
 	if (task_completed) {
 		stopAllEstimators();
 		_current_task = VisionTargetEstTaskMaskU{};
+		resetPrecLandMissionSetpoint();
 		return;
 	}
 
@@ -359,8 +361,9 @@ bool VisionTargetEst::startPosEst()
 	_vte_position.resetFilter();
 
 	if (_current_task.flags.for_prec_land) {
-		if (const position_setpoint_s *land_setpoint = findLandSetpoint()) {
-			_vte_position.setMissionPosition(land_setpoint->lat, land_setpoint->lon, land_setpoint->alt);
+		if (updatePrecLandMissionSetpoint()) {
+			_vte_position.setMissionPosition(_prec_land_mission_setpoint.lat, _prec_land_mission_setpoint.lon,
+							 _prec_land_mission_setpoint.alt);
 
 		} else {
 			PX4_WARN("VTE for precision landing, land position cannot be used.");
@@ -375,17 +378,77 @@ const position_setpoint_s *VisionTargetEst::findLandSetpoint()
 {
 	(void)_pos_sp_triplet_sub.update(&_pos_sp_triplet_buffer);
 
-	if (_pos_sp_triplet_buffer.next.type == position_setpoint_s::SETPOINT_TYPE_LAND) {
+	if (_pos_sp_triplet_buffer.next.valid && _pos_sp_triplet_buffer.next.type == position_setpoint_s::SETPOINT_TYPE_LAND) {
 		PX4_DEBUG("VTE for precision landing, next sp is land.");
 		return &_pos_sp_triplet_buffer.next;
 	}
 
-	if (_pos_sp_triplet_buffer.current.type == position_setpoint_s::SETPOINT_TYPE_LAND) {
+	if (_pos_sp_triplet_buffer.current.valid
+	    && _pos_sp_triplet_buffer.current.type == position_setpoint_s::SETPOINT_TYPE_LAND) {
 		PX4_DEBUG("VTE for precision landing, current sp is land.");
 		return &_pos_sp_triplet_buffer.current;
 	}
 
 	return nullptr;
+}
+
+bool VisionTargetEst::updatePrecLandMissionSetpoint()
+{
+	if (_prec_land_mission_setpoint.valid) {
+		return true;
+	}
+
+	navigator_mission_item_s navigator_mission_item{};
+
+	// The live triplet is rewritten by precland once the task starts, while navigator_mission_item
+	// keeps publishing the logical land item selected by mission or RTL. Prefer that stable source
+	// and keep the triplet as a fallback for paths that do not publish navigator mission items.
+	if (_navigator_mission_item_sub.copy(&navigator_mission_item) && cachePrecLandMissionSetpoint(navigator_mission_item)) {
+		return true;
+	}
+
+	if (const position_setpoint_s *land_setpoint = findLandSetpoint()) {
+		_prec_land_mission_setpoint = *land_setpoint;
+		return true;
+	}
+
+	return false;
+}
+
+bool VisionTargetEst::cachePrecLandMissionSetpoint(const navigator_mission_item_s &mission_item)
+{
+	if (mission_item.nav_cmd != NAV_CMD_LAND && mission_item.nav_cmd != NAV_CMD_VTOL_LAND) {
+		return false;
+	}
+
+	if (!PX4_ISFINITE(mission_item.latitude) || !PX4_ISFINITE(mission_item.longitude) || !PX4_ISFINITE(mission_item.altitude)) {
+		return false;
+	}
+
+	float altitude_amsl = mission_item.altitude;
+
+	if (mission_item.altitude_is_relative) {
+		home_position_s home_position{};
+
+		if (!_home_position_sub.copy(&home_position) || !PX4_ISFINITE(home_position.alt)) {
+			return false;
+		}
+
+		altitude_amsl += home_position.alt;
+	}
+
+	_prec_land_mission_setpoint = {};
+	_prec_land_mission_setpoint.valid = true;
+	_prec_land_mission_setpoint.type = position_setpoint_s::SETPOINT_TYPE_LAND;
+	_prec_land_mission_setpoint.lat = static_cast<double>(mission_item.latitude);
+	_prec_land_mission_setpoint.lon = static_cast<double>(mission_item.longitude);
+	_prec_land_mission_setpoint.alt = altitude_amsl;
+	return true;
+}
+
+void VisionTargetEst::resetPrecLandMissionSetpoint()
+{
+	_prec_land_mission_setpoint = {};
 }
 
 bool VisionTargetEst::isNewTaskAvailable()
@@ -401,6 +464,7 @@ bool VisionTargetEst::isNewTaskAvailable()
 		VisionTargetEstTaskMaskU new_task{};
 		new_task.flags.for_prec_land = 1;
 		_current_task = new_task;
+		resetPrecLandMissionSetpoint();
 		return true;
 
 	} else if (_vte_task_mask.flags.debug) {
@@ -468,6 +532,10 @@ void VisionTargetEst::updateTaskTopics()
 		if (_prec_land_status_sub.update(&prec_land_status)) {
 			_is_in_prec_land = prec_land_status.state != prec_land_status_s::PREC_LAND_STATE_STOPPED
 					   && prec_land_status.state != prec_land_status_s::PREC_LAND_STATE_DONE;
+		}
+
+		if (_is_in_prec_land) {
+			updatePrecLandMissionSetpoint();
 		}
 	}
 }

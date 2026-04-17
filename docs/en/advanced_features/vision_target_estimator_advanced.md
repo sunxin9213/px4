@@ -13,6 +13,7 @@ The implementation is split across a scheduler and two independent estimators:
 
 - `VisionTargetEst` (`src/modules/vision_target_estimator/VisionTargetEst.cpp`) owns the work-queue task.
   Its main handles vehicle inputs (`vehicle_attitude`, `vehicle_acceleration`, `vehicle_local_position`, range, and angular rates), downsamples acceleration, publishes `vision_target_est_input`, and sends the samples to the position and orientation filters every 20 ms (50 Hz).
+  For mission-land aiding it caches the logical landing waypoint once precision landing starts, because precland rewrites the live position-setpoint triplet from `LAND` to `POSITION` while it guides the vehicle over the target.
 - `VTEPosition` (`Position/VTEPosition.cpp`) implements the per-axis filters, observation buffers, timeout logic, and the publication of `landing_target_pose`, `vision_target_est_position`, and every `vte_aid_*` innovation topic.
   Helper unions (`SensorFusionMaskU`, `ObsValidMaskU`) mirror the bit layout of [`VTE_AID_MASK`](../advanced_features/vision_target_estimator.md#sensor-fusion-selection), making it straightforward to add new observation types.
   It also handles the absolute-reference/vision bias logic: this bias stores the offset between the active absolute reference (target GNSS or mission landing waypoint) and vision so the corrected absolute reference can still point to the target if vision drops out.
@@ -217,7 +218,7 @@ The [plot examples](#plot-examples) at the end illustrate the expected convergen
 - Vision: `fiducial_marker_pos_report` / `fiducial_marker_yaw_report`
 - GNSS on the target: `target_gnss`
 - Vehicle GNSS: `sensor_gps` (used to convert absolute GNSS measurements to relative vehicle-carried NED measurements)
-- Mission position: `position_setpoint_triplet`
+- Mission position: cached from `navigator_mission_item`, with `position_setpoint_triplet` as a fallback when a valid LAND setpoint is available there first
 - `vehicle_local_position` and `vehicle_attitude` (used for frame transforms and timeout checks)
 
 ### What to Look For in Logs

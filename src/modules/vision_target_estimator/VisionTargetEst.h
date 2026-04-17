@@ -50,6 +50,9 @@
 #include <uORB/Publication.hpp>
 #include <uORB/Subscription.hpp>
 #include <uORB/SubscriptionCallback.hpp>
+#include <uORB/topics/home_position.h>
+#include <uORB/topics/navigator_mission_item.h>
+#include <uORB/topics/prec_land_status.h>
 #include <uORB/topics/position_setpoint_triplet.h>
 #include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/vehicle_acceleration.h>
@@ -58,7 +61,6 @@
 #include <uORB/topics/vehicle_land_detected.h>
 #include <uORB/topics/vehicle_local_position.h>
 #include <uORB/topics/vision_target_est_input.h>
-#include <uORB/topics/prec_land_status.h>
 
 #include <matrix/Quaternion.hpp>
 #include <px4_platform_common/module_params.h>
@@ -166,6 +168,8 @@ protected:
 
 	uORB::SubscriptionCallbackWorkItem _vehicle_attitude_sub{this, ORB_ID(vehicle_attitude)};
 
+	uORB::Subscription _home_position_sub{ORB_ID(home_position)};
+	uORB::Subscription _navigator_mission_item_sub{ORB_ID(navigator_mission_item)};
 	uORB::Subscription _pos_sp_triplet_sub{ORB_ID(position_setpoint_triplet)};
 	uORB::Subscription _vehicle_gps_position_sub{ORB_ID(vehicle_gps_position)};
 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
@@ -216,6 +220,9 @@ protected:
 	bool computeGpsVelocityOffset(matrix::Vector3f &vel_offset_body);
 	bool pollLocalPose(LocalPose &local_pose);
 	const position_setpoint_s *findLandSetpoint();
+	bool updatePrecLandMissionSetpoint();
+	bool cachePrecLandMissionSetpoint(const navigator_mission_item_s &mission_item);
+	void resetPrecLandMissionSetpoint();
 
 	bool updateWhenIntervalElapsed(hrt_abstime &last_time, const hrt_abstime interval) const;
 
@@ -225,6 +232,7 @@ protected:
 	hrt_abstime _last_acc_reset{0};
 	void resetAccDownsample();
 	position_setpoint_triplet_s _pos_sp_triplet_buffer{};
+	position_setpoint_s _prec_land_mission_setpoint{};
 
 private:
 	DEFINE_PARAMETERS(
