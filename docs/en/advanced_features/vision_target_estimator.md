@@ -1,6 +1,16 @@
 # Vision Target Estimator (VTEST)
 
-The Vision Target Estimator (VTEST) fuses vision-based relative target measurements with absolute positioning sources (vehicle GNSS, a mission landing waypoint, and/or target-mounted GNSS).
+The Vision Target Estimator (VTEST) estimates where a target is, relative to the vehicle, by combining a camera-based detection of the target (for example an ArUco fiducial marker) with one or more absolute position references: the vehicle's own GNSS, the mission landing waypoint, and/or a GNSS receiver mounted on the target itself.
+Its main use is [precision landing](../advanced_features/precland.md), where the vehicle needs to touch down on a small, well-defined spot rather than the approximate mission waypoint.
+
+This page is for developers who want to enable VTEST on a custom build, tune it for their vehicle, or integrate a new vision pipeline that publishes landing-target observations.
+It assumes familiarity with PX4 and basic state estimation, but does not require prior knowledge of the module itself.
+For tuning workflows, log analysis guidance, and instructions on extending the estimator, see the [Vision Target Estimator deep dive](../advanced_features/vision_target_estimator_advanced.md).
+
+::: warning
+VTEST is a beta feature, disabled in default board configurations, and should only be enabled on custom builds after careful bench and flight testing.
+:::
+
 It runs alongside the primary vehicle estimator and publishes:
 
 - `landing_target_pose` - relative and absolute target pose in NED for precision landing.
@@ -11,11 +21,6 @@ It runs alongside the primary vehicle estimator and publishes:
 - `vte_aid_*` - innovation logs per sensor, used for observability checks and noise tuning.
 
 When [`VTE_EKF_AID`](../advanced_config/parameter_reference.md#VTE_EKF_AID)=1 and the target is static, the relative velocity estimate is forwarded to the main EKF2 estimator (see [EKF2 aiding](#ekf2-aiding) for the required conditions).
-
-> [!WARNING]
-> VTEST is a beta feature, disabled in default board configurations, and should only be enabled on custom builds after careful bench and flight testing.
-
-For tuning workflows, log analysis guidance, and instructions on extending the estimator, see the [Vision Target Estimator deep dive](../advanced_features/vision_target_estimator_advanced.md).
 
 ## Table of Contents
 
@@ -282,8 +287,9 @@ Run the SITL world `gazebo-classic_iris_irlock` to simulate precision landing us
 The world name is retained for historical reasons.
 The models were introduced in [PX4/PX4-SITL_gazebo-classic#950](https://github.com/PX4/PX4-SITL_gazebo-classic/pull/950).
 
-> [!TIP]
-> The ArUco vision observation path implemented in `Tools/simulation/gazebo-classic/sitl_gazebo-classic/src/gazebo_aruco_plugin.cpp` provides a concrete example of how to obtain a vision-based observation of a target and how to publish the `TARGET_RELATIVE` message.
+::: tip
+The ArUco vision observation path implemented in `Tools/simulation/gazebo-classic/sitl_gazebo-classic/src/gazebo_aruco_plugin.cpp` provides a concrete example of how to obtain a vision-based observation of a target and how to publish the `TARGET_RELATIVE` message.
+:::
 
 1. Launch the simulator with:
 
@@ -351,5 +357,6 @@ For a detailed log analysis guidance, see the [Vision Target Estimator deep dive
   Otherwise only positional cues are used.
 - For extended parameter descriptions, log analysis checklists, and developer workflows, refer to the [Vision Target Estimator deep dive](../advanced_features/vision_target_estimator_advanced.md).
 
-> [!WARNING]
-> The moving-target mode is experimental and has not been flight tested; use it only for controlled experiments.
+::: warning
+The moving-target mode is experimental and has not been flight tested; use it only for controlled experiments.
+:::

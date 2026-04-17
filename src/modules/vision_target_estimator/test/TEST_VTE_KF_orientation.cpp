@@ -241,7 +241,7 @@ TEST(KFOrientationTest, InnovationWrapsAcrossPi)
 
 	const float expected_innov = matrix::wrap_pi(-kYawNearPi - kYawNearPi);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
 }
 
@@ -260,7 +260,7 @@ TEST(KFOrientationTest, InnovationDoesNotWrapYawRateMeasurement)
 
 	const float expected_innov = -kYawNearPi - kYawNearPi;
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
 }
 
@@ -279,7 +279,7 @@ TEST(KFOrientationTest, RejectsOutlierNis)
 
 	const StateVec state = filter.getState();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kRejectNis);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_NIS);
 	EXPECT_NEAR(state(vte::KF_orientation::kYaw), 0.f, kTolerance);
 	EXPECT_NEAR(state(vte::KF_orientation::kYawRate), 0.f, kTolerance);
 }
@@ -299,7 +299,7 @@ TEST(KFOrientationTest, ClampCovarianceToMin)
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const StateVec cov_diag = filter.getStateCovarianceDiag();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_GE(cov_diag(vte::KF_orientation::kYaw), vte::KF_orientation::kMinVar);
 	EXPECT_GE(cov_diag(vte::KF_orientation::kYawRate), vte::KF_orientation::kMinVar);
 }
@@ -322,7 +322,7 @@ TEST(KFOrientationTest, CorrectionWrapsYaw)
 	const float expected_k = 0.5f / (0.5f + 0.2f);
 	const float expected_yaw = matrix::wrap_pi(kYawNearPi + expected_k * expected_innov);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(res.innov, expected_innov, kTolerance);
 	EXPECT_NEAR(state(vte::KF_orientation::kYaw), expected_yaw, kTolerance);
 	EXPECT_LE(state(vte::KF_orientation::kYaw), kPi);
@@ -347,7 +347,7 @@ TEST(KFOrientationTest, CorrectionMaintainsSymmetricCovariance)
 	const vte::FusionResult res = filter.fuseScalarAtTime(meas, kMeasTime + kNowOffset, 100.f);
 	const auto cov_after = filter.getStateCovariance();
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(cov_after(vte::KF_orientation::kYaw, vte::KF_orientation::kYawRate), cov_after(vte::KF_orientation::kYawRate,
 			vte::KF_orientation::kYaw), kTolerance);
 

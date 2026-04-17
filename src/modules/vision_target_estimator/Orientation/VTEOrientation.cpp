@@ -234,7 +234,7 @@ bool VTEOrientation::fuseMeas(const VisionObs &vision_obs)
 
 	_vte_aid_ev_yaw_pub.publish(target_innov);
 
-	return (result.status == FusionStatus::kFusedCurrent || result.status == FusionStatus::kFusedOosm);
+	return (result.status == FusionStatus::STATUS_FUSED_CURRENT || result.status == FusionStatus::STATUS_FUSED_OOSM);
 }
 
 void VTEOrientation::publishTarget()

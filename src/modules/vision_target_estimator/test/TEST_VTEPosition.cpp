@@ -360,7 +360,7 @@ TEST_F(VTEPositionTest, InitialPositionUsesVisionFirstWhenBiasAveragingDisabled)
 
 	ASSERT_TRUE(_aid_gps_target_sub->update());
 	const auto aid_gps = _aid_gps_target_sub->get();
-	EXPECT_EQ(aid_gps.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+	EXPECT_EQ(aid_gps.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
 }
 
 TEST_F(VTEPositionTest, RejectsOutlierNis)
@@ -389,7 +389,7 @@ TEST_F(VTEPositionTest, RejectsOutlierNis)
 
 	ASSERT_TRUE(_aid_fiducial_sub->update());
 	const auto aid = _aid_fiducial_sub->get();
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kRejectNis));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::STATUS_REJECT_NIS));
 
 	ASSERT_TRUE(_vte_state_sub->update());
 	const auto state_after = _vte_state_sub->get();
@@ -1027,9 +1027,9 @@ TEST_F(VTEPositionTest, BiasAveragingFallsBackToVisionWhenGnssBecomesStale)
 	const float altitude_bias = (kUavAltM - kTargetAltM) - rel_pos(2);
 	const matrix::Vector3f expected_bias(-rel_pos(0), -rel_pos(1), altitude_bias);
 
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
-	EXPECT_EQ(aid.fusion_status[1], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
-	EXPECT_EQ(aid.fusion_status[2], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status[1], static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
+	EXPECT_EQ(aid.fusion_status[2], static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
 	EXPECT_NEAR(state.rel_pos[0], rel_pos(0), 0.1f);
 	EXPECT_NEAR(state.rel_pos[1], rel_pos(1), 0.1f);
 	EXPECT_NEAR(state.rel_pos[2], rel_pos(2), 0.1f);
@@ -1530,7 +1530,7 @@ TEST_F(VTEPositionTest, ResetsFilterOnStalePredictionGap)
 
 	ASSERT_TRUE(_aid_fiducial_sub->update());
 	const auto aid = _aid_fiducial_sub->get();
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
 
 	ASSERT_TRUE(_vte_state_sub->update());
 	const auto state = _vte_state_sub->get();
@@ -1586,7 +1586,7 @@ TEST_F(VTEPositionTest, TargetVelocityFusionMoving)
 
 	ASSERT_TRUE(_aid_gps_vel_target_sub->update());
 	const auto aid = _aid_gps_vel_target_sub->get();
-	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+	EXPECT_EQ(aid.fusion_status[0], static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
 	EXPECT_NEAR(aid.observation_variance[0], kDefaultGpsVelVar, kTolerance);
 	EXPECT_NEAR(aid.observation_variance[1], kDefaultGpsVelVar, kTolerance);
 	EXPECT_NEAR(aid.observation_variance[2], kDefaultGpsVelVar, kTolerance);

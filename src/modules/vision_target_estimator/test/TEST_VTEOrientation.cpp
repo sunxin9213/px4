@@ -162,7 +162,7 @@ TEST_F(VTEOrientationTest, InitFromVisionYawPublishesOrientation)
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_NEAR(aid.observation_variance, kDefaultEvYawVar, kTolerance);
-	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
 }
 
 TEST_F(VTEOrientationTest, DoesNotFuseWhenVisionDisabled)
@@ -259,7 +259,7 @@ TEST_F(VTEOrientationTest, RejectsOutlierNis)
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
 	EXPECT_EQ(aid.fusion_status,
-		  static_cast<uint8_t>(vte::FusionStatus::kRejectNis));
+		  static_cast<uint8_t>(vte::FusionStatus::STATUS_REJECT_NIS));
 
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();
@@ -349,7 +349,7 @@ TEST_F(VTEOrientationTest, FusesOosmYawMeasurement)
 
 	ASSERT_TRUE(_aid_sub->update());
 	const auto aid = _aid_sub->get();
-	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::kFusedOosm));
+	EXPECT_EQ(aid.fusion_status, static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_OOSM));
 	EXPECT_GT(aid.history_steps, 0u);
 }
 
@@ -379,7 +379,7 @@ TEST_F(VTEOrientationTest, ResetsFilterOnStalePredictionGap)
 
 	ASSERT_TRUE(_aid_sub->update());
 	EXPECT_EQ(_aid_sub->get().fusion_status,
-		  static_cast<uint8_t>(vte::FusionStatus::kFusedCurrent));
+		  static_cast<uint8_t>(vte::FusionStatus::STATUS_FUSED_CURRENT));
 
 	ASSERT_TRUE(_state_sub->update());
 	const auto state = _state_sub->get();

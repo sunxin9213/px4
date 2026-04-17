@@ -46,6 +46,7 @@
 #include <drivers/drv_hrt.h>
 #include <matrix/Matrix.hpp>
 #include <matrix/Vector3.hpp>
+#include <uORB/topics/vte_aid_source1d.h>
 
 namespace vision_target_estimator
 {
@@ -70,20 +71,13 @@ constexpr int kExpectedAxisCount = 3;
 constexpr int kExpectedStaticPositionStateCount = 3;
 constexpr int kExpectedMovingPositionStateCount = 5;
 
-enum class FusionStatus : uint8_t {
-	kIdle = 0,
-	kFusedCurrent,
-	kFusedOosm,
-	kRejectNis,
-	kRejectCov,
-	kRejectTooOld,
-	kRejectTooNew,
-	kRejectStale,
-	kRejectEmpty
-};
+// Fusion status values are defined as message constants in VteAidSource1d.msg / VteAidSource3d.msg
+// (both messages declare the same STATUS_* values). Using vte_aid_source1d_s here keeps a single
+// source of truth for the enum values shared between the filters and the logged uORB topics.
+using FusionStatus = vte_aid_source1d_s;
 
 struct FusionResult {
-	FusionStatus status{FusionStatus::kIdle};
+	uint8_t status{FusionStatus::STATUS_IDLE};
 	float innov{0.f};
 	float innov_var{0.f};
 	float test_ratio{-1.f}; // Normalized NIS (beta / threshold)

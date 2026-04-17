@@ -140,7 +140,7 @@ public:
 
 			if (processMeasurement(filter, curr_state, curr_cov, meas, nis_threshold, res, K)) {
 				filter.applyCorrection(curr_state, curr_cov, K, res.innov, res.innov_var);
-				res.status = FusionStatus::kFusedCurrent;
+				res.status = FusionStatus::STATUS_FUSED_CURRENT;
 			}
 
 			return res;
@@ -148,7 +148,7 @@ public:
 
 		// OOSM checks
 		if (!_history.valid() || (_history.entries() == 0)) {
-			res.status = FusionStatus::kRejectEmpty;
+			res.status = FusionStatus::STATUS_REJECT_EMPTY;
 			return res;
 		}
 
@@ -159,19 +159,19 @@ public:
 		// Check buffer consistency (reset if the "live" time jumped backwards or too far forward)
 		if (now_us < newest_time_us || (now_us - newest_time_us) > kOosmMaxTimeUs) {
 			reset();
-			res.status = FusionStatus::kRejectStale;
+			res.status = FusionStatus::STATUS_REJECT_STALE;
 			return res;
 		}
 
 		// Reject fusion if the measurement time is in the future beyond a small tolerance.
 		if (meas.time_us > now_us + kOosmMinTimeUs) {
-			res.status = FusionStatus::kRejectTooNew;
+			res.status = FusionStatus::STATUS_REJECT_TOO_NEW;
 			return res;
 		}
 
 		// Reject fusion if the measurement is too old.
 		if (time_diff > kOosmMaxTimeUs || meas.time_us < oldest_time_us) {
-			res.status = FusionStatus::kRejectTooOld;
+			res.status = FusionStatus::STATUS_REJECT_TOO_OLD;
 			return res;
 		}
 
@@ -193,7 +193,7 @@ public:
 		}
 
 		if (!floor_found) {
-			res.status = FusionStatus::kRejectTooOld;
+			res.status = FusionStatus::STATUS_REJECT_TOO_OLD;
 			return res;
 		}
 
@@ -282,7 +282,7 @@ public:
 		const StateVec K_final = Phi_cumulative * K_meas;
 		filter.applyCorrection(curr_state, curr_cov, K_final, res.innov, res.innov_var);
 
-		res.status = FusionStatus::kFusedOosm;
+		res.status = FusionStatus::STATUS_FUSED_OOSM;
 		res.history_steps = steps;
 
 		return res;
@@ -304,7 +304,7 @@ private:
 		out_res.innov_var = innov_var;
 
 		if (!PX4_ISFINITE(innov_var) || (innov_var < kMinInnovationVariance)) {
-			out_res.status = FusionStatus::kRejectCov;
+			out_res.status = FusionStatus::STATUS_REJECT_COV;
 			out_res.test_ratio = -1.f;
 			return false;
 		}
@@ -315,7 +315,7 @@ private:
 			out_res.test_ratio = beta / nis_threshold;
 
 			if (beta > nis_threshold) {
-				out_res.status = FusionStatus::kRejectNis;
+				out_res.status = FusionStatus::STATUS_REJECT_NIS;
 				return false;
 			}
 

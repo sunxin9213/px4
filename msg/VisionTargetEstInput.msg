@@ -1,8 +1,10 @@
-# Vision Target Estimator input
+# Vehicle inputs fed into the Vision Target Estimator position prediction step, logged for tuning.
+#
+# Published by: vision_target_estimator (VisionTargetEst work item).
+# Subscribed by: logger only.
 
+uint64 timestamp # [us] Time since system start
+uint64 timestamp_sample # [us] Timestamp of the raw input data
 
-uint64 timestamp         # [us] time since system start
-uint64 timestamp_sample  # [us] timestamp of the raw input data
-
-float32[3] acc_xyz       # [m/s^2] [@frame NED] downsampled UAV bias-corrected acceleration (including gravity)
-float32[4] q_att         # [-] downsampled UAV attitude quaternion (FRD body -> NED earth)
+float32[3] acc_xyz # [m/s^2] [@frame NED] Downsampled UAV bias-corrected acceleration (including gravity)
+float32[4] q_att # [-] Downsampled UAV attitude quaternion (FRD body -> NED earth)

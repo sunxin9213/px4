@@ -258,8 +258,11 @@ void FlightTaskAuto::_prepareLandSetpoints()
 
 	// Use the raw navigator/precland yaw command here. _yaw_setpoint can stay finite from
 	// generic land yaw logic even after precland clears current.yaw.
-	if (_param_pld_yaw_en.get()
-	    && _prec_land_status_sub.get().state == prec_land_status_s::PREC_LAND_STATE_ONGOING) {
+	const uint8_t pld_state = _prec_land_status_sub.get().state;
+	const bool pld_ongoing = pld_state != prec_land_status_s::PREC_LAND_STATE_STOPPED
+				 && pld_state != prec_land_status_s::PREC_LAND_STATE_DONE;
+
+	if (_param_pld_yaw_en.get() && pld_ongoing) {
 		const float prec_land_yaw = _position_setpoint_triplet_sub.get().current.yaw;
 		_land_heading = PX4_ISFINITE(prec_land_yaw) ? prec_land_yaw : _yaw;
 	}

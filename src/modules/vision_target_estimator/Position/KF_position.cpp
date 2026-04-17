@@ -53,9 +53,6 @@
 namespace vision_target_estimator
 {
 
-using VectorState = KF_position::VectorState;
-using SquareMatrixState = KF_position::SquareMatrixState;
-
 void KF_position::predict(float dt, float acc_uav)
 {
 
@@ -74,7 +71,7 @@ void KF_position::predict(float dt, float acc_uav)
 	_state_covariance = cov_next;
 }
 
-SquareMatrixState KF_position::getTransitionMatrix(float dt) const
+KF_position::SquareMatrixState KF_position::getTransitionMatrix(float dt) const
 {
 	return sym::Gettransitionmatrix(dt);
 }
@@ -113,10 +110,7 @@ FusionResult KF_position::fuseScalarAtTime(const ScalarMeas &meas, uint64_t now_
 	return _oosm.fuse(*this, meas, now_us, nis_threshold, _state, _state_covariance, _last_acc);
 }
 
-void KF_position::applyCorrection(VectorState &state,
-				  SquareMatrixState &cov,
-				  const VectorState &K,
-				  float innov, float S)
+void KF_position::applyCorrection(VectorState &state, SquareMatrixState &cov, const VectorState &K, float innov, float S)
 {
 	VectorState state_new;
 	SquareMatrixState cov_new;

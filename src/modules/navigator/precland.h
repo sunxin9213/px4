@@ -128,7 +128,8 @@ private:
 	bool _target_yaw_valid{false};
 	hrt_abstime _last_target_yaw_update{0};
 	uORB::Publication<prec_land_status_s> _prec_land_status_pub {ORB_ID(prec_land_status)};
-	void publish_prec_land_status(const bool prec_land_ongoing);
+	void publish_prec_land_status(uint8_t state);
+	static uint8_t map_prec_land_state(PrecLandState state);
 #endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 	bool _target_pose_valid{false}; /**< whether we have received a landing target position message */

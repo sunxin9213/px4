@@ -469,7 +469,8 @@ void VisionTargetEst::updateTaskTopics()
 		prec_land_status_s prec_land_status;
 
 		if (_prec_land_status_sub.update(&prec_land_status)) {
-			_is_in_prec_land = prec_land_status.state == prec_land_status_s::PREC_LAND_STATE_ONGOING;
+			_is_in_prec_land = prec_land_status.state != prec_land_status_s::PREC_LAND_STATE_STOPPED
+					   && prec_land_status.state != prec_land_status_s::PREC_LAND_STATE_DONE;
 		}
 	}
 }

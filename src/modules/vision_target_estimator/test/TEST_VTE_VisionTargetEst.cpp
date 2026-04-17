@@ -530,7 +530,7 @@ TEST_F(VisionTargetEstTest, UpdateTaskTopicsTracksPrecisionLandState)
 	_vte->_vte_task_mask.flags.for_prec_land = true;
 	_vte->_is_in_prec_land = false;
 
-	publishPrecLandStatus(prec_land_status_s::PREC_LAND_STATE_ONGOING, vte_test::advanceMicroseconds(kStepUs));
+	publishPrecLandStatus(prec_land_status_s::PREC_LAND_STATE_HORIZONTAL, vte_test::advanceMicroseconds(kStepUs));
 	_vte->updateTaskTopics();
 	EXPECT_TRUE(_vte->_is_in_prec_land);
 

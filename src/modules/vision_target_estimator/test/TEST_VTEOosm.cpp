@@ -342,7 +342,7 @@ TEST_F(VTEOosmTest, FusesCurrentMeasurement)
 
 	const vte::FusionResult res = fuseMeas(meas, now_us, 10.f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedCurrent);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_CURRENT);
 	EXPECT_NEAR(state, 1.6f, kTolerance);
 	EXPECT_NEAR(cov, 0.8f, kTolerance);
 	EXPECT_EQ(filter.applied_k.size(), 1u);
@@ -360,7 +360,7 @@ TEST_F(VTEOosmTest, RejectsInvalidInnovationVariance)
 
 	const vte::FusionResult res = fuseMeas(meas, now_us, 10.f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kRejectCov);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_COV);
 	EXPECT_EQ(filter.applied_k.size(), 0u);
 	EXPECT_NEAR(state, 1.f, kTolerance);
 	EXPECT_NEAR(cov, 0.f, kTolerance);
@@ -378,7 +378,7 @@ TEST_F(VTEOosmTest, RejectsNisForCurrentMeasurement)
 
 	const vte::FusionResult res = fuseMeas(meas, now_us, 1.f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kRejectNis);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_NIS);
 	EXPECT_EQ(filter.applied_k.size(), 0u);
 	EXPECT_NEAR(state, 0.f, kTolerance);
 	EXPECT_NEAR(cov, 0.1f, kTolerance);
@@ -392,15 +392,15 @@ TEST_F(VTEOosmTest, RejectsOosmHistoryGuards)
 	const ScalarMeas meas = makeMeas(meas_time_us, 0.f, 1.f);
 
 	const vte::FusionResult empty_res = fuseMeas(meas, 1_s, 10.f);
-	EXPECT_EQ(empty_res.status, vte::FusionStatus::kRejectEmpty);
+	EXPECT_EQ(empty_res.status, vte::FusionStatus::STATUS_REJECT_EMPTY);
 
 	pushSample(980_ms, 0.5f, 4.f, 1.f);
 
 	const vte::FusionResult stale_res = fuseMeas(meas, 800_ms, 10.f);
-	EXPECT_EQ(stale_res.status, vte::FusionStatus::kRejectStale);
+	EXPECT_EQ(stale_res.status, vte::FusionStatus::STATUS_REJECT_STALE);
 
 	const vte::FusionResult post_reset_res = fuseMeas(meas, 1_s, 10.f);
-	EXPECT_EQ(post_reset_res.status, vte::FusionStatus::kRejectEmpty);
+	EXPECT_EQ(post_reset_res.status, vte::FusionStatus::STATUS_REJECT_EMPTY);
 }
 
 TEST_F(VTEOosmTest, RejectsOosmOutOfRangeTimestamps)
@@ -415,13 +415,13 @@ TEST_F(VTEOosmTest, RejectsOosmOutOfRangeTimestamps)
 	const uint64_t too_new_time = now_us + Manager::kOosmMinTimeUs + 1_us;
 	const ScalarMeas meas_too_new = makeMeas(too_new_time, 0.f, 1.f);
 	const vte::FusionResult too_new_res = fuseMeas(meas_too_new, now_us, 10.f);
-	EXPECT_EQ(too_new_res.status, vte::FusionStatus::kRejectTooNew);
+	EXPECT_EQ(too_new_res.status, vte::FusionStatus::STATUS_REJECT_TOO_NEW);
 
 	const uint64_t oldest_time = 100_ms;
 	const uint64_t too_old_time = oldest_time - 10_ms;
 	const ScalarMeas meas_too_old = makeMeas(too_old_time, 0.f, 1.f);
 	const vte::FusionResult too_old_res = fuseMeas(meas_too_old, now_us, 10.f);
-	EXPECT_EQ(too_old_res.status, vte::FusionStatus::kRejectTooOld);
+	EXPECT_EQ(too_old_res.status, vte::FusionStatus::STATUS_REJECT_TOO_OLD);
 }
 
 TEST_F(VTEOosmTest, UsesCurrentInputWhenFloorIsNewest)
@@ -436,7 +436,7 @@ TEST_F(VTEOosmTest, UsesCurrentInputWhenFloorIsNewest)
 	const ScalarMeas meas = makeMeas(t0 + 30_ms, 1.f, 1.f);
 	const vte::FusionResult res = fuseMeas(meas, t0 + 60_ms, 10.f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedOosm);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
 	EXPECT_FLOAT_EQ(filter.last_predict_input, curr_input);
 }
 
@@ -450,10 +450,10 @@ TEST_F(VTEOosmTest, RejectsStaleWhenNowExceedsHistoryWindow)
 	const ScalarMeas meas = makeMeas(t0 + 50_ms, 1.f, 1.f);
 	const uint64_t stale_now = t0 + Manager::kOosmMaxTimeUs + 1_ms;
 	const vte::FusionResult stale_res = fuseMeas(meas, stale_now, 10.f);
-	EXPECT_EQ(stale_res.status, vte::FusionStatus::kRejectStale);
+	EXPECT_EQ(stale_res.status, vte::FusionStatus::STATUS_REJECT_STALE);
 
 	const vte::FusionResult empty_res = fuseMeas(meas, stale_now, 10.f);
-	EXPECT_EQ(empty_res.status, vte::FusionStatus::kRejectEmpty);
+	EXPECT_EQ(empty_res.status, vte::FusionStatus::STATUS_REJECT_EMPTY);
 }
 
 TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
@@ -501,7 +501,7 @@ TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 	// The "OOSM" Path (Real World Scenario), Fuse Delayed Measurement
 	const vte::FusionResult oosm_res = fuseMeas(meas, t2, 100.f);
 
-	EXPECT_EQ(oosm_res.status, vte::FusionStatus::kFusedOosm);
+	EXPECT_EQ(oosm_res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
 	EXPECT_EQ(oosm_res.history_steps, 2); // Should update t1 and t2 (t0 is floor, not updated)
 
 	const float val_oosm_state = state;
@@ -580,7 +580,7 @@ TEST_F(VTEOosmTest2d, FusesOosm2dTruthComparison)
 
 	// Fuse delayed measurement (OOSM)
 	const vte::FusionResult oosm_res = fuseMeas(meas, t2, 100.f);
-	EXPECT_EQ(oosm_res.status, vte::FusionStatus::kFusedOosm);
+	EXPECT_EQ(oosm_res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
 
 	const StateVec2 oosm_state = state;
 	const StateCov2 oosm_cov = cov;
@@ -649,7 +649,7 @@ TEST_F(VTEOosmTest, HandlesRingBufferWrapAroundAndBoundaries)
 	const uint64_t mid_offset = 100_ms;
 	const ScalarMeas meas_mid = makeMeas(cutoff_time + mid_offset, 5.5f, 1.f);
 	EXPECT_EQ(fuseMeas(meas_mid, now_us, 10.f).status,
-		  vte::FusionStatus::kFusedOosm) << "Failed mid-buffer fusion";
+		  vte::FusionStatus::STATUS_FUSED_OOSM) << "Failed mid-buffer fusion";
 
 	// Verify Time Window Boundaries (Max OOSM Timeout)
 
@@ -657,13 +657,13 @@ TEST_F(VTEOosmTest, HandlesRingBufferWrapAroundAndBoundaries)
 	// Note: now - cutoff_time = kOosmMaxTimeUs. Code uses `if (diff > max)`, so equal is OK.
 	const ScalarMeas meas_edge_valid = makeMeas(cutoff_time, 4.5f, 1.f);
 	EXPECT_EQ(fuseMeas(meas_edge_valid, now_us, 10.f).status,
-		  vte::FusionStatus::kFusedOosm) << "Failed valid edge case (cutoff time)";
+		  vte::FusionStatus::STATUS_FUSED_OOSM) << "Failed valid edge case (cutoff time)";
 
 	// Case B: Just outside the window (cutoff - 10 us) -> Reject Too Old
 	const uint64_t edge_invalid_time = cutoff_time - 10_us;
 	const ScalarMeas meas_edge_invalid = makeMeas(edge_invalid_time, 4.5f, 1.f);
 	EXPECT_EQ(fuseMeas(meas_edge_invalid, now_us, 10.f).status,
-		  vte::FusionStatus::kRejectTooOld) << "Failed invalid edge case (cutoff - 10 us)";
+		  vte::FusionStatus::STATUS_REJECT_TOO_OLD) << "Failed invalid edge case (cutoff - 10 us)";
 
 	// Tight Timestamp Verification
 	// We reset and use tiny time steps to prove that data is rejected
@@ -705,7 +705,7 @@ TEST_F(VTEOosmTest, HandlesRingBufferWrapAroundAndBoundaries)
 	const ScalarMeas meas_overwritten = makeMeas(meas_overwritten_time, 0.f, 1.f);
 	vte::FusionResult res_over = fuseMeas(meas_overwritten, tight_now, 10.f);
 
-	EXPECT_EQ(res_over.status, vte::FusionStatus::kRejectTooOld)
+	EXPECT_EQ(res_over.status, vte::FusionStatus::STATUS_REJECT_TOO_OLD)
 			<< "Expected REJECT_TOO_OLD for overwritten sample. Got: " << (int)res_over.status;
 
 	// Case D: Verify boundary of new oldest (11 ms)
@@ -713,7 +713,7 @@ TEST_F(VTEOosmTest, HandlesRingBufferWrapAroundAndBoundaries)
 	const ScalarMeas meas_oldest_valid = makeMeas(oldest_time, 0.f, 1.f);
 	vte::FusionResult res_valid = fuseMeas(meas_oldest_valid, tight_now, 10.f);
 
-	EXPECT_EQ(res_valid.status, vte::FusionStatus::kFusedOosm)
+	EXPECT_EQ(res_valid.status, vte::FusionStatus::STATUS_FUSED_OOSM)
 			<< "Expected FUSED_OOSM for oldest valid sample. Got: " << (int)res_valid.status;
 }
 
@@ -728,7 +728,7 @@ TEST_F(VTEOosmTest, FusesOosmExactTimeMatch)
 	const ScalarMeas meas = makeMeas(100_ms, 0.5f, 1.f);
 	const vte::FusionResult res = fuseMeas(meas, 250_ms, 10.f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kFusedOosm);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_FUSED_OOSM);
 	// Should update 100 ms (floor) and project to 200 ms, then Live.
 	EXPECT_GT(filter.applied_k.size(), 0u);
 }
@@ -744,7 +744,7 @@ TEST_F(VTEOosmTest, RejectsNisDuringOosmPrediction)
 	const ScalarMeas meas = makeMeas(150_ms, 10.f, 0.1f);
 	const vte::FusionResult res = fuseMeas(meas, 250_ms, 1.f);
 
-	EXPECT_EQ(res.status, vte::FusionStatus::kRejectNis);
+	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_NIS);
 	// Ensure no history corrections were applied
 	EXPECT_EQ(filter.applied_k.size(), 0u);
 }

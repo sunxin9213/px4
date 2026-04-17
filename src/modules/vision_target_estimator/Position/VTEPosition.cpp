@@ -1267,7 +1267,7 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 	for (int j = 0; j < vtest::Axis::size; j++) {
 
 		if (!target_obs.updated(j)) {
-			target_innov.fusion_status[j] = static_cast<uint8_t>(FusionStatus::kIdle);
+			target_innov.fusion_status[j] = static_cast<uint8_t>(FusionStatus::STATUS_IDLE);
 			continue; // nothing to do for this axis
 		}
 
@@ -1285,10 +1285,10 @@ bool VTEPosition::fuseMeas(const Vector3f &vehicle_acc_ned, const TargetObs &tar
 		target_innov.innovation_variance[j] = result.innov_var;
 		target_innov.test_ratio[j]          = result.test_ratio;
 		target_innov.fusion_status[j]       = static_cast<uint8_t>(result.status);
-		any_axis_fused |= (result.status == FusionStatus::kFusedCurrent ||
-				   result.status == FusionStatus::kFusedOosm);
+		any_axis_fused |= (result.status == FusionStatus::STATUS_FUSED_CURRENT ||
+				   result.status == FusionStatus::STATUS_FUSED_OOSM);
 
-		if (result.status == FusionStatus::kFusedOosm) {
+		if (result.status == FusionStatus::STATUS_FUSED_OOSM) {
 			history_steps = math::max(result.history_steps, history_steps);
 		}
 	}

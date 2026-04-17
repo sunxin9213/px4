@@ -193,7 +193,7 @@ PrecLand::on_active()
 	}
 
 #if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
-	publish_prec_land_status(_state != PrecLandState::Done);
+	publish_prec_land_status(map_prec_land_state(_state));
 #endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 }
 
@@ -205,7 +205,7 @@ PrecLand::on_inactivation()
 
 #if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	reset_target_yaw_state();
-	publish_prec_land_status(false);
+	publish_prec_land_status(prec_land_status_s::PREC_LAND_STATE_STOPPED);
 #endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	_is_activated = false;
 }
@@ -651,19 +651,32 @@ void PrecLand::reset_target_yaw_state()
 	_last_target_yaw_update = 0;
 }
 
-void PrecLand::publish_prec_land_status(const bool prec_land_ongoing)
+uint8_t PrecLand::map_prec_land_state(PrecLandState state)
+{
+	switch (state) {
+	case PrecLandState::Start: return prec_land_status_s::PREC_LAND_STATE_START;
+
+	case PrecLandState::HorizontalApproach: return prec_land_status_s::PREC_LAND_STATE_HORIZONTAL;
+
+	case PrecLandState::DescendAboveTarget: return prec_land_status_s::PREC_LAND_STATE_DESCEND;
+
+	case PrecLandState::FinalApproach: return prec_land_status_s::PREC_LAND_STATE_FINAL;
+
+	case PrecLandState::Search: return prec_land_status_s::PREC_LAND_STATE_SEARCH;
+
+	case PrecLandState::Fallback: return prec_land_status_s::PREC_LAND_STATE_FALLBACK;
+
+	case PrecLandState::Done: return prec_land_status_s::PREC_LAND_STATE_DONE;
+	}
+
+	return prec_land_status_s::PREC_LAND_STATE_STOPPED;
+}
+
+void PrecLand::publish_prec_land_status(uint8_t state)
 {
 	prec_land_status_s prec_land_status{};
 	prec_land_status.timestamp = hrt_absolute_time();
-
-	if (prec_land_ongoing) {
-		prec_land_status.state = prec_land_status_s::PREC_LAND_STATE_ONGOING;
-
-	} else {
-		prec_land_status.state = prec_land_status_s::PREC_LAND_STATE_STOPPED;
-	}
-
-	prec_land_status.nav_state = (int)_state;
+	prec_land_status.state = state;
 	_prec_land_status_pub.publish(prec_land_status);
 }
 
