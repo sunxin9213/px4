@@ -33,10 +33,26 @@
 
 /**
  * @file VTEOosm.h
- * @brief Generic Out-Of-Sequence Measurement (OOSM) Manager for VTE filters.
+ * @brief Generic Out-Of-Sequence Measurement (OOSM) manager for VTE filters.
  *
- * Implements a templated Ring Buffer and the "Projected Correction" algorithm
- * to fuse delayed measurements without replaying the full filter history.
+ * Implements the "projected correction" OOSM algorithm backed by a fixed-size
+ * ring buffer of (time, state, covariance, input) snapshots. When a delayed
+ * scalar measurement arrives:
+ *   1. Locate the floor snapshot (newest snapshot with time <= meas.time_us).
+ *   2. Predict the floor forward to meas.time_us to get (x_meas, P_meas).
+ *   3. Compute the Kalman gain K at meas.time_us from (x_meas, P_meas).
+ *   4. Gate with NIS; reject if the normalized innovation squared exceeds the threshold.
+ *   5. Apply the correction locally to obtain the posterior at meas.time_us.
+ *   6. Write the posterior back into the timeline (replace the floor if times match,
+ *      otherwise insert a new snapshot). This lets a subsequent delayed measurement
+ *      falling in the same interval replay from the corrected state instead of the
+ *      stale pre-measurement floor.
+ *   7. Propagate K forward with the transition matrix Phi and apply the projected
+ *      correction K_i = Phi * K to every later history sample and to the live state.
+ *
+ * See docs/en/advanced_features/vision_target_estimator_advanced.md
+ * (section "OOSM Implementation") for the derivation and approximation
+ * assumptions.
  */
 
 #pragma once
@@ -52,17 +68,37 @@
 namespace vision_target_estimator
 {
 
-// Tag type for filters that do not store control inputs (e.g. Orientation filter)
+// Tag type for filters that do not store control inputs (e.g. the orientation filter).
 struct EmptyInput {};
 
 /**
  * @class OOSMManager
- * @brief Manages history and performs OOSM fusion.
+ * @brief Maintains the snapshot history and fuses possibly-delayed scalar measurements.
  *
- * @tparam FilterT      The filter class (Must implement the Interface defined below).
+ * @tparam FilterT      Owning filter type. Must expose the methods listed in
+ *                      the "FilterT concept" block below.
  * @tparam StateDim     Dimension of the state vector.
- * @tparam InputT       Type of control input stored (e.g. float for acc, or EmptyInput).
- * @tparam HistorySize  Size of the static ring buffer.
+ * @tparam InputT       Control input stored per snapshot (e.g. acceleration for
+ *                      the position filter, or EmptyInput for orientation).
+ * @tparam HistorySize  Capacity of the ring buffer (max 255).
+ *
+ * FilterT concept (the OOSM manager never touches the filter's internal state
+ * directly, it drives it exclusively through this interface):
+ *   - void predictState:
+ *       Propagate (x, P) over dt using control input u.
+ *
+ *   - StateCov getTransitionMatrix:
+ *       Phi used to project a correction forward (u cancels out in the
+ *       correction, so only Phi is needed here).
+ *
+ *   - void computeInnovation:
+ *       Compute innovation y = z - H x and variance S = H P H^T + R.
+ *
+ *   - void applyCorrection:
+ *       Update (x, P) with an already-computed gain vector K.
+ *
+ * ScalarMeasT concept: must expose `uint64_t time_us` and a vector `H` of
+ * size StateDim, plus whatever the filter's computeInnovation expects.
  */
 template <typename FilterT, int StateDim, typename InputT, int HistorySize = 25>
 class OOSMManager
@@ -75,7 +111,7 @@ public:
 		uint64_t time_us{0};
 		StateVec state{};
 		StateCov cov{};
-		InputT input{}; // Input used to reach this state from the previous timestamp
+		InputT input{}; // Control input applied from the previous snapshot up to this one.
 	};
 
 	static_assert(HistorySize > 0, "HistorySize must be > 0");
@@ -83,6 +119,24 @@ public:
 	static constexpr uint8_t kHistorySize = static_cast<uint8_t>(HistorySize);
 	static constexpr uint64_t kOosmMinTimeUs = vision_target_estimator::kOosmMinTimeUs;
 	static constexpr uint64_t kOosmMaxTimeUs = vision_target_estimator::kOosmMaxTimeUs;
+
+	/**
+	 * @brief Flat oldest-to-newest view of the ring buffer with one extra slot.
+	 *
+	 * The OOSM path works on this layout rather than on the ring buffer directly so that
+	 * the corrected posterior at t_meas can be inserted between two snapshots without
+	 * mutating the ring mid-algorithm. The +1 slot guarantees room for that insertion
+	 * even when history is already full.
+	 *
+	 * Invariants:
+	 *   - count <= kCapacity (== HistorySize + 1)
+	 *   - samples[0..count) are sorted by time_us (strictly increasing)
+	 */
+	struct LinearTimeline {
+		static constexpr size_t kCapacity = static_cast<size_t>(HistorySize) + 1u;
+		Sample samples[kCapacity] {};
+		size_t count{0};
+	};
 
 	OOSMManager() = default;
 
@@ -95,7 +149,7 @@ public:
 
 	/**
 	 * @brief Add a post-update state snapshot to history.
-	 * @param input The control input that was used to propagate *to* this state (from prev).
+	 * @param input Control input applied to propagate from the previous snapshot to this one.
 	 */
 	void push(uint64_t time_us, const StateVec &state, const StateCov &cov, const InputT &input)
 	{
@@ -113,15 +167,21 @@ public:
 	}
 
 	/**
-	 * @brief Fuse a measurement that might be delayed (OOSM).
+	 * @brief Fuse a scalar measurement that may be delayed.
 	 *
-	 * @param filter        Reference to the filter (provides physics/math methods).
-	 * @param meas          The scalar measurement.
+	 * Fresh measurements take the fast path and update the live state directly.
+	 * Delayed measurements are fused at their own timestamp and the correction
+	 * is projected forward through history and into the live state.
+	 *
+	 * @param filter        Filter providing prediction / correction primitives.
+	 * @param meas          The scalar measurement (must provide `time_us` and `H`).
 	 * @param now_us        Current system time.
-	 * @param nis_threshold NIS threshold for rejection.
-	 * @param curr_state    [In/Out] Current filter state (will be corrected).
-	 * @param curr_cov      [In/Out] Current filter covariance.
-	 * @param curr_input    The input currently being used for the *next* prediction (fallback).
+	 * @param nis_threshold NIS (chi-square) threshold; <= 0 disables gating.
+	 * @param curr_state    [In/Out] Live filter state, updated with the projected correction.
+	 * @param curr_cov      [In/Out] Live filter covariance.
+	 * @param curr_input    Control input currently active (used when the floor sample is the
+	 *                      newest in history, since no "next" snapshot exists to describe the
+	 *                      input over [t_floor, t_meas]).
 	 */
 	template <typename ScalarMeasT>
 	FusionResult fuse(FilterT &filter, const ScalarMeasT &meas, uint64_t now_us,
@@ -134,7 +194,7 @@ public:
 					   ? (now_us - meas.time_us)
 					   : (meas.time_us - now_us);
 
-		// No OOSM, current Measurement (or very recent)
+		// Fast path: measurement is effectively current, fuse it directly into the live state.
 		if (time_diff < kOosmMinTimeUs) {
 			StateVec K;
 
@@ -146,50 +206,49 @@ public:
 			return res;
 		}
 
-		// OOSM checks
+		// OOSM path: reject anything we cannot safely replay.
 		if (!_history.valid() || (_history.entries() == 0)) {
 			res.status = FusionStatus::STATUS_REJECT_EMPTY;
 			return res;
 		}
 
-		const uint8_t newest_idx = _history.get_newest_index();
 		const uint64_t newest_time_us = _history.get_newest().time_us;
 		const uint64_t oldest_time_us = _history.get_oldest().time_us;
 
-		// Check buffer consistency (reset if the "live" time jumped backwards or too far forward)
+		// Live time moved backwards or jumped too far forward relative to history: wipe and recover.
 		if (now_us < newest_time_us || (now_us - newest_time_us) > kOosmMaxTimeUs) {
 			reset();
 			res.status = FusionStatus::STATUS_REJECT_STALE;
 			return res;
 		}
 
-		// Reject fusion if the measurement time is in the future beyond a small tolerance.
+		// Measurement time is in the future beyond the small tolerance used for the fast path.
 		if (meas.time_us > now_us + kOosmMinTimeUs) {
 			res.status = FusionStatus::STATUS_REJECT_TOO_NEW;
 			return res;
 		}
 
-		// Reject fusion if the measurement is too old.
+		// Measurement predates the buffer window: we cannot reconstruct a floor for it.
 		if (time_diff > kOosmMaxTimeUs || meas.time_us < oldest_time_us) {
 			res.status = FusionStatus::STATUS_REJECT_TOO_OLD;
 			return res;
 		}
 
-		// Find the floor sample (sample immediately before or at meas time)
+		// Unroll history into a flat oldest->newest view so we can insert the corrected posterior
+		// without mutating the ring buffer mid-algorithm.
+		LinearTimeline linear_timeline{};
+		copyHistoryToLinearTimeline(linear_timeline);
+
+		// Floor: newest snapshot with time <= meas.time_us. Scan from newest backwards so we stop early.
 		bool floor_found = false;
-		uint8_t floor_idx = newest_idx;
-		uint8_t curr_idx = newest_idx;
+		size_t floor_pos = 0;
 
-		const int history_count = _history.entries();
-
-		for (int i = 0; i < history_count; i++) {
-			if (_history[curr_idx].time_us <= meas.time_us) {
-				floor_idx = curr_idx;
+		for (size_t i = linear_timeline.count; i-- > 0;) {
+			if (linear_timeline.samples[i].time_us <= meas.time_us) {
+				floor_pos = i;
 				floor_found = true;
 				break;
 			}
-
-			curr_idx = _history.prev(curr_idx);
 		}
 
 		if (!floor_found) {
@@ -197,63 +256,61 @@ public:
 			return res;
 		}
 
-		// Predict from floor to exact measurement time
-		const Sample &sample_floor = _history[floor_idx];
+		const Sample &sample_floor = linear_timeline.samples[floor_pos];
 		const uint64_t t_floor_us = sample_floor.time_us;
 
-		// Determine input for the interval [t_floor, t_meas].
-		// The history stores the input used to reach a sample.
-		// So the input *during* the interval starting at `floor` is stored in `floor+1`.
-		// If floor is the newest, we use the current live input.
+		// Pick the control input that was active over [t_floor, t_meas]. Each snapshot stores the
+		// input that drove the filter *to* that snapshot, so the active input during the interval
+		// starting at `floor` is the one attached to the next snapshot. If the floor is already the
+		// newest sample, no "next" snapshot exists and we fall back to the live input.
 		InputT input_interval = curr_input;
 
-		if (floor_idx != newest_idx) {
-			const uint8_t next_idx = _history.next(floor_idx);
-			input_interval = _history[next_idx].input;
+		if (floor_pos + 1 < linear_timeline.count) {
+			input_interval = linear_timeline.samples[floor_pos + 1].input;
 		}
 
 		const float dt_meas = (meas.time_us - t_floor_us) * kMicrosecondsToSeconds;
 
-		// Temp variables for prediction at t_meas
+		// Predict the floor forward to the exact measurement time. dt_meas == 0 means the floor
+		// snapshot is already at meas time, so the copy below is the correct state/cov at t_meas.
 		StateVec x_meas = sample_floor.state;
 		StateCov P_meas = sample_floor.cov;
 
 		if (dt_meas > 0.f) {
-			// Filter must implement: predictState(dt, input, x_in, P_in, x_out, P_out)
 			filter.predictState(dt_meas, input_interval, sample_floor.state, sample_floor.cov, x_meas, P_meas);
 		}
 
-		// Compute Gain K at t_meas
+		// Compute K at t_meas and gate on NIS / covariance validity.
 		StateVec K_meas;
 
 		if (!processMeasurement(filter, x_meas, P_meas, meas, nis_threshold, res, K_meas)) {
-			return res; // REJECT_NIS or REJECT_COV
+			return res; // STATUS_REJECT_NIS or STATUS_REJECT_COV
 		}
 
-		// Apply & Project Correction
-		// If t_meas matches t_floor exactly, correct the floor sample directly
-		if (meas.time_us == t_floor_us) {
-			filter.applyCorrection(_history[floor_idx].state, _history[floor_idx].cov, K_meas, res.innov, res.innov_var);
-		}
+		// Apply the correction at t_meas locally. We will also write it back into the timeline so
+		// that any later delayed measurement falling in the same interval can use this corrected
+		// posterior as its floor (otherwise it would replay from the stale pre-measurement sample).
+		filter.applyCorrection(x_meas, P_meas, K_meas, res.innov, res.innov_var);
 
+		// Write the corrected posterior into the timeline. If meas lands exactly on the floor
+		// timestamp we overwrite it, otherwise we insert a new snapshot right after the floor.
+		const size_t corrected_pos =
+			insertCorrectedPosteriorInLinearTimeline(linear_timeline, floor_pos, meas.time_us,
+					x_meas, P_meas, input_interval);
+
+		// Projected correction: walk forward from t_meas, accumulate Phi across each step, and apply
+		// K_i = Phi_cumulative * K_meas to every later snapshot. The control-input term cancels out
+		// in the error dynamics, so only Phi is needed here (see docs).
 		StateCov Phi_step;
 		StateCov Phi_cumulative;
 		Phi_cumulative.setIdentity();
 
 		uint64_t prev_time_us = meas.time_us;
-		const uint8_t end_idx = _history.next(newest_idx);
-		uint8_t idx = _history.next(floor_idx);
 		uint8_t steps = 0;
 
-		// Iterate from meas time up to newest sample
-		while (idx != end_idx) {
-			Sample &sample = _history[idx];
-
-			// Skip if this sample is older than measurement (shouldn't happen given finding logic, but safety)
-			if (sample.time_us <= meas.time_us) {
-				idx = _history.next(idx);
-				continue;
-			}
+		// Iterate from t_meas up to the newest stored sample.
+		for (size_t i = corrected_pos + 1; i < linear_timeline.count; ++i) {
+			Sample &sample = linear_timeline.samples[i];
 
 			const float dt = (sample.time_us - prev_time_us) * kMicrosecondsToSeconds;
 
@@ -268,11 +325,11 @@ public:
 			filter.applyCorrection(sample.state, sample.cov, K_proj, res.innov, res.innov_var);
 
 			prev_time_us = sample.time_us;
-			idx = _history.next(idx);
 			steps++;
 		}
 
-		// Update Live State
+		// Project the remaining interval [newest_history, now] and
+		// apply the final correction to the live state.
 		if (now_us > prev_time_us) {
 			const float dt_now = (now_us - prev_time_us) * kMicrosecondsToSeconds;
 			Phi_step = filter.getTransitionMatrix(dt_now);
@@ -282,6 +339,11 @@ public:
 		const StateVec K_final = Phi_cumulative * K_meas;
 		filter.applyCorrection(curr_state, curr_cov, K_final, res.innov, res.innov_var);
 
+		// Commit the modified timeline back into the ring buffer so the next OOSM call sees the
+		// corrected history. If we inserted a sample and overflowed capacity, the oldest entry is
+		// dropped.
+		rebuildHistoryFromLinearTimeline(linear_timeline);
+
 		res.status = FusionStatus::STATUS_FUSED_OOSM;
 		res.history_steps = steps;
 
@@ -289,6 +351,12 @@ public:
 	}
 
 private:
+	// Test-only access: the companion struct is defined in the unit test translation unit and reaches
+	// the private helpers without needing any #ifdef or production-side wrappers.
+	template <typename> friend struct OOSMManagerTestAccess;
+
+	// Run NIS / covariance gating and compute the Kalman gain K for the given (state, cov, meas).
+	// Returns true iff the measurement is accepted; out_res is populated with innov/innov_var/test_ratio.
 	template <typename ScalarMeasT>
 	bool processMeasurement(FilterT &filter, const StateVec &state,
 				const StateCov &cov, const ScalarMeasT &meas,
@@ -303,6 +371,7 @@ private:
 		out_res.innov = innov;
 		out_res.innov_var = innov_var;
 
+		// Reject degenerate or non-finite innovation variance before inverting it.
 		if (!PX4_ISFINITE(innov_var) || (innov_var < kMinInnovationVariance)) {
 			out_res.status = FusionStatus::STATUS_REJECT_COV;
 			out_res.test_ratio = -1.f;
@@ -325,6 +394,94 @@ private:
 
 		out_K = (cov * meas.H) / innov_var;
 		return true;
+	}
+
+	/**
+	 * @brief Copy the ring buffer into a flat oldest-to-newest array.
+	 *
+	 * Walking the ring via _history.next() keeps the traversal canonical and avoids any
+	 * manual modular arithmetic on uint8_t indices (which can wrap before the bounds check
+	 * when HistorySize approaches 255).
+	 *
+	 * Post-condition: out.count == _history.entries(), with out.count <= kHistorySize < kCapacity,
+	 * so no out-of-bounds writes are possible by construction.
+	 */
+	void copyHistoryToLinearTimeline(LinearTimeline &out)
+	{
+		out.count = 0;
+
+		if (!_history.valid()) {
+			return;
+		}
+
+		const int history_count = _history.entries();
+
+		if (history_count == 0) {
+			return;
+		}
+
+		uint8_t idx = _history.get_oldest_index();
+
+		for (int i = 0; i < history_count; ++i) {
+			out.samples[out.count] = _history[idx];
+			out.count++;
+			idx = _history.next(idx);
+		}
+	}
+
+	/**
+	 * @brief Insert the corrected posterior at t_meas into the timeline.
+	 *
+	 * When meas time matches the floor exactly we overwrite the floor's state/cov in place,
+	 * otherwise we shift the tail right by one slot and insert a fresh snapshot after the floor.
+	 * The +1 capacity slot in LinearTimeline guarantees room for the insertion even when history
+	 * was already at capacity.
+	 *
+	 * @return Position of the corrected posterior in the timeline.
+	 */
+	size_t insertCorrectedPosteriorInLinearTimeline(LinearTimeline &tl, size_t floor_pos,
+			uint64_t meas_time_us,
+			const StateVec &x_posterior,
+			const StateCov &P_posterior,
+			const InputT &input_interval)
+	{
+		if (tl.samples[floor_pos].time_us == meas_time_us) {
+			tl.samples[floor_pos].state = x_posterior;
+			tl.samples[floor_pos].cov = P_posterior;
+			return floor_pos;
+		}
+
+		const size_t corrected_pos = floor_pos + 1;
+
+		// Shift [corrected_pos .. count) one slot to the right to make room.
+		// tl.count <= kHistorySize at entry (copy never exceeds it), so writing tl.samples[count]
+		// stays within the kCapacity = HistorySize + 1 slots.
+		for (size_t i = tl.count; i > corrected_pos; --i) {
+			tl.samples[i] = tl.samples[i - 1];
+		}
+
+		tl.samples[corrected_pos].time_us = meas_time_us;
+		tl.samples[corrected_pos].state = x_posterior;
+		tl.samples[corrected_pos].cov = P_posterior;
+		tl.samples[corrected_pos].input = input_interval;
+		tl.count++;
+		return corrected_pos;
+	}
+
+	/**
+	 * @brief Push the (possibly augmented) timeline back into the ring buffer.
+	 *
+	 * If an insertion pushed the timeline past ring-buffer capacity, the oldest sample is dropped.
+	 */
+	void rebuildHistoryFromLinearTimeline(const LinearTimeline &tl)
+	{
+		_history.reset();
+
+		const size_t start = (tl.count > kHistorySize) ? (tl.count - kHistorySize) : 0;
+
+		for (size_t i = start; i < tl.count; ++i) {
+			_history.push(tl.samples[i]);
+		}
 	}
 
 	TimestampedRingBuffer<Sample, kHistorySize> _history;

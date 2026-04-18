@@ -107,7 +107,7 @@ private:
 	static TimeSource &timeSourceStorage()
 	{
 		static TimeSource activeTimeSource = defaultNowUs;
-		return source;
+		return activeTimeSource;
 	}
 };
 

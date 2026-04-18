@@ -117,6 +117,7 @@ When a delayed scalar measurement arrives with timestamp $t_{meas}$:
    $$
 
 6. **Apply**: apply the projected correction to the current live state _and_ to every stored history sample $i$ that occurred after $t_{meas}$ i.e. $t_{i} > t_{meas}$.
+   The corrected posterior at $t_{meas}$ is also written back into the history (replacing or inserting a sample at that timestamp), so a second delayed measurement in the same interval replays from the already-corrected state instead of from the stale pre-measurement floor.
 
    $$
    K_{i} = \Phi(t_{i} - t_{meas})K \\

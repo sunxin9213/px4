@@ -49,6 +49,31 @@
 
 namespace vte = vision_target_estimator;
 
+namespace vision_target_estimator
+{
+
+// Access into OOSMManager's private helpers for unit tests.
+template <typename Manager>
+struct OOSMManagerTestAccess {
+	using LinearTimeline = typename Manager::LinearTimeline;
+
+	static void copyHistoryToLinearTimeline(Manager &m, LinearTimeline &out)
+	{
+		m.copyHistoryToLinearTimeline(out);
+	}
+
+	static void rebuildHistoryFromLinearTimeline(Manager &m, const LinearTimeline &tl)
+	{
+		m.rebuildHistoryFromLinearTimeline(tl);
+	}
+
+	static int historyEntries(const Manager &m) { return m._history.entries(); }
+	static uint64_t historyOldestTime(const Manager &m) { return m._history.get_oldest().time_us; }
+	static uint64_t historyNewestTime(const Manager &m) { return m._history.get_newest().time_us; }
+};
+
+} // namespace vision_target_estimator
+
 namespace
 {
 using namespace time_literals;
@@ -565,6 +590,132 @@ TEST_F(VTEOosmTest, FusesOosmBetweenSamplesSimplified)
 	EXPECT_NEAR(val_oosm_cov, P_truth(0, 0), 0.01f) << "Covariance mismatch exceeds approximation tolerance";
 }
 
+// WHY: A second delayed measurement in the same history interval must use the first delayed posterior as its floor.
+// WHAT: Fuse delayed samples at 150 ms and 175 ms into history at 100/200/300 ms and compare with chronological truth.
+TEST_F(VTEOosmTest, FusesSequentialDelayedMeasurementsInSameInterval)
+{
+	// GIVEN: history sampled at 100/200/300 ms and two delayed measurements in the same interval.
+	static constexpr uint64_t t0 = 100_ms;
+	static constexpr uint64_t t_meas_1 = 150_ms;
+	static constexpr uint64_t t_meas_2 = 175_ms;
+	static constexpr uint64_t t1 = 200_ms;
+	static constexpr uint64_t t2 = 300_ms;
+	static constexpr float kInput = 2.f;
+
+	const auto x0 = makeVec(0.f);
+	const auto P0 = makeCov(1.f);
+	const ScalarMeas meas_1 = makeMeas(t_meas_1, 10.f, 1.f);
+	const ScalarMeas meas_2 = makeMeas(t_meas_2, 8.f, 1.f);
+
+	matrix::Vector<float, kStateDim> x1{};
+	matrix::Vector<float, kStateDim> x2{};
+	matrix::SquareMatrix<float, kStateDim> P1{};
+	matrix::SquareMatrix<float, kStateDim> P2{};
+
+	filter.predictState((t1 - t0) * 1e-6f, kInput, x0, P0, x1, P1);
+	filter.predictState((t2 - t1) * 1e-6f, kInput, x1, P1, x2, P2);
+
+	oosm.reset();
+	filter.resetTracking();
+	oosm.push(t0, x0, P0, kInput);
+	oosm.push(t1, x1, P1, kInput);
+	oosm.push(t2, x2, P2, kInput);
+
+	state = x2(0);
+	cov = P2(0, 0);
+	curr_input = kInput;
+
+	// WHEN: both delayed samples are fused in arrival order at t2.
+	const vte::FusionResult res_1 = fuseMeas(meas_1, t2, 100.f);
+	const vte::FusionResult res_2 = fuseMeas(meas_2, t2, 100.f);
+
+	// THEN: each delayed fusion succeeds and the second replay still updates the later stored samples.
+	EXPECT_EQ(res_1.status, vte::FusionStatus::STATUS_FUSED_OOSM);
+	EXPECT_EQ(res_2.status, vte::FusionStatus::STATUS_FUSED_OOSM);
+	EXPECT_EQ(res_2.history_steps, 2);
+
+	TestFilter truth_filter;
+	matrix::Vector<float, kStateDim> x_truth = x0;
+	matrix::SquareMatrix<float, kStateDim> P_truth = P0;
+
+	auto fuseTruth = [&](const ScalarMeas & meas) {
+		float innov = 0.f;
+		float innov_var = 0.f;
+		truth_filter.computeInnovation(x_truth, P_truth, meas, innov, innov_var);
+		const matrix::Vector<float, kStateDim> K = (P_truth * meas.H) / innov_var;
+		truth_filter.applyCorrection(x_truth, P_truth, K, innov, innov_var);
+	};
+
+	truth_filter.predictState((t_meas_1 - t0) * 1e-6f, kInput, x_truth, P_truth, x_truth, P_truth);
+	fuseTruth(meas_1);
+	truth_filter.predictState((t_meas_2 - t_meas_1) * 1e-6f, kInput, x_truth, P_truth, x_truth, P_truth);
+	fuseTruth(meas_2);
+	truth_filter.predictState((t2 - t_meas_2) * 1e-6f, kInput, x_truth, P_truth, x_truth, P_truth);
+
+	EXPECT_NEAR(state, x_truth(0), kTolerance);
+	EXPECT_NEAR(cov, P_truth(0, 0), 0.01f);
+}
+
+// WHY: Delayed samples that both land after the newest stored sample still need an inserted posterior for the next fusion.
+// WHAT: Fuse delayed samples at 130 ms and 145 ms when history only contains 100 ms, then compare with chronological truth at 170 ms.
+TEST_F(VTEOosmTest, FusesSequentialDelayedMeasurementsAfterNewestHistorySample)
+{
+	// GIVEN: only the 100 ms sample is stored, while both delayed measurements fall between that sample and now.
+	static constexpr uint64_t t0 = 100_ms;
+	static constexpr uint64_t t_meas_1 = 130_ms;
+	static constexpr uint64_t t_meas_2 = 145_ms;
+	static constexpr uint64_t now_us = 170_ms;
+	static constexpr float kInput = 3.f;
+
+	const auto x0 = makeVec(0.f);
+	const auto P0 = makeCov(1.f);
+	const ScalarMeas meas_1 = makeMeas(t_meas_1, 5.f, 1.f);
+	const ScalarMeas meas_2 = makeMeas(t_meas_2, 4.f, 1.f);
+
+	matrix::Vector<float, kStateDim> x_now{};
+	matrix::SquareMatrix<float, kStateDim> P_now{};
+	filter.predictState((now_us - t0) * 1e-6f, kInput, x0, P0, x_now, P_now);
+
+	oosm.reset();
+	filter.resetTracking();
+	oosm.push(t0, x0, P0, kInput);
+
+	state = x_now(0);
+	cov = P_now(0, 0);
+	curr_input = kInput;
+
+	// WHEN: both delayed samples are fused before the next live sample is pushed.
+	const vte::FusionResult res_1 = fuseMeas(meas_1, now_us, 100.f);
+	const vte::FusionResult res_2 = fuseMeas(meas_2, now_us, 100.f);
+
+	// THEN: both delayed fusions succeed using the live input branch and still match chronological truth.
+	EXPECT_EQ(res_1.status, vte::FusionStatus::STATUS_FUSED_OOSM);
+	EXPECT_EQ(res_2.status, vte::FusionStatus::STATUS_FUSED_OOSM);
+	EXPECT_EQ(res_2.history_steps, 0);
+	EXPECT_FLOAT_EQ(filter.last_predict_input, curr_input);
+
+	TestFilter truth_filter;
+	matrix::Vector<float, kStateDim> x_truth = x0;
+	matrix::SquareMatrix<float, kStateDim> P_truth = P0;
+
+	auto fuseTruth = [&](const ScalarMeas & meas) {
+		float innov = 0.f;
+		float innov_var = 0.f;
+		truth_filter.computeInnovation(x_truth, P_truth, meas, innov, innov_var);
+		const matrix::Vector<float, kStateDim> K = (P_truth * meas.H) / innov_var;
+		truth_filter.applyCorrection(x_truth, P_truth, K, innov, innov_var);
+	};
+
+	truth_filter.predictState((t_meas_1 - t0) * 1e-6f, kInput, x_truth, P_truth, x_truth, P_truth);
+	fuseTruth(meas_1);
+	truth_filter.predictState((t_meas_2 - t_meas_1) * 1e-6f, kInput, x_truth, P_truth, x_truth, P_truth);
+	fuseTruth(meas_2);
+	truth_filter.predictState((now_us - t_meas_2) * 1e-6f, kInput, x_truth, P_truth, x_truth, P_truth);
+
+	EXPECT_NEAR(state, x_truth(0), kTolerance);
+	EXPECT_NEAR(cov, P_truth(0, 0), 0.01f);
+}
+
 // WHY: Verify that 2D OOSM (with matrix projection) matches sequential fusion.
 // WHAT: Run a filter in which the measurement comes on time and compare it with
 // a filter with the same measurement but delayed
@@ -786,6 +937,184 @@ TEST_F(VTEOosmTest, RejectsNisDuringOosmPrediction)
 	EXPECT_EQ(res.status, vte::FusionStatus::STATUS_REJECT_NIS);
 	// Ensure no history corrections were applied
 	EXPECT_EQ(filter.applied_k.size(), 0u);
+}
+
+// WHY: The flat timeline view is the foundation the OOSM path builds on; verify it against an empty buffer.
+// WHAT: copyHistoryToLinearTimeline must return count==0 when no samples have been pushed.
+TEST_F(VTEOosmTest, LinearTimelineCopyFromEmptyHistory)
+{
+	using Access = vte::OOSMManagerTestAccess<Manager>;
+
+	// GIVEN: a fresh manager with no pushed samples.
+	Manager::LinearTimeline tl{};
+
+	// WHEN: we snapshot the history into a linear timeline.
+	Access::copyHistoryToLinearTimeline(oosm, tl);
+
+	// THEN: the linear timeline is empty.
+	EXPECT_EQ(tl.count, 0u);
+}
+
+// WHY: Basic sanity that samples come out oldest->newest with all fields preserved.
+// WHAT: Push three samples and inspect time/state/input ordering in the linear timeline.
+TEST_F(VTEOosmTest, LinearTimelineCopyPartialHistoryPreservesOrderAndFields)
+{
+	using Access = vte::OOSMManagerTestAccess<Manager>;
+
+	// GIVEN: three chronologically pushed samples with distinct state and input values.
+	pushSample(100_ms, 1.f, 2.f, 0.5f);
+	pushSample(200_ms, 2.f, 3.f, 1.0f);
+	pushSample(300_ms, 3.f, 4.f, 1.5f);
+
+	// WHEN: we snapshot the history into a linear timeline.
+	Manager::LinearTimeline tl{};
+	Access::copyHistoryToLinearTimeline(oosm, tl);
+
+	// THEN: the timeline is oldest->newest and every field matches what was pushed.
+	ASSERT_EQ(tl.count, 3u);
+	EXPECT_EQ(tl.samples[0].time_us, 100_ms);
+	EXPECT_EQ(tl.samples[1].time_us, 200_ms);
+	EXPECT_EQ(tl.samples[2].time_us, 300_ms);
+	EXPECT_FLOAT_EQ(tl.samples[0].state(0), 1.f);
+	EXPECT_FLOAT_EQ(tl.samples[1].state(0), 2.f);
+	EXPECT_FLOAT_EQ(tl.samples[2].state(0), 3.f);
+	EXPECT_FLOAT_EQ(tl.samples[0].cov(0, 0), 2.f);
+	EXPECT_FLOAT_EQ(tl.samples[2].cov(0, 0), 4.f);
+	EXPECT_FLOAT_EQ(tl.samples[0].input, 0.5f);
+	EXPECT_FLOAT_EQ(tl.samples[1].input, 1.0f);
+	EXPECT_FLOAT_EQ(tl.samples[2].input, 1.5f);
+}
+
+// WHY: After wrap-around, the ring-buffer layout no longer matches chronological order;
+// the linear timeline must still return samples oldest->newest.
+// WHAT: Push more samples than buffer capacity (8) and verify the oldest ones were dropped
+// while the remaining ones come out in chronological order.
+TEST_F(VTEOosmTest, LinearTimelineCopyAfterRingBufferWrap)
+{
+	using Access = vte::OOSMManagerTestAccess<Manager>;
+
+	// GIVEN: 10 pushed samples in a buffer of capacity 8 (the two oldest are overwritten).
+	for (int i = 0; i < 10; ++i) {
+		pushSample(100_ms * (i + 1), static_cast<float>(i), 1.f, static_cast<float>(i));
+	}
+
+	// WHEN: we snapshot the wrapped history into a linear timeline.
+	Manager::LinearTimeline tl{};
+	Access::copyHistoryToLinearTimeline(oosm, tl);
+
+	// THEN: only the 8 most recent samples remain, in chronological order.
+	ASSERT_EQ(tl.count, 8u);
+
+	for (size_t i = 0; i < tl.count; ++i) {
+		const uint64_t expected_time = 100_ms * (i + 3); // first two (i=0,1) got overwritten
+		EXPECT_EQ(tl.samples[i].time_us, expected_time);
+		EXPECT_FLOAT_EQ(tl.samples[i].state(0), static_cast<float>(i + 2));
+		EXPECT_FLOAT_EQ(tl.samples[i].input, static_cast<float>(i + 2));
+	}
+}
+
+// WHY: rebuildHistoryFromLinearTimeline is the commit step for OOSM; it must produce a history
+// that round-trips back to the same timeline.
+// WHAT: Rebuild from a 3-sample timeline and verify entry count, bounds, and round-trip equality.
+TEST_F(VTEOosmTest, LinearTimelineRebuildWithinCapacityRoundTrips)
+{
+	using Access = vte::OOSMManagerTestAccess<Manager>;
+
+	// GIVEN: a three-entry linear timeline built by hand.
+	Manager::LinearTimeline tl{};
+	tl.samples[0].time_us = 100_ms;
+	tl.samples[0].state(0) = 1.f;
+	tl.samples[0].cov(0, 0) = 2.f;
+	tl.samples[0].input = 0.5f;
+	tl.samples[1].time_us = 200_ms;
+	tl.samples[1].state(0) = 2.f;
+	tl.samples[1].cov(0, 0) = 3.f;
+	tl.samples[1].input = 1.0f;
+	tl.samples[2].time_us = 300_ms;
+	tl.samples[2].state(0) = 3.f;
+	tl.samples[2].cov(0, 0) = 4.f;
+	tl.samples[2].input = 1.5f;
+	tl.count = 3;
+
+	// WHEN: we commit the timeline into the ring buffer.
+	Access::rebuildHistoryFromLinearTimeline(oosm, tl);
+
+	// THEN: the ring buffer exposes the same number of entries with matching bounds.
+	EXPECT_EQ(Access::historyEntries(oosm), 3);
+	EXPECT_EQ(Access::historyOldestTime(oosm), 100_ms);
+	EXPECT_EQ(Access::historyNewestTime(oosm), 300_ms);
+
+	// AND: copying it back yields the original timeline.
+	Manager::LinearTimeline tl_round_trip{};
+	Access::copyHistoryToLinearTimeline(oosm, tl_round_trip);
+	ASSERT_EQ(tl_round_trip.count, tl.count);
+
+	for (size_t i = 0; i < tl.count; ++i) {
+		EXPECT_EQ(tl_round_trip.samples[i].time_us, tl.samples[i].time_us);
+		EXPECT_FLOAT_EQ(tl_round_trip.samples[i].state(0), tl.samples[i].state(0));
+		EXPECT_FLOAT_EQ(tl_round_trip.samples[i].cov(0, 0), tl.samples[i].cov(0, 0));
+		EXPECT_FLOAT_EQ(tl_round_trip.samples[i].input, tl.samples[i].input);
+	}
+}
+
+// WHY: When fuse() inserts a posterior and overflows capacity, rebuild must drop only the oldest
+// sample so the buffer stays at exactly kHistorySize entries.
+// WHAT: Rebuild from a 9-sample timeline (capacity is 8) and check that the oldest is dropped.
+TEST_F(VTEOosmTest, LinearTimelineRebuildOverflowDropsOldest)
+{
+	using Access = vte::OOSMManagerTestAccess<Manager>;
+
+	// GIVEN: 9 chronologically ordered samples (one more than the buffer can hold).
+	Manager::LinearTimeline tl{};
+
+	for (size_t i = 0; i < 9; ++i) {
+		tl.samples[i].time_us = 100_ms * (i + 1);
+		tl.samples[i].state(0) = static_cast<float>(i);
+		tl.samples[i].cov(0, 0) = 1.f;
+		tl.samples[i].input = 0.f;
+	}
+
+	tl.count = 9;
+
+	// WHEN: we commit the oversized timeline into the ring buffer.
+	Access::rebuildHistoryFromLinearTimeline(oosm, tl);
+
+	// THEN: the buffer holds exactly kHistorySize entries and the oldest sample was dropped.
+	EXPECT_EQ(Access::historyEntries(oosm), 8);
+	EXPECT_EQ(Access::historyOldestTime(oosm), 200_ms);
+	EXPECT_EQ(Access::historyNewestTime(oosm), 900_ms);
+}
+
+// WHY: A no-op round trip (copy -> rebuild -> copy) must preserve all samples exactly,
+// ensuring the helpers do not introduce ordering or content drift.
+// WHAT: Push samples through the ring (including wrap), round-trip them, and verify equality.
+TEST_F(VTEOosmTest, LinearTimelineRoundTripIsIdentity)
+{
+	using Access = vte::OOSMManagerTestAccess<Manager>;
+
+	// GIVEN: a wrapped ring buffer populated via push().
+	for (int i = 0; i < 10; ++i) {
+		pushSample(100_ms * (i + 1), static_cast<float>(i), 1.f + i * 0.1f, static_cast<float>(i));
+	}
+
+	Manager::LinearTimeline tl_before{};
+	Access::copyHistoryToLinearTimeline(oosm, tl_before);
+
+	// WHEN: we rebuild from the snapshot and re-read it.
+	Access::rebuildHistoryFromLinearTimeline(oosm, tl_before);
+
+	Manager::LinearTimeline tl_after{};
+	Access::copyHistoryToLinearTimeline(oosm, tl_after);
+
+	// THEN: both linear timelines are element-wise identical.
+	ASSERT_EQ(tl_before.count, tl_after.count);
+
+	for (size_t i = 0; i < tl_before.count; ++i) {
+		EXPECT_EQ(tl_before.samples[i].time_us, tl_after.samples[i].time_us);
+		EXPECT_FLOAT_EQ(tl_before.samples[i].state(0), tl_after.samples[i].state(0));
+		EXPECT_FLOAT_EQ(tl_before.samples[i].cov(0, 0), tl_after.samples[i].cov(0, 0));
+		EXPECT_FLOAT_EQ(tl_before.samples[i].input, tl_after.samples[i].input);
+	}
 }
 
 } // namespace
