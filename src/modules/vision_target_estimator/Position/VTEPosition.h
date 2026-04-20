@@ -73,42 +73,68 @@ public:
 	VTEPosition();
 	virtual ~VTEPosition();
 
-	/*
-	 * Get new measurements and update the state estimate
+	/**
+	 * Run the predict/update cycle once. Pulls in all new sensor samples, initializes the
+	 * filter on the first viable set, fuses them in timestamp order, and publishes the state.
+	 * @param acc_ned  Latest UAV acceleration in NED, used as prediction input.
 	 */
 	void update(const matrix::Vector3f &acc_ned);
 
+	/** Validate generated state sizes and prepare per-axis history buffers. Call once at startup. */
 	bool init();
 
+	/** Drop the estimator state. Cached external inputs (local pos/vel, offsets) are preserved. */
 	void resetFilter();
 
+	/** Cache the precision-land mission waypoint used to build the mission GNSS observation. */
 	void setMissionPosition(double lat_deg, double lon_deg, float alt_m);
+
+	/** Feed the latest EKF2 local NED velocity. Used for init and to compensate GNSS latency. */
 	void setLocalVelocity(const matrix::Vector3f &vel_xyz, bool valid, hrt_abstime timestamp);
+
+	/** Feed the latest EKF2 local NED position. Used to publish the absolute target pose. */
 	void setLocalPosition(const matrix::Vector3f &xyz, bool valid, hrt_abstime timestamp);
+
+	/** Configure the antenna→CoM position offset in NED. @p gps_is_offset gates its use. */
 	void setGpsPosOffset(const matrix::Vector3f &xyz, bool gps_is_offset);
+
+	/** Configure the antenna→CoM velocity offset in NED (e.g. yaw-rate * lever-arm). */
 	void setVelOffset(const matrix::Vector3f &xyz);
+
+	/** Timeout after which the whole filter is declared stale (see @c timedOut). */
 	void setVteTimeout(uint32_t tout) { _vte_timeout_us = tout; }
+
+	/** Maximum age for the published relative pose to be marked valid. */
 	void setTargetValidTimeout(uint32_t tout)
 	{
 		_target_valid_timeout_us = tout;
 	}
+
+	/** Maximum age for a raw observation to still be considered for fusion. */
 	void setMeasRecentTimeout(uint32_t tout)
 	{
 		_meas_recent_timeout_us = tout;
 	}
+
+	/** Maximum age for cached inputs (offsets, local pos/vel) to remain valid. */
 	void setMeasUpdatedTimeout(uint32_t tout)
 	{
 		_meas_updated_timeout_us = tout;
 	}
+
+	/** Set the active aid-source bitmap (@see SensorFusionMaskU). */
 	void setVteAidMask(uint16_t mask_value)
 	{
 		_vte_aid_mask.value = mask_value;
 	}
 
+	/** True once the filter has been initialised and has not received updates within the timeout. */
 	bool timedOut() const
 	{
 		return _estimator_initialized && hasTimedOut(_last_update, _vte_timeout_us);
 	}
+
+	/** True when the aid mask enables at least one relative-position source (required to init). */
 	bool fusionEnabled() const
 	{
 		return _vte_aid_mask.flags.use_vision_pos
@@ -122,9 +148,6 @@ protected:
 	static constexpr float kAltMinM = -350.f;
 	static constexpr float kAltMaxM = 10000.f;
 
-	/*
-	 * update parameters.
-	 */
 	void updateParams() override;
 
 	uORB::Publication<landing_target_pose_s> _target_pose_pub{ORB_ID(landing_target_pose)};
@@ -201,7 +224,7 @@ private:
 	float getMinGpsVelVar() const;
 	float getMinGpsPosVar() const;
 	float getBiasAveragingThreshold() const;
-	uint32_t getBiasAveragingTimeoutUs() const;
+	hrt_abstime getBiasAveragingTimeoutUs() const;
 
 	inline bool isMeasRecent(hrt_abstime ts) const
 	{
@@ -241,6 +264,10 @@ private:
 		return getBiasAveragingThreshold() > 0.f && (getBiasAveragingTimeoutUs() > 0);
 	}
 
+	/*
+	 * Bias averaging only makes sense when we have both a vision and a valid GNSS observation,
+	 * the current pre-bias reference is GNSS, and the averaging window is configured.
+	 */
 	inline bool shouldAverageInitialBias(const bool has_vision_observation,
 					     const PreBiasReference reference) const
 	{
@@ -267,26 +294,44 @@ private:
 		return !_bias.set && (_pre_bias_reference == PreBiasReference::kVision);
 	}
 
+	/** Build the first filter state once a valid mix of observations is available. */
 	bool initializeEstimator(const ObsValidMaskU &fusion_mask,
 				 const TargetObs observations[kObsTypeCount]);
+	/** Check whether we have a fresh UAV velocity source that can seed the state. */
+	bool hasInitialVelocityEstimate() const;
+	/** Prefer GNSS UAV velocity, otherwise fall back to the local EKF velocity. */
+	matrix::Vector3f selectInitialUavVelocity() const;
+	/** Seed the initial GNSS bias directly from the freshest GNSS-relative sample. */
+	void selectInitialBiasFromGnss(const TargetObs observations[kObsTypeCount],
+				       const matrix::Vector3f &initial_position, matrix::Vector3f &initial_bias);
+	/** Build the per-axis state vectors used by the generated Kalman filter. */
+	AxisEstimatorStates buildInitialStateArray(const matrix::Vector3f &initial_position,
+			const matrix::Vector3f &initial_uav_velocity, const matrix::Vector3f &initial_bias) const;
+	/** Track the GNSS/vision bias until it is ready to be activated in the state. */
 	void updateBiasIfObservable(const ObsValidMaskU &fusion_mask,
 				    const TargetObs observations[kObsTypeCount]);
+	/** Pick the GNSS-relative sample that best matches the requested timestamp. */
 	bool selectBiasGnssSample(hrt_abstime sample_time, matrix::Vector3f &gnss_sample);
+	/** Decide which position source defines the pre-bias state reference. */
 	PreBiasReference selectInitialPosition(const ObsValidMaskU &fusion_mask,
 					       const TargetObs observations[kObsTypeCount], matrix::Vector3f &initial_position,
 					       bool prefer_vision = true);
+	/** Fuse every ready observation strictly in timestamp order. */
 	bool fuseActiveMeasurements(const matrix::Vector3f &vehicle_acc_ned, ObsValidMaskU &fusion_mask,
 				    const TargetObs observations[kObsTypeCount]);
+	/** Refresh subscriptions and populate the per-cycle observation buffer. */
 	void processObservations(ObsValidMaskU &fusion_mask,
 				 TargetObs observations[kObsTypeCount]);
 	bool getOffsetUavVel(hrt_abstime sample_time, matrix::Vector3f &uav_velocity_ned) const;
 	void startBiasAveraging(const matrix::Vector3f &bias_sample, hrt_abstime sample_time);
 	bool updateBiasAveraging(const matrix::Vector3f &bias_sample, hrt_abstime sample_time);
 	void resetBiasAveraging();
+	/** Commit the final pre-bias position/bias pair and restart OOSM history. */
 	void activateBiasEstimate(const matrix::Vector3f &initial_position, const matrix::Vector3f &initial_bias);
 	void publishBiasInitStatus(const matrix::Vector3f &raw_bias, const matrix::Vector3f &filtered_bias,
 				   float raw_bias_delta_norm, hrt_abstime sample_time);
 
+	/** Validate geographic coordinates before they are cached or fused. */
 	bool isLatLonAltValid(double lat_deg, double lon_deg, float alt_m, const char *who = nullptr,
 			      hrt_abstime *warn_last = nullptr);
 

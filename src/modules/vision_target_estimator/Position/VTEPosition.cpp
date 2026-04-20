@@ -194,9 +194,9 @@ void VTEPosition::update(const Vector3f &acc_ned)
 bool VTEPosition::initEstimator(const AxisEstimatorStates &state_init)
 {
 	// Get initial variance from params
-	const float state_pos_var = _param_vte_pos_unc_in.get();
-	const float state_vel_var = _param_vte_vel_unc_in.get();
-	const float state_bias_var = _param_vte_bias_unc_in.get();
+	const float state_pos_var = fmaxf(_param_vte_pos_unc_in.get(), kMinVariance);
+	const float state_vel_var = fmaxf(_param_vte_vel_unc_in.get(), kMinVariance);
+	const float state_bias_var = fmaxf(_param_vte_bias_unc_in.get(), kMinVariance);
 
 	EstimatorState state_var_init{};
 	state_var_init(vtest::State::pos_rel) = state_pos_var;
@@ -204,8 +204,8 @@ bool VTEPosition::initEstimator(const AxisEstimatorStates &state_init)
 	state_var_init(vtest::State::bias) = state_bias_var;
 
 #if defined(CONFIG_VTEST_MOVING)
-	const float state_acc_var = _param_vte_acc_unc_in.get();
-	const float state_target_vel_var = _param_vte_vel_unc_in.get();
+	const float state_acc_var = fmaxf(_param_vte_acc_unc_in.get(), kMinVariance);
+	const float state_target_vel_var = fmaxf(_param_vte_vel_unc_in.get(), kMinVariance);
 	state_var_init(vtest::State::acc_target) = state_acc_var;
 	state_var_init(vtest::State::vel_target) = state_target_vel_var;
 
@@ -243,11 +243,13 @@ void VTEPosition::predictionStep(const Vector3f &vehicle_acc_ned, const float dt
 {
 	const float bias_var = fmaxf(_param_vte_bias_unc.get(), kMinVariance);
 	const float uav_acc_var = fmaxf(_param_vte_acc_d_unc.get(), kMinVariance);
+#if defined(CONFIG_VTEST_MOVING)
+	const float target_acc_var = fmaxf(_param_vte_acc_t_unc.get(), kMinVariance);
+#endif // CONFIG_VTEST_MOVING
 
 	//Decoupled dynamics, we neglect the off diag elements.
 	for (int i = 0; i < vtest::Axis::size; i++) {
 #if defined(CONFIG_VTEST_MOVING)
-		const float target_acc_var = fmaxf(_param_vte_acc_t_unc.get(), kMinVariance);
 		_target_est_pos[i].setTargetAccVar(target_acc_var);
 #endif // CONFIG_VTEST_MOVING
 
@@ -412,6 +414,11 @@ bool VTEPosition::isUavGpsPositionValid()
 
 bool VTEPosition::isUavGpsVelocityValid()
 {
+	// Check freshness first to early-out on stale samples before touching the payload.
+	if (!isMeasRecent(_uav_gps_vel.timestamp)) {
+		return false;
+	}
+
 	if (!PX4_ISFINITE(_uav_gps_vel.xyz(vtest::Axis::x)) ||
 	    !PX4_ISFINITE(_uav_gps_vel.xyz(vtest::Axis::y)) ||
 	    !PX4_ISFINITE(_uav_gps_vel.xyz(vtest::Axis::z))) {
@@ -421,10 +428,6 @@ bool VTEPosition::isUavGpsVelocityValid()
 				 (double)_uav_gps_vel.xyz(vtest::Axis::z));
 		}
 
-		return false;
-	}
-
-	if (!isMeasRecent(_uav_gps_vel.timestamp)) {
 		return false;
 	}
 
@@ -521,11 +524,7 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 		return false;
 	}
 
-	// Check for initial velocity estimate
-	const bool has_initial_velocity_estimate = (_local_velocity.valid && isMeasRecent(_local_velocity.timestamp)) ||
-			(_uav_gps_vel.valid && isMeasRecent(_uav_gps_vel.timestamp));
-
-	if (!has_initial_velocity_estimate) {
+	if (!hasInitialVelocityEstimate()) {
 		if (shouldEmitWarning(_init_vel_warn_last)) {
 			PX4_WARN("No UAV velocity estimate. Estimator cannot be started.");
 		}
@@ -533,66 +532,25 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 		return false;
 	}
 
-	// Initialize state variables
-	Vector3f initial_position{};
-	Vector3f initial_uav_velocity{};
-	Vector3f initial_bias{};
-#if defined(CONFIG_VTEST_MOVING)
-	Vector3f initial_target_accel {};	// Assume null target absolute acceleration
-	Vector3f initial_target_velocity{};
-#endif // CONFIG_VTEST_MOVING
-
 	// If both GNSS and vision are available at startup, only keep the GNSS-first
-	// path when bias averaging is explicitly enabled. Otherwise, trust vision
-	// and activate the bias immediately.
+	// path when bias averaging is explicitly enabled.
+	// Otherwise, trust vision and activate the bias immediately.
 	const bool has_vision_observation = fusion_mask.flags.fuse_vision;
 	const bool can_average_initial_bias = shouldSetBias(has_vision_observation) && isBiasAveragingEnabled();
+
+	Vector3f initial_position{};
 	const PreBiasReference initial_reference = selectInitialPosition(fusion_mask, observations, initial_position,
 			!can_average_initial_bias);
 	const bool average_initial_bias = shouldAverageInitialBias(has_vision_observation, initial_reference);
 
-	// If the current GNSS/vision pair is already trusted, initialize both position and bias from that pair.
+	Vector3f initial_bias{};
+
 	if (shouldSetBias(has_vision_observation) && !average_initial_bias) {
-		PX4_DEBUG("VTE Position setting GNSS bias.");
-		const hrt_abstime sample_time = observations[obsIndex(ObsType::kFiducialMarker)].timestamp;
-		Vector3f gnss_sample{};
-
-		if (selectBiasGnssSample(sample_time, gnss_sample)) {
-			initial_bias = gnss_sample - initial_position;
-		}
-
-		_bias.set = true;
+		selectInitialBiasFromGnss(observations, initial_position, initial_bias);
 	}
 
-#if defined(CONFIG_VTEST_MOVING)
-
-	if (_target_gps_vel.valid && (isMeasRecent(_target_gps_vel.timestamp))) {
-		initial_target_velocity = _target_gps_vel.xyz;
-	}
-
-#endif // CONFIG_VTEST_MOVING
-
-	// Define initial UAV velocity
-	if (_uav_gps_vel.valid && isMeasRecent(_uav_gps_vel.timestamp)) {
-		initial_uav_velocity = _uav_gps_vel.xyz;
-
-	} else if (_local_velocity.valid && isMeasRecent(_local_velocity.timestamp)) {
-		initial_uav_velocity = _local_velocity.xyz;
-	}
-
-	// Initialize estimator state
-	AxisEstimatorStates state_init{};
-
-	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
-		state_init[axis](vtest::State::pos_rel) = initial_position(axis);
-		state_init[axis](vtest::State::vel_uav) = initial_uav_velocity(axis);
-		state_init[axis](vtest::State::bias) = initial_bias(axis);
-
-#if defined(CONFIG_VTEST_MOVING)
-		state_init[axis](vtest::State::acc_target) = initial_target_accel(axis);
-		state_init[axis](vtest::State::vel_target) = initial_target_velocity(axis);
-#endif // CONFIG_VTEST_MOVING
-	}
+	const AxisEstimatorStates state_init = buildInitialStateArray(initial_position, selectInitialUavVelocity(),
+					       initial_bias);
 
 	if (!initEstimator(state_init)) {
 		resetFilter();
@@ -610,6 +568,69 @@ bool VTEPosition::initializeEstimator(const ObsValidMaskU &fusion_mask,
 	}
 
 	return true;
+}
+
+bool VTEPosition::hasInitialVelocityEstimate() const
+{
+	return (_local_velocity.valid && isMeasRecent(_local_velocity.timestamp))
+	       || (_uav_gps_vel.valid && isMeasRecent(_uav_gps_vel.timestamp));
+}
+
+Vector3f VTEPosition::selectInitialUavVelocity() const
+{
+	// Prefer GNSS-derived velocity when available; local velocity is a fallback.
+	if (_uav_gps_vel.valid && isMeasRecent(_uav_gps_vel.timestamp)) {
+		return _uav_gps_vel.xyz;
+	}
+
+	if (_local_velocity.valid && isMeasRecent(_local_velocity.timestamp)) {
+		return _local_velocity.xyz;
+	}
+
+	return Vector3f{};
+}
+
+void VTEPosition::selectInitialBiasFromGnss(const TargetObs observations[kObsTypeCount],
+		const Vector3f &initial_position, Vector3f &initial_bias)
+{
+	PX4_DEBUG("VTE Position setting GNSS bias.");
+	const hrt_abstime sample_time = observations[obsIndex(ObsType::kFiducialMarker)].timestamp;
+	Vector3f gnss_sample{};
+
+	if (selectBiasGnssSample(sample_time, gnss_sample)) {
+		initial_bias = gnss_sample - initial_position;
+	}
+
+	_bias.set = true;
+}
+
+VTEPosition::AxisEstimatorStates VTEPosition::buildInitialStateArray(const Vector3f &initial_position,
+		const Vector3f &initial_uav_velocity, const Vector3f &initial_bias) const
+{
+	AxisEstimatorStates state_init{};
+
+#if defined(CONFIG_VTEST_MOVING)
+	// Assume null target absolute acceleration; seed target velocity from GNSS when recent.
+	Vector3f initial_target_velocity{};
+
+	if (_target_gps_vel.valid && isMeasRecent(_target_gps_vel.timestamp)) {
+		initial_target_velocity = _target_gps_vel.xyz;
+	}
+
+#endif // CONFIG_VTEST_MOVING
+
+	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
+		state_init[axis](vtest::State::pos_rel) = initial_position(axis);
+		state_init[axis](vtest::State::vel_uav) = initial_uav_velocity(axis);
+		state_init[axis](vtest::State::bias) = initial_bias(axis);
+
+#if defined(CONFIG_VTEST_MOVING)
+		state_init[axis](vtest::State::acc_target) = 0.f;
+		state_init[axis](vtest::State::vel_target) = initial_target_velocity(axis);
+#endif // CONFIG_VTEST_MOVING
+	}
+
+	return state_init;
 }
 
 VTEPosition::PreBiasReference VTEPosition::selectInitialPosition(const ObsValidMaskU &fusion_mask,
@@ -765,18 +786,19 @@ bool VTEPosition::updateBiasAveraging(const Vector3f &bias_sample, const hrt_abs
 		return false;
 	}
 
+	// Ignore duplicate or out-of-order samples: the LPF's alpha was set from the previous
+	// interval's dt, so reusing it here would re-apply the same time step and double-count
+	// the measurement without reflecting any elapsed time.
+	if (sample_time <= _bias.last_sample_time) {
+		return false;
+	}
+
 	const Vector3f filtered_bias_before_update = _bias.initial_lpf.getState();
 	const float bias_delta = (bias_sample - filtered_bias_before_update).norm();
 
-	if (sample_time > _bias.last_sample_time) {
-		const float dt = static_cast<float>(sample_time - _bias.last_sample_time) * kMicrosecondsToSeconds;
-		_bias.initial_lpf.setParameters(dt, kInitialBiasLpfTimeConstantS);
-		_bias.initial_lpf.update(bias_sample);
-
-	} else {
-		_bias.initial_lpf.update(bias_sample);
-	}
-
+	const float dt = static_cast<float>(sample_time - _bias.last_sample_time) * kMicrosecondsToSeconds;
+	_bias.initial_lpf.setParameters(dt, kInitialBiasLpfTimeConstantS);
+	_bias.initial_lpf.update(bias_sample);
 	_bias.last_sample_time = sample_time;
 
 	const Vector3f filtered_bias_logged = _bias.initial_lpf.getState();
@@ -813,8 +835,8 @@ void VTEPosition::resetBiasAveraging()
 
 void VTEPosition::activateBiasEstimate(const Vector3f &initial_position, const Vector3f &initial_bias)
 {
-	const float pos_var = _param_vte_pos_unc_in.get();
-	const float bias_var = _param_vte_bias_unc_in.get();
+	const float pos_var = fmaxf(_param_vte_pos_unc_in.get(), kMinVariance);
+	const float bias_var = fmaxf(_param_vte_bias_unc_in.get(), kMinVariance);
 
 	for (int axis = 0; axis < vtest::Axis::size; ++axis) {
 		KF_position &filter = _target_est_pos[axis];
@@ -1104,6 +1126,14 @@ bool VTEPosition::processObsGNSSPosMission(TargetObs &obs)
 	const float gps_unc_horizontal = fmaxf(sq(_uav_gps_position.eph), min_gps_pos_var);
 	const float gps_unc_vertical = fmaxf(sq(_uav_gps_position.epv), min_gps_pos_var);
 
+	if (!gps_relative_pos.isAllFinite() || !PX4_ISFINITE(gps_unc_horizontal) || !PX4_ISFINITE(gps_unc_vertical)) {
+		if (shouldEmitWarning(_mission_pos_warn_last)) {
+			PX4_WARN("Mission position observation is invalid!");
+		}
+
+		return false;
+	}
+
 	// GPS already in NED, no rotation required.
 	// Obs: [pos_rel + bias]
 	obs.meas_h_xyz(vtest::Axis::x, vtest::State::pos_rel) = 1;
@@ -1212,6 +1242,14 @@ bool VTEPosition::processObsGNSSPosTarget(const target_gnss_s &target_gnss, Targ
 	const float gps_unc_vertical = fmaxf(sq(_uav_gps_position.epv), min_gps_pos_var)
 				       + fmaxf(sq(target_gnss.epv), min_gps_pos_var)
 				       + propagation_unc;
+
+	if (!gps_relative_pos.isAllFinite() || !PX4_ISFINITE(gps_unc_horizontal) || !PX4_ISFINITE(gps_unc_vertical)) {
+		if (shouldEmitWarning(_target_gps_pos_warn_last)) {
+			PX4_WARN("Target GNSS position observation is invalid!");
+		}
+
+		return false;
+	}
 
 	// GPS already in NED, no rotation required.
 	// Obs: [pos_rel + bias]
@@ -1482,8 +1520,9 @@ void VTEPosition::publishTarget()
 
 	_target_estimator_state_pub.publish(_vte_state);
 
-	// TODO: decide what to do with Bias lim
-	float bias_lim = _param_vte_bias_lim.get();
+	// Diagnostic only: log when the estimated bias grows past the configured limit. No reset
+	// policy is applied yet - the limit is meant for observability on the logs.
+	const float bias_lim = _param_vte_bias_lim.get();
 
 	if ((fabsf(_vte_state.bias[0]) > bias_lim)
 	    || (fabsf(_vte_state.bias[1]) > bias_lim)
@@ -1491,10 +1530,7 @@ void VTEPosition::publishTarget()
 
 		PX4_DEBUG("Bias exceeds limit: %.2f bias x: %.2f bias y: %.2f bias z: %.2f", (double)bias_lim,
 			  (double)_vte_state.bias[0], (double)_vte_state.bias[1], (double)_vte_state.bias[2]);
-
-		// resetFilter();
 	}
-
 }
 
 void VTEPosition::checkMeasurementInputs()
@@ -1568,25 +1604,20 @@ void VTEPosition::setLocalPosition(const matrix::Vector3f &xyz, const bool pos_v
 
 void VTEPosition::setMissionPosition(const double lat_deg, const double lon_deg, const float alt_m)
 {
-	if (_vte_aid_mask.flags.use_mission_pos) {
-		_mission_land_position.lat_deg = lat_deg;
-		_mission_land_position.lon_deg = lon_deg;
-		_mission_land_position.alt_m = alt_m;
-		_mission_land_position.valid = isLatLonAltValid(_mission_land_position.lat_deg, _mission_land_position.lon_deg,
-					       _mission_land_position.alt_m, "Mission position ", &_mission_pos_warn_last);
+	// Cache the mission waypoint independently from the current aid mask so the caller
+	// can provide it before mission aiding is enabled or while the mask is toggled.
+	_mission_land_position.lat_deg = lat_deg;
+	_mission_land_position.lon_deg = lon_deg;
+	_mission_land_position.alt_m = alt_m;
+	_mission_land_position.valid = isLatLonAltValid(_mission_land_position.lat_deg, _mission_land_position.lon_deg,
+				       _mission_land_position.alt_m, "Mission position ", &_mission_pos_warn_last);
 
-		if (_mission_land_position.valid) {
-			PX4_INFO("Mission position lat %.8f, lon %.8f [deg], alt %.1f [m]", lat_deg,
-				 lon_deg, (double)(alt_m));
+	if (_mission_land_position.valid) {
+		PX4_INFO("Mission position lat %.8f, lon %.8f [deg], alt %.1f [m]", lat_deg,
+			 lon_deg, (double)(alt_m));
 
-		} else {
-			if (shouldEmitWarning(_mission_pos_status_warn_last)) {
-				PX4_WARN("Mission position not used because not valid");
-			}
-		}
-
-	} else {
-		_mission_land_position.valid = false;
+	} else if (shouldEmitWarning(_mission_pos_status_warn_last)) {
+		PX4_WARN("Mission position not used because not valid");
 	}
 }
 
@@ -1625,9 +1656,11 @@ float VTEPosition::getBiasAveragingThreshold() const
 	return fmaxf(_param_vte_bias_avg_thr.get(), 0.f);
 }
 
-uint32_t VTEPosition::getBiasAveragingTimeoutUs() const
+hrt_abstime VTEPosition::getBiasAveragingTimeoutUs() const
 {
-	return static_cast<uint32_t>(fmaxf(_param_vte_bias_avg_tout.get(), 0.f) * 1e6f);
+	const float seconds = fmaxf(_param_vte_bias_avg_tout.get(), 0.f);
+	const float microseconds = fminf(seconds * 1e6f, static_cast<float>(UINT32_MAX));
+	return static_cast<hrt_abstime>(microseconds);
 }
 
 bool VTEPosition::isLatLonAltValid(double lat_deg, double lon_deg, float alt_m, const char *who,
