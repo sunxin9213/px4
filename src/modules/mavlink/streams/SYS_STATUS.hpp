@@ -170,8 +170,8 @@ private:
 
 			if (lowest_battery.connected) {
 				msg.voltage_battery = lowest_battery.voltage_v * 1000.0f;
-				msg.current_battery = lowest_battery.current_a * 100.0f;
-				msg.battery_remaining = ceilf(lowest_battery.remaining * 100.0f);
+				msg.current_battery = (lowest_battery.current_a >= 0.0f) ? lowest_battery.current_a * 100.0f : -1;
+				msg.battery_remaining = (lowest_battery.remaining >= 0.0f) ? ceilf(lowest_battery.remaining * 100.0f) : -1;
 
 			} else {
 				msg.voltage_battery = UINT16_MAX;
