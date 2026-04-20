@@ -79,12 +79,12 @@ public:
 
 	void resetFilter();
 
-	void setVteTimeout(uint32_t tout) { _vte_timeout_us = tout; }
-	void setTargetValidTimeout(uint32_t tout)
+	void setVteTimeout(hrt_abstime tout) { _vte_timeout_us = tout; }
+	void setTargetValidTimeout(hrt_abstime tout)
 	{
 		_target_valid_timeout_us = tout;
 	}
-	void setMeasRecentTimeout(uint32_t tout)
+	void setMeasRecentTimeout(hrt_abstime tout)
 	{
 		_meas_recent_timeout_us = tout;
 	}
@@ -148,9 +148,9 @@ private:
 	hrt_abstime _last_update{0}; // timestamp of last filter update (used to check timeout)
 
 	/* parameters from vision_target_estimator_params.yaml */
-	uint32_t _vte_timeout_us{3_s};
-	uint32_t _target_valid_timeout_us{2_s};
-	uint32_t _meas_recent_timeout_us{1_s};
+	hrt_abstime _vte_timeout_us{3_s};
+	hrt_abstime _target_valid_timeout_us{2_s};
+	hrt_abstime _meas_recent_timeout_us{1_s};
 	SensorFusionMaskU _vte_aid_mask{};
 
 	DEFINE_PARAMETERS(

@@ -165,7 +165,7 @@ public:
 	using vte::VisionTargetEst::cachePrecLandMissionSetpoint;
 	using vte::VisionTargetEst::findLandSetpoint;
 	using vte::VisionTargetEst::isCurrentTaskComplete;
-	using vte::VisionTargetEst::isNewTaskAvailable;
+	using vte::VisionTargetEst::setNewTaskIfAvailable;
 	using vte::VisionTargetEst::kAccUpdatedTimeoutUs;
 	using vte::VisionTargetEst::kEstRestartTimeUs;
 	using vte::VisionTargetEst::kMinAccDownsampleTimeoutUs;
@@ -737,7 +737,7 @@ TEST_F(VisionTargetEstTest, PrecisionLandTaskRequestAndCompletion)
 	_vte->_is_in_prec_land = true;
 
 	// WHEN: Task availability is checked.
-	EXPECT_TRUE(_vte->isNewTaskAvailable());
+	EXPECT_TRUE(_vte->setNewTaskIfAvailable());
 
 	// THEN: The precision landing task becomes current.
 	EXPECT_TRUE(_vte->_current_task.flags.for_prec_land);

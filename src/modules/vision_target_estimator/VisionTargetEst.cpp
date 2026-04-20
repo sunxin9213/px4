@@ -255,19 +255,19 @@ void VisionTargetEst::updateParams()
 		printAidMask();
 	}
 
-	const uint32_t vte_timeout_us = static_cast<uint32_t>(_param_vte_btout.get() * 1_s);
+	const hrt_abstime vte_timeout_us = static_cast<hrt_abstime>(_param_vte_btout.get() * 1_s);
 	_vte_position.setVteTimeout(vte_timeout_us);
 	_vte_orientation.setVteTimeout(vte_timeout_us);
 
-	const uint32_t target_valid_timeout_us = static_cast<uint32_t>(_param_vte_tgt_tout.get() * 1_s);
+	const hrt_abstime target_valid_timeout_us = static_cast<hrt_abstime>(_param_vte_tgt_tout.get() * 1_s);
 	_vte_position.setTargetValidTimeout(target_valid_timeout_us);
 	_vte_orientation.setTargetValidTimeout(target_valid_timeout_us);
 
-	const uint32_t meas_recent_timeout_us = static_cast<uint32_t>(_param_vte_mrec_tout.get() * 1_s);
+	const hrt_abstime meas_recent_timeout_us = static_cast<hrt_abstime>(_param_vte_mrec_tout.get() * 1_s);
 	_vte_position.setMeasRecentTimeout(meas_recent_timeout_us);
 	_vte_orientation.setMeasRecentTimeout(meas_recent_timeout_us);
 
-	const uint32_t meas_updated_timeout_us = static_cast<uint32_t>(_param_vte_mupd_tout.get() * 1_s);
+	const hrt_abstime meas_updated_timeout_us = static_cast<hrt_abstime>(_param_vte_mupd_tout.get() * 1_s);
 	_vte_position.setMeasUpdatedTimeout(meas_updated_timeout_us);
 
 	if (_vte_position_enabled && _position_estimator_running
@@ -717,13 +717,8 @@ void VisionTargetEst::publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sa
 	vte_input_report.timestamp = nowUs();
 	vte_input_report.timestamp_sample = _vehicle_acc_body.timestamp;
 
-	for (int i = 0; i < kVector3ComponentCount; ++i) {
-		vte_input_report.acc_xyz[i] = vehicle_acc_ned_sampled(i);
-	}
-
-	for (int i = 0; i < kQuaternionComponentCount; ++i) {
-		vte_input_report.q_att[i] = q_att_sampled(i);
-	}
+	vehicle_acc_ned_sampled.copyTo(vte_input_report.acc_xyz);
+	q_att_sampled.copyTo(vte_input_report.q_att);
 
 	_vision_target_est_input_pub.publish(vte_input_report);
 }

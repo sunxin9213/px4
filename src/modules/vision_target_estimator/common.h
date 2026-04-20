@@ -124,7 +124,7 @@ struct FusionResult {
 	uint8_t history_steps{0};
 };
 
-static inline bool hasTimedOutAt(const hrt_abstime now, const hrt_abstime ts, const uint32_t timeout_us)
+static inline bool hasTimedOutAt(const hrt_abstime now, const hrt_abstime ts, const hrt_abstime timeout_us)
 {
 	// Zero timestamps are treated as invalid / timed out.
 	if (ts == 0) {
@@ -136,10 +136,10 @@ static inline bool hasTimedOutAt(const hrt_abstime now, const hrt_abstime ts, co
 		return true;
 	}
 
-	return (now - ts) >= static_cast<hrt_abstime>(timeout_us);
+	return (now - ts) >= timeout_us;
 }
 
-static inline bool hasTimedOut(const hrt_abstime ts, const uint32_t timeout_us)
+static inline bool hasTimedOut(const hrt_abstime ts, const hrt_abstime timeout_us)
 {
 	return hasTimedOutAt(nowUs(), ts, timeout_us);
 }

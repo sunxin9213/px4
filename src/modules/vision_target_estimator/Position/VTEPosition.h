@@ -102,22 +102,22 @@ public:
 	void setVelOffset(const matrix::Vector3f &xyz);
 
 	/** Timeout after which the whole filter is declared stale (see @c timedOut). */
-	void setVteTimeout(uint32_t tout) { _vte_timeout_us = tout; }
+	void setVteTimeout(hrt_abstime tout) { _vte_timeout_us = tout; }
 
 	/** Maximum age for the published relative pose to be marked valid. */
-	void setTargetValidTimeout(uint32_t tout)
+	void setTargetValidTimeout(hrt_abstime tout)
 	{
 		_target_valid_timeout_us = tout;
 	}
 
 	/** Maximum age for a raw observation to still be considered for fusion. */
-	void setMeasRecentTimeout(uint32_t tout)
+	void setMeasRecentTimeout(hrt_abstime tout)
 	{
 		_meas_recent_timeout_us = tout;
 	}
 
 	/** Maximum age for cached inputs (offsets, local pos/vel) to remain valid. */
-	void setMeasUpdatedTimeout(uint32_t tout)
+	void setMeasUpdatedTimeout(hrt_abstime tout)
 	{
 		_meas_updated_timeout_us = tout;
 	}
@@ -243,7 +243,7 @@ private:
 		       fusion_mask.flags.fuse_vision;
 	}
 
-	inline bool isTimeDifferenceWithin(const hrt_abstime a, const hrt_abstime b, const uint32_t timeout_us) const
+	inline bool isTimeDifferenceWithin(const hrt_abstime a, const hrt_abstime b, const hrt_abstime timeout_us) const
 	{
 		if ((a == 0) || (b == 0)) {
 			return false;
@@ -439,10 +439,10 @@ private:
 	/* parameters from vision_target_estimator_params.yaml */
 	void checkMeasurementInputs();
 
-	uint32_t _vte_timeout_us{3_s};
-	uint32_t _target_valid_timeout_us{2_s};
-	uint32_t _meas_recent_timeout_us{1_s};
-	uint32_t _meas_updated_timeout_us{100_ms};
+	hrt_abstime _vte_timeout_us{3_s};
+	hrt_abstime _target_valid_timeout_us{2_s};
+	hrt_abstime _meas_recent_timeout_us{1_s};
+	hrt_abstime _meas_updated_timeout_us{100_ms};
 	SensorFusionMaskU _vte_aid_mask{};
 
 	DEFINE_PARAMETERS(

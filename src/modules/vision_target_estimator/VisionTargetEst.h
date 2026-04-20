@@ -104,13 +104,11 @@ public:
 	friend class ::VisionTargetEstTestable;
 
 protected:
-	static constexpr uint32_t kEstRestartTimeUs = 3_s; // Wait at least 3 second before re-starting the filter
-	static constexpr uint64_t kPosUpdatePeriodUs{kEstimatorUpdatePeriodUs}; // 50 Hz
-	static constexpr uint64_t kYawUpdatePeriodUs{kEstimatorUpdatePeriodUs}; // 50 Hz
-	static constexpr uint32_t kMinAccDownsampleTimeoutUs = static_cast<uint32_t>(2 * kPosUpdatePeriodUs); // 40 ms -> 25 Hz
-	static constexpr uint32_t kAccUpdatedTimeoutUs = static_cast<uint32_t>(kEstimatorUpdatePeriodUs);
-	static constexpr uint8_t kVector3ComponentCount{3};
-	static constexpr uint8_t kQuaternionComponentCount{4};
+	static constexpr hrt_abstime kEstRestartTimeUs{3_s};                              // Guard window before a stopped estimator may restart.
+	static constexpr hrt_abstime kPosUpdatePeriodUs{kEstimatorUpdatePeriodUs};        // 50 Hz position filter cadence.
+	static constexpr hrt_abstime kYawUpdatePeriodUs{kEstimatorUpdatePeriodUs};        // 50 Hz yaw filter cadence.
+	static constexpr hrt_abstime kMinAccDownsampleTimeoutUs{2 * kPosUpdatePeriodUs};  // Reset the acc averager if it's been collecting >=40 ms (<25 Hz).
+	static constexpr hrt_abstime kAccUpdatedTimeoutUs{kEstimatorUpdatePeriodUs};      // Max age for a fresh acceleration sample.
 
 	struct LocalPose {
 		bool pos_valid = false;
@@ -122,12 +120,17 @@ protected:
 		hrt_abstime timestamp{0};
 	};
 
+	// One work-item cycle: handle task lifecycle, start/stop estimators, and drive fusion when active.
 	void Run() override;
 	void updateParams() override;
+	// Cancel the attitude callback and signal ModuleBase to tear the instance down.
 	void handleExit();
 	void stopAllEstimators();
+	// Start any enabled estimator that is currently stopped and has at least one fusion source ready.
 	void startEstIfNeeded();
+	// Stop estimators whose filter has timed out; returns true when every estimator ends up stopped.
 	bool allEstStoppedDueToTimeout();
+	// Collect inputs, downsample acceleration, and tick the enabled estimators once per cycle.
 	void updateEstimators();
 	void updatePosEst(const LocalPose &local_pose, const bool local_pose_updated,
 			  const matrix::Vector3f &vehicle_acc_ned,
@@ -142,15 +145,19 @@ protected:
 	{
 		return (!_vte_orientation_enabled || !_orientation_estimator_running) &&
 		       (!_vte_position_enabled || !_position_estimator_running);
-	};
+	}
 
+	// Refresh uORB msgs from the latest status topics, for every task whose mask bit is set.
 	void updateTaskTopics();
-	bool isNewTaskAvailable();
+	// Set the highest-priority task with a mask bit is set and whose preconditions are met; returns true on transition.
+	bool setNewTaskIfAvailable();
+	// Returns true when the active task has finished (self-signalled, or deselected via VTE_TASK_MASK).
 	bool isCurrentTaskComplete();
 	bool startPosEst();
 	void stopPosEst();
 	bool startYawEst();
 	void stopYawEst();
+	// Reads the latest attitude (required) and acceleration (optional) and rotates body-frame inputs to NED.
 	bool pollEstimatorInput(matrix::Vector3f &acc_ned, matrix::Quaternionf &q_att,
 				matrix::Vector3f &gps_pos_offset,
 				matrix::Vector3f &vel_offset_ned,
