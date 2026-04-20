@@ -9,11 +9,16 @@ It documents the system architecture of the Vision Target Estimator, and outline
 
 ## System Architecture
 
-The implementation is split across a scheduler and two independent estimators:
+The implementation is split across a scheduler, a task layer, and two independent estimators:
 
 - `VisionTargetEst` (`src/modules/vision_target_estimator/VisionTargetEst.cpp`) owns the work-queue task.
-  Its main handles vehicle inputs (`vehicle_attitude`, `vehicle_acceleration`, `vehicle_local_position`, range, and angular rates), downsamples acceleration, publishes `vision_target_est_input`, and sends the samples to the position and orientation filters every 20 ms (50 Hz).
-  For mission-land aiding it caches the logical landing waypoint once precision landing starts, because precland rewrites the live position-setpoint triplet from `LAND` to `POSITION` while it guides the vehicle over the target.
+  Its main handles generic vehicle inputs (`vehicle_attitude`, `vehicle_acceleration`, `vehicle_local_position`, `vehicle_gps_position`, and angular rates), downsamples acceleration, publishes `vision_target_est_input`, and sends the samples to the position and orientation filters every 20 ms (50 Hz).
+  It also owns a priority-ordered registry of runtime tasks and keeps the generic logic for task dispatch, estimator start/stop, idle scheduling, and timeout handling.
+- `tasks/VteTask.h` defines the task interface and the `VTE_TASK_MASK` bit constants.
+  A task owns all state that only exists for one VTE use-case, such as subscriptions to external status topics, cached mission setpoints, and end-of-task conditions.
+  `VisionTargetEst` polls each enabled task, then activates the first task in the registry whose readiness conditions are satisfied.
+- `tasks/PrecLandTask.cpp` implements the precision-landing task.
+  It monitors `prec_land_status`, caches the land waypoint from `navigator_mission_item` (with `position_setpoint_triplet` as a fallback), and completes when precland stops or touchdown is detected.
 - `VTEPosition` (`Position/VTEPosition.cpp`) implements the per-axis filters, observation buffers, timeout logic, and the publication of `landing_target_pose`, `vision_target_est_position`, and every `vte_aid_*` innovation topic.
   Helper unions (`SensorFusionMaskU`, `ObsValidMaskU`) mirror the bit layout of [`VTE_AID_MASK`](../advanced_features/vision_target_estimator.md#sensor-fusion-selection), making it straightforward to add new observation types.
   It also handles the absolute-reference/vision bias logic: this bias stores the offset between the active absolute reference (target GNSS or mission landing waypoint) and vision so the corrected absolute reference can still point to the target if vision drops out.
@@ -375,6 +380,23 @@ To integrate a new sensor:
 Reject samples older than [`VTE_M_REC_TOUT`](../advanced_config/parameter_reference.md#VTE_M_REC_TOUT) (`isMeasRecent(hrt_abstime ts)`) and double-check `timestamp_sample` vs. `time_last_fuse` in logs to confirm the new sensor fits inside the estimator deadlines.
 If observations are stored in cache, invalidate it inside `checkMeasurementInputs` when older than [`VTE_M_UPD_TOUT`](../advanced_config/parameter_reference.md#VTE_M_UPD_TOUT) (`isMeasUpdated(hrt_abstime ts)`).
 :::
+
+### Adding new tasks
+
+Add a new `VteTask` when the estimator should only run during a particular mission phase or flight-mode behavior, or when that behavior needs its own subscriptions, cached state, or completion logic. Do not put that state back into `VisionTargetEst`; the whole point of the task layer is to keep the scheduler generic.
+
+Use this checklist:
+
+1. **Reserve a task-mask bit**: add the bit in `task_bits` (`tasks/VteTask.h`).
+   Those constants are the code-level source of truth for `VTE_TASK_MASK`.
+   Then update `vision_target_estimator_params.yaml` and the `VTE_TASK_MASK`
+   documentation so users can enable the new task.
+2. **Create a task class**: add a new file under `src/modules/vision_target_estimator/tasks/` and derive it from `VteTask`. Put all task-specific subscriptions and status flags in that class.
+3. **Implement the interface deliberately**: `maskBit()` and `name()` identify the task, `pollStatus()` refreshes external state, `isReady()` exposes level-triggered readiness, and `isComplete()` reports self-termination. Use `onActivate()` for one-shot state resets on task entry, and `onPosEstStart()` only when the position filter needs task-specific seeding such as a cached mission waypoint.
+4. **Keep side effects out of readiness checks**: `pollStatus()` and `isReady()` are called every scheduler cycle while the task bit is enabled. They should be cheap. Transition-only work belongs in `onActivate()`.
+5. **Register the task by priority**: add the task instance to `VisionTargetEst` and place it in `_task_registry` in descending priority order. If multiple bits are enabled at the same time, the first ready task wins.
+6. **Test lifecycle and cache behavior**: extend `TEST_VTE_VisionTargetEst.cpp` with coverage for task activation completion, repeated starts, and any cached mission/context data that must survive estimator restarts within the same task.
+7. **Document the operational meaning**: update the overview page, this deep dive, and any feature-specific docs so users understand when the new task is active and which `VTE_TASK_MASK` bit selects it.
 
 ### Regenerating the symbolic model
 

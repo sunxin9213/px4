@@ -131,18 +131,13 @@ class VisionTargetEstTestable : public vte::VisionTargetEst
 public:
 	using vte::VisionTargetEst::_acc_sample_count;
 	using vte::VisionTargetEst::_acc_sample_warn_last;
-	using vte::VisionTargetEst::_current_task;
+	using vte::VisionTargetEst::_current_task_ptr;
 	using vte::VisionTargetEst::_gps_pos_is_offset;
 	using vte::VisionTargetEst::_gps_pos_offset_xyz;
-	using vte::VisionTargetEst::_home_position_sub;
-	using vte::VisionTargetEst::_is_in_prec_land;
 	using vte::VisionTargetEst::_last_acc_reset;
 	using vte::VisionTargetEst::_last_update_pos;
-	using vte::VisionTargetEst::_navigator_mission_item_sub;
 	using vte::VisionTargetEst::_orientation_estimator_running;
-	using vte::VisionTargetEst::_pos_sp_triplet_buffer;
-	using vte::VisionTargetEst::_pos_sp_triplet_sub;
-	using vte::VisionTargetEst::_prec_land_mission_setpoint;
+	using vte::VisionTargetEst::_prec_land_task;
 	using vte::VisionTargetEst::_vte_orientation;
 	using vte::VisionTargetEst::_position_estimator_running;
 	using vte::VisionTargetEst::_vehicle_acc_body;
@@ -151,7 +146,6 @@ public:
 	using vte::VisionTargetEst::_vehicle_angular_velocity_sub;
 	using vte::VisionTargetEst::_vehicle_attitude_sub;
 	using vte::VisionTargetEst::_vehicle_gps_position_sub;
-	using vte::VisionTargetEst::_vehicle_land_detected_sub;
 	using vte::VisionTargetEst::_vehicle_local_position_sub;
 	using vte::VisionTargetEst::_vte_orientation_enabled;
 	using vte::VisionTargetEst::_vte_orientation_stop_time;
@@ -162,8 +156,6 @@ public:
 	using vte::VisionTargetEst::adjustAidMask;
 	using vte::VisionTargetEst::allEstStoppedDueToTimeout;
 	using vte::VisionTargetEst::computeGpsVelocityOffset;
-	using vte::VisionTargetEst::cachePrecLandMissionSetpoint;
-	using vte::VisionTargetEst::findLandSetpoint;
 	using vte::VisionTargetEst::isCurrentTaskComplete;
 	using vte::VisionTargetEst::setNewTaskIfAvailable;
 	using vte::VisionTargetEst::kAccUpdatedTimeoutUs;
@@ -171,10 +163,8 @@ public:
 	using vte::VisionTargetEst::kMinAccDownsampleTimeoutUs;
 	using vte::VisionTargetEst::kPosUpdatePeriodUs;
 	using vte::VisionTargetEst::kYawUpdatePeriodUs;
-	using vte::VisionTargetEst::LocalPose;
 	using vte::VisionTargetEst::pollEstimatorInput;
 	using vte::VisionTargetEst::publishVteInput;
-	using vte::VisionTargetEst::resetPrecLandMissionSetpoint;
 	using vte::VisionTargetEst::startPosEst;
 	using vte::VisionTargetEst::startYawEst;
 	using vte::VisionTargetEst::stopPosEst;
@@ -182,13 +172,24 @@ public:
 	using vte::VisionTargetEst::updateGpsAntennaOffset;
 	using vte::VisionTargetEst::updateEstimators;
 	using vte::VisionTargetEst::updateParams;
-	using vte::VisionTargetEst::updatePrecLandMissionSetpoint;
 	using vte::VisionTargetEst::updatePosEst;
 	using vte::VisionTargetEst::updateTaskTopics;
 	using vte::VisionTargetEst::updateWhenIntervalElapsed;
-#if !defined(CONSTRAINED_FLASH)
-	using vte::VisionTargetEst::_prec_land_status_sub;
-#endif
+
+	void clearCurrentTask() { _current_task_ptr = nullptr; }
+	void setCurrentTaskToPrecLand() { _current_task_ptr = &_prec_land_task; }
+	bool isCurrentTaskPrecLand() const { return _current_task_ptr == &_prec_land_task; }
+
+	const position_setpoint_s *findLandSetpoint() { return _prec_land_task.findLandSetpoint(); }
+	const position_setpoint_s *currentTripletLandSetpoint() { return &_prec_land_task._pos_sp_triplet_buffer.current; }
+	const position_setpoint_s *nextTripletLandSetpoint() { return &_prec_land_task._pos_sp_triplet_buffer.next; }
+
+	void resetPrecLandMissionSetpoint() { _prec_land_task.resetMissionSetpoint(); }
+	bool updatePrecLandMissionSetpoint() { return _prec_land_task.updateMissionSetpoint(); }
+	const position_setpoint_s &precLandMissionSetpoint() const { return _prec_land_task._cached_mission_setpoint; }
+
+	void setPrecLandActive(bool active) { _prec_land_task._is_in_prec_land = active; }
+	bool isPrecLandActive() const { return _prec_land_task._is_in_prec_land; }
 };
 
 class VisionTargetEstTest : public ::testing::Test
@@ -338,13 +339,13 @@ protected:
 		vte_test::flushSubscription<vehicle_acceleration_s>(_vte->_vehicle_acceleration_sub);
 		vte_test::flushSubscription<vehicle_angular_velocity_s>(_vte->_vehicle_angular_velocity_sub);
 		vte_test::flushSubscription<sensor_gps_s>(_vte->_vehicle_gps_position_sub);
-		vte_test::flushSubscription<home_position_s>(_vte->_home_position_sub);
-		vte_test::flushSubscription<navigator_mission_item_s>(_vte->_navigator_mission_item_sub);
 		vte_test::flushSubscription<vehicle_local_position_s>(_vte->_vehicle_local_position_sub);
-		vte_test::flushSubscription<position_setpoint_triplet_s>(_vte->_pos_sp_triplet_sub);
-		vte_test::flushSubscription<vehicle_land_detected_s>(_vte->_vehicle_land_detected_sub);
+		vte_test::flushSubscription<home_position_s>(_vte->_prec_land_task._home_position_sub);
+		vte_test::flushSubscription<navigator_mission_item_s>(_vte->_prec_land_task._navigator_mission_item_sub);
+		vte_test::flushSubscription<position_setpoint_triplet_s>(_vte->_prec_land_task._pos_sp_triplet_sub);
+		vte_test::flushSubscription<vehicle_land_detected_s>(_vte->_prec_land_task._vehicle_land_detected_sub);
 #if !defined(CONSTRAINED_FLASH)
-		vte_test::flushSubscription<prec_land_status_s>(_vte->_prec_land_status_sub);
+		vte_test::flushSubscription<prec_land_status_s>(_vte->_prec_land_task._prec_land_status_sub);
 #endif
 	}
 
@@ -595,7 +596,7 @@ TEST_F(VisionTargetEstTest, FindLandSetpointRequiresValidSetpoint)
 
 	// THEN: The current setpoint is returned.
 	ASSERT_NE(current_sp, nullptr);
-	EXPECT_EQ(current_sp, &_vte->_pos_sp_triplet_buffer.current);
+	EXPECT_EQ(current_sp, _vte->currentTripletLandSetpoint());
 
 	// GIVEN: The next setpoint is now the land setpoint.
 	triplet = makePositionSetpointTriplet(
@@ -614,11 +615,11 @@ TEST_F(VisionTargetEstTest, FindLandSetpointRequiresValidSetpoint)
 
 	// THEN: The next setpoint is selected and remains cached for repeated reads.
 	ASSERT_NE(next_sp, nullptr);
-	EXPECT_EQ(next_sp, &_vte->_pos_sp_triplet_buffer.next);
+	EXPECT_EQ(next_sp, _vte->nextTripletLandSetpoint());
 
 	const position_setpoint_s *cached_sp = _vte->findLandSetpoint();
 	ASSERT_NE(cached_sp, nullptr);
-	EXPECT_EQ(cached_sp, &_vte->_pos_sp_triplet_buffer.next);
+	EXPECT_EQ(cached_sp, _vte->nextTripletLandSetpoint());
 }
 
 // WHY: Precision landing needs a stable mission waypoint even after precland mutates the live triplet.
@@ -627,8 +628,7 @@ TEST_F(VisionTargetEstTest, StartPosEstUsesCachedNavigatorMissionLandSetpoint)
 {
 	// GIVEN: A precision-land task with a stable navigator mission land item and a mutable triplet.
 	_vte->_vte_position_enabled = true;
-	_vte->_current_task.value = 0;
-	_vte->_current_task.flags.for_prec_land = true;
+	_vte->setCurrentTaskToPrecLand();
 	_vte->_vte_position_stop_time = 0;
 	_vte->resetPrecLandMissionSetpoint();
 
@@ -649,10 +649,10 @@ TEST_F(VisionTargetEstTest, StartPosEstUsesCachedNavigatorMissionLandSetpoint)
 	ASSERT_TRUE(_vte->startPosEst());
 
 	// THEN: The cached mission waypoint is used instead of the rewritten triplet.
-	EXPECT_TRUE(_vte->_prec_land_mission_setpoint.valid);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lat, 47.1, kTolerance);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lon, 8.2, kTolerance);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.alt, 515.f, kTolerance);
+	EXPECT_TRUE(_vte->precLandMissionSetpoint().valid);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().lat, 47.1, kTolerance);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().lon, 8.2, kTolerance);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().alt, 515.f, kTolerance);
 }
 
 // WHY: The mission controller can expose the upcoming landing point in triplet.next before the current logical mission item becomes LAND.
@@ -682,10 +682,10 @@ TEST_F(VisionTargetEstTest, UpdatePrecLandMissionSetpointFallsBackToNextLandSetp
 	ASSERT_TRUE(_vte->updatePrecLandMissionSetpoint());
 
 	// THEN: The upcoming LAND setpoint from triplet.next is cached.
-	EXPECT_TRUE(_vte->_prec_land_mission_setpoint.valid);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lat, triplet.next.lat, kTolerance);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lon, triplet.next.lon, kTolerance);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.alt, triplet.next.alt, kTolerance);
+	EXPECT_TRUE(_vte->precLandMissionSetpoint().valid);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().lat, triplet.next.lat, kTolerance);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().lon, triplet.next.lon, kTolerance);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().alt, triplet.next.alt, kTolerance);
 }
 
 // WHY: Internal estimator restarts during the same precision-land task must not switch to precland's dynamic triplet.
@@ -694,8 +694,7 @@ TEST_F(VisionTargetEstTest, StartPosEstKeepsCachedMissionLandSetpointAcrossResta
 {
 	// GIVEN: Precision landing already cached the original mission land setpoint.
 	_vte->_vte_position_enabled = true;
-	_vte->_current_task.value = 0;
-	_vte->_current_task.flags.for_prec_land = 1;
+	_vte->setCurrentTaskToPrecLand();
 	_vte->_vte_position_stop_time = 0;
 	_vte->resetPrecLandMissionSetpoint();
 
@@ -703,7 +702,7 @@ TEST_F(VisionTargetEstTest, StartPosEstKeepsCachedMissionLandSetpointAcrossResta
 	publishNavigatorMissionItem(makeNavigatorMissionItem(timestamp, NAV_CMD_LAND, 47.3f, 8.4f, 530.f));
 	ASSERT_TRUE(_vte->startPosEst());
 
-	const position_setpoint_s cached_setpoint = _vte->_prec_land_mission_setpoint;
+	const position_setpoint_s cached_setpoint = _vte->precLandMissionSetpoint();
 
 	// GIVEN: Precland later rewrites the current triplet to another land position.
 	position_setpoint_triplet_s triplet = makePositionSetpointTriplet(vte_test::advanceMicroseconds(kStepUs),
@@ -721,9 +720,9 @@ TEST_F(VisionTargetEstTest, StartPosEstKeepsCachedMissionLandSetpointAcrossResta
 	ASSERT_TRUE(_vte->startPosEst());
 
 	// THEN: The original mission land point is reused instead of the rewritten triplet.
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lat, cached_setpoint.lat, kTolerance);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.lon, cached_setpoint.lon, kTolerance);
-	EXPECT_NEAR(_vte->_prec_land_mission_setpoint.alt, cached_setpoint.alt, kTolerance);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().lat, cached_setpoint.lat, kTolerance);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().lon, cached_setpoint.lon, kTolerance);
+	EXPECT_NEAR(_vte->precLandMissionSetpoint().alt, cached_setpoint.alt, kTolerance);
 }
 
 // WHY: Precision landing tasks should start once requested and complete on land detect.
@@ -731,16 +730,15 @@ TEST_F(VisionTargetEstTest, StartPosEstKeepsCachedMissionLandSetpointAcrossResta
 TEST_F(VisionTargetEstTest, PrecisionLandTaskRequestAndCompletion)
 {
 	// GIVEN: Precision landing is enabled and currently active.
-	_vte->_vte_task_mask.value = 0;
-	_vte->_vte_task_mask.flags.for_prec_land = true;
-	_vte->_current_task.value = 0;
-	_vte->_is_in_prec_land = true;
+	_vte->_vte_task_mask = vte::task_bits::kPrecLand;
+	_vte->clearCurrentTask();
+	_vte->setPrecLandActive(true);
 
 	// WHEN: Task availability is checked.
 	EXPECT_TRUE(_vte->setNewTaskIfAvailable());
 
 	// THEN: The precision landing task becomes current.
-	EXPECT_TRUE(_vte->_current_task.flags.for_prec_land);
+	EXPECT_TRUE(_vte->isCurrentTaskPrecLand());
 
 	// GIVEN: Land detection reports touchdown.
 	publishLandDetected(true, vte_test::advanceMicroseconds(kStepUs));
@@ -748,7 +746,7 @@ TEST_F(VisionTargetEstTest, PrecisionLandTaskRequestAndCompletion)
 	// WHEN: Task completion is checked.
 	// THEN: The task completes and precision landing state is cleared.
 	EXPECT_TRUE(_vte->isCurrentTaskComplete());
-	EXPECT_FALSE(_vte->_is_in_prec_land);
+	EXPECT_FALSE(_vte->isPrecLandActive());
 }
 
 #if !defined(CONSTRAINED_FLASH)
@@ -757,23 +755,22 @@ TEST_F(VisionTargetEstTest, PrecisionLandTaskRequestAndCompletion)
 TEST_F(VisionTargetEstTest, UpdateTaskTopicsTracksPrecisionLandState)
 {
 	// GIVEN: Precision landing task tracking is enabled.
-	_vte->_vte_task_mask.value = 0;
-	_vte->_vte_task_mask.flags.for_prec_land = true;
-	_vte->_is_in_prec_land = false;
+	_vte->_vte_task_mask = vte::task_bits::kPrecLand;
+	_vte->setPrecLandActive(false);
 
 	// WHEN: The precision landing status reports an active state.
 	publishPrecLandStatus(prec_land_status_s::PREC_LAND_STATE_HORIZONTAL, vte_test::advanceMicroseconds(kStepUs));
 	_vte->updateTaskTopics();
 
 	// THEN: Internal task state reflects an active precision landing sequence.
-	EXPECT_TRUE(_vte->_is_in_prec_land);
+	EXPECT_TRUE(_vte->isPrecLandActive());
 
 	// WHEN: The precision landing status reports that it has stopped.
 	publishPrecLandStatus(prec_land_status_s::PREC_LAND_STATE_STOPPED, vte_test::advanceMicroseconds(kStepUs));
 	_vte->updateTaskTopics();
 
 	// THEN: The internal precision landing state is cleared.
-	EXPECT_FALSE(_vte->_is_in_prec_land);
+	EXPECT_FALSE(_vte->isPrecLandActive());
 }
 #endif
 
@@ -790,10 +787,9 @@ TEST_F(VisionTargetEstTest, UpdatePosEstResetsDownsampleOnTimeout)
 	_vte->_last_update_pos = now;
 
 	const matrix::Vector3f acc_sample(1.f, 2.f, 3.f);
-	VisionTargetEstTestable::LocalPose local_pose{};
 
 	// WHEN: Position estimation consumes a fresh acceleration sample after the timeout.
-	_vte->updatePosEst(local_pose, false, acc_sample, matrix::Vector3f{}, matrix::Vector3f{}, false);
+	_vte->updatePosEst(acc_sample, matrix::Vector3f{}, matrix::Vector3f{}, false);
 
 	// THEN: The accumulator is reset and restarted from the new sample.
 	EXPECT_EQ(_vte->_acc_sample_count, 1u);
@@ -805,7 +801,6 @@ TEST_F(VisionTargetEstTest, UpdatePosEstResetsDownsampleOnTimeout)
 TEST_F(VisionTargetEstTest, UpdatePosEstAveragesSamplesCorrectly)
 {
 	// GIVEN: A clean position estimator accumulator.
-	VisionTargetEstTestable::LocalPose local_pose{};
 	const hrt_abstime now = vte_test::nowUs();
 	_vte->_vehicle_acc_ned_sum.setAll(0.f);
 	_vte->_acc_sample_count = 0;
@@ -817,10 +812,10 @@ TEST_F(VisionTargetEstTest, UpdatePosEstAveragesSamplesCorrectly)
 
 	// WHEN: Two samples arrive before the publish interval.
 	const matrix::Vector3f acc1(1.f, 2.f, 3.f);
-	_vte->updatePosEst(local_pose, false, acc1, gps_offset, vel_offset, false);
+	_vte->updatePosEst(acc1, gps_offset, vel_offset, false);
 
 	const matrix::Vector3f acc2(3.f, 4.f, 5.f);
-	_vte->updatePosEst(local_pose, false, acc2, gps_offset, vel_offset, false);
+	_vte->updatePosEst(acc2, gps_offset, vel_offset, false);
 
 	// THEN: The accumulator stores the running sum.
 	EXPECT_EQ(_vte->_acc_sample_count, 2u);
@@ -830,7 +825,7 @@ TEST_F(VisionTargetEstTest, UpdatePosEstAveragesSamplesCorrectly)
 	// WHEN: A third sample arrives after the publish interval has elapsed.
 	vte_test::advanceMicroseconds(VisionTargetEstTestable::kPosUpdatePeriodUs + 1_ms);
 	const matrix::Vector3f acc3(2.f, 6.f, 1.f);
-	_vte->updatePosEst(local_pose, false, acc3, gps_offset, vel_offset, false);
+	_vte->updatePosEst(acc3, gps_offset, vel_offset, false);
 
 	// THEN: The published acceleration is the mean of all collected samples.
 	ASSERT_TRUE(_vte_input_sub->update());
@@ -848,7 +843,7 @@ TEST_F(VisionTargetEstTest, StartEstimatorsEnforceRestartTimeout)
 	// GIVEN: Both estimators are enabled and old enough to start immediately.
 	_vte->_vte_position_enabled = true;
 	_vte->_vte_orientation_enabled = true;
-	_vte->_current_task.value = 0;
+	_vte->_current_task_ptr = nullptr;
 
 	const hrt_abstime now = vte_test::nowUs();
 	const hrt_abstime past_time = now - (VisionTargetEstTestable::kEstRestartTimeUs + 1_ms);
@@ -916,13 +911,13 @@ TEST_F(VisionTargetEstTest, UpdateParamsStopsRunningEstimatorsWhenFusionDisabled
 
 // WHY: Changing the frequency of the filter has consequences.
 // If the period is changed, the OOSM windows:
+//      OOSMManager<KF_position, vtest::State::size, float, 25> _oosm;
+//      OOSMManager<KF_orientation, State::size, EmptyInput, 25> _oosm;
+// must be updated accordingly.
+// Other constants such as kAccUpdatedTimeoutUs or kMinAccDownsampleTimeoutUs
+// WHAT: Create a test that fails is the filter's period is changed.
 TEST_F(VisionTargetEstTest, EstimatorUpdatePeriod)
 {
-	//	OOSMManager<KF_position, vtest::State::size, float, 25> _oosm;
-	//	OOSMManager<KF_orientation, State::size, EmptyInput, 25> _oosm;
-	// must be updated accordingly
-	// Other constants such as kAccUpdatedTimeoutUs or kMinAccDownsampleTimeoutUs
-
 	// THEN: The expected estimator timing constants stay in sync.
 	ASSERT_EQ(VisionTargetEstTestable::kPosUpdatePeriodUs, 20_ms);
 	ASSERT_EQ(VisionTargetEstTestable::kYawUpdatePeriodUs, 20_ms);

@@ -36,8 +36,8 @@ VTEST is implemented as two tightly coupled, but independent, estimators managed
 - **Orientation filter (`VTEOrientation`)** - a planar yaw filter that estimates the target's heading and yaw rate.
 
 Both filters run at a fixed 20 ms interval (`kPosUpdatePeriodUs = kYawUpdatePeriodUs`), so the target rate is 50 Hz.
-The position loop downsamples vehicle acceleration, rotates it into NED, forwards attitude/local position/local velocity/range data to `VTEPosition`, and publishes `vision_target_est_input`.
-The yaw loop forwards range data to `VTEOrientation`.
+The position loop downsamples vehicle acceleration, rotates it into NED, forwards attitude/local position/local velocity data to `VTEPosition`, and publishes `vision_target_est_input`.
+The yaw loop advances `VTEOrientation` on the same scheduler cadence using its own measurement subscriptions.
 The work item also enforces timeouts, parameter reloads, and task activation.
 
 ::: warning
@@ -120,8 +120,7 @@ More details can be found in [Vision Target Estimator deep dive](../advanced_fea
 
 ## Estimator Lifecycle
 
-1. **Task activation**: `VisionTargetEst` enables the position and/or orientation filters when the UAV is performing a task selected in [`VTE_TASK_MASK`](../advanced_config/parameter_reference.md#VTE_TASK_MASK).
-   Bit 0 activates precision landing, while bit 1 keeps the estimator running continuously for debugging; future task bits can enable additional mission profiles.
+1. **Task activation**: `VisionTargetEst` scans the priority-ordered `VteTask` registry and selects the first task whose bit is enabled in [`VTE_TASK_MASK`](../advanced_config/parameter_reference.md#VTE_TASK_MASK). Bit 0 activates precision landing, while bit 1 keeps the estimator running continuously for debugging; future task bits can enable additional mission profiles.
 2. **Initialization**: The position filter starts only after it has at least one position-like observation and a recent vehicle velocity estimate.
    This velocity is needed to initialize the `v^{uav}` state.
    The orientation filter starts on the first valid vision yaw sample and initializes yaw rate to zero.

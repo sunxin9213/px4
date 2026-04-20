@@ -50,15 +50,10 @@
 #include <uORB/Publication.hpp>
 #include <uORB/Subscription.hpp>
 #include <uORB/SubscriptionCallback.hpp>
-#include <uORB/topics/home_position.h>
-#include <uORB/topics/navigator_mission_item.h>
-#include <uORB/topics/prec_land_status.h>
-#include <uORB/topics/position_setpoint_triplet.h>
 #include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/vehicle_acceleration.h>
 #include <uORB/topics/vehicle_angular_velocity.h>
 #include <uORB/topics/vehicle_attitude.h>
-#include <uORB/topics/vehicle_land_detected.h>
 #include <uORB/topics/vehicle_local_position.h>
 #include <uORB/topics/vision_target_est_input.h>
 
@@ -69,6 +64,8 @@
 #include "Orientation/VTEOrientation.h"
 #include "Position/VTEPosition.h"
 #include "common.h"
+#include "tasks/PrecLandTask.h"
+#include "tasks/VteTask.h"
 
 class VisionTargetEstTest;
 class VisionTargetEstTestable;
@@ -132,19 +129,22 @@ protected:
 	bool allEstStoppedDueToTimeout();
 	// Collect inputs, downsample acceleration, and tick the enabled estimators once per cycle.
 	void updateEstimators();
-	void updatePosEst(const LocalPose &local_pose, const bool local_pose_updated,
-			  const matrix::Vector3f &vehicle_acc_ned,
+	void updatePosEst(const matrix::Vector3f &vehicle_acc_ned,
 			  const matrix::Vector3f &gps_pos_offset_ned,
 			  const matrix::Vector3f &vel_offset_ned,
 			  const bool vel_offset_updated);
 	void updateYawEst();
 	void publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sampled, const matrix::Quaternionf &q_att);
 
-	inline bool noActiveTask() const { return _current_task.value == 0; }
+	inline bool noActiveTask() const { return _current_task_ptr == nullptr; }
 	inline bool noEstRunning() const
 	{
 		return (!_vte_orientation_enabled || !_orientation_estimator_running) &&
 		       (!_vte_position_enabled || !_position_estimator_running);
+	}
+	inline bool isTaskMaskBitEnabled(const uint8_t mask_bit) const
+	{
+		return (_vte_task_mask & mask_bit) != 0;
 	}
 
 	// Refresh uORB msgs from the latest status topics, for every task whose mask bit is set.
@@ -175,38 +175,27 @@ protected:
 
 	uORB::SubscriptionCallbackWorkItem _vehicle_attitude_sub{this, ORB_ID(vehicle_attitude)};
 
-	uORB::Subscription _home_position_sub{ORB_ID(home_position)};
-	uORB::Subscription _navigator_mission_item_sub{ORB_ID(navigator_mission_item)};
-	uORB::Subscription _pos_sp_triplet_sub{ORB_ID(position_setpoint_triplet)};
 	uORB::Subscription _vehicle_gps_position_sub{ORB_ID(vehicle_gps_position)};
-	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
 	uORB::Subscription _vehicle_local_position_sub{ORB_ID(vehicle_local_position)};
 	uORB::Subscription _vehicle_acceleration_sub{ORB_ID(vehicle_acceleration)};
 	uORB::Subscription _vehicle_angular_velocity_sub{ORB_ID(vehicle_angular_velocity)};
-	uORB::Subscription _prec_land_status_sub{ORB_ID(prec_land_status)};
 
 	uORB::Publication<vision_target_est_input_s> _vision_target_est_input_pub{ORB_ID(vision_target_est_input)};
 
-	union VisionTargetEstTaskMaskU {
-		struct {
-			uint8_t for_prec_land : 1; ///< bit0: precision landing task active
-			uint8_t debug         : 1; ///< bit1: debug task active
-			uint8_t reserved      : 6; ///< bits2..7: reserved for future use
-		} flags;
+	uint8_t _vte_task_mask{0};
 
-		uint8_t value{0};
-	};
-
-	static_assert(sizeof(VisionTargetEstTaskMaskU) == 1, "Unexpected task mask size");
-
-	VisionTargetEstTaskMaskU _current_task{};
-	VisionTargetEstTaskMaskU _vte_task_mask{};
+	// Registry of supported tasks, ordered by priority (highest first). The Run() loop
+	// selects the first entry whose mask bit is set and whose isReady() is true.
+	PrecLandTask _prec_land_task{};
+	DebugTask _debug_task{};
+	VteTask *_task_registry[2] {&_prec_land_task, &_debug_task};
+	VteTask *_current_task_ptr{nullptr};
 
 	bool _position_estimator_running{false};
 	bool _orientation_estimator_running{false};
-	bool _is_in_prec_land{false}; // Start target estimator during precision landing
-	uint64_t _vte_position_stop_time{0};
-	uint64_t _vte_orientation_stop_time{0};
+
+	hrt_abstime _vte_position_stop_time{0};
+	hrt_abstime _vte_orientation_stop_time{0};
 
 	SensorFusionMaskU _vte_aid_mask{};
 	uint16_t adjustAidMask(const int input_mask);
@@ -224,13 +213,11 @@ protected:
 	bool _gps_pos_is_offset{false};
 
 	bool updateGpsAntennaOffset();
+	// Compute the body-frame velocity bias caused by the GNSS antenna lever arm during rotation.
 	bool computeGpsVelocityOffset(matrix::Vector3f &vel_offset_body);
 	bool pollLocalPose(LocalPose &local_pose);
-	const position_setpoint_s *findLandSetpoint();
-	bool updatePrecLandMissionSetpoint();
-	bool cachePrecLandMissionSetpoint(const navigator_mission_item_s &mission_item);
-	void resetPrecLandMissionSetpoint();
 
+	// Returns true once per `interval`, advancing `last_time` to now on each successful gate.
 	bool updateWhenIntervalElapsed(hrt_abstime &last_time, const hrt_abstime interval) const;
 
 	/* Down sample acceleration data */
@@ -238,8 +225,6 @@ protected:
 	uint32_t _acc_sample_count{0};
 	hrt_abstime _last_acc_reset{0};
 	void resetAccDownsample();
-	position_setpoint_triplet_s _pos_sp_triplet_buffer{};
-	position_setpoint_s _prec_land_mission_setpoint{};
 
 private:
 	DEFINE_PARAMETERS(

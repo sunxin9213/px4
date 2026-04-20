@@ -273,6 +273,7 @@ if(CONFIG_MODULES_VISION_TARGET_ESTIMATOR)
 			5000
 		SRCS
 			VisionTargetEst.cpp
+			tasks/PrecLandTask.cpp
 			Position/VTEPosition.cpp
 			Position/KF_position.cpp
 			Orientation/VTEOrientation.cpp

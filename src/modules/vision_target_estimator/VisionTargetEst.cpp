@@ -43,7 +43,6 @@
 
 #include <mathlib/mathlib.h>
 
-#include "../navigator/navigation.h"
 #include "VisionTargetEst.h"
 
 namespace vision_target_estimator
@@ -112,7 +111,7 @@ void VisionTargetEst::Run()
 	}
 
 	// If a new task is available, stop the estimators if they were already running
-	if (isNewTaskAvailable()) {
+	if (setNewTaskIfAvailable()) {
 		stopAllEstimators();
 	}
 
@@ -147,8 +146,7 @@ void VisionTargetEst::Run()
 
 	if (task_completed) {
 		stopAllEstimators();
-		_current_task = VisionTargetEstTaskMaskU{};
-		resetPrecLandMissionSetpoint();
+		_current_task_ptr = nullptr;
 		return;
 	}
 
@@ -223,19 +221,21 @@ void VisionTargetEst::updateParams()
 
 	const uint8_t new_vte_task_mask = static_cast<uint8_t>(_param_vte_task_mask.get());
 
-	if (new_vte_task_mask != _vte_task_mask.value) {
+	if (new_vte_task_mask != _vte_task_mask) {
 
-		_vte_task_mask.value = new_vte_task_mask;
+		_vte_task_mask = new_vte_task_mask;
 
-		if (_vte_task_mask.value < 1) {
+		if (_vte_task_mask < 1) {
 			PX4_WARN("VTE no task, update VTE_TASK_MASK");
 
 		} else {
 			PX4_DEBUG("VTE VTE_TASK_MASK config: ");
 
-			if (_vte_task_mask.flags.for_prec_land) { PX4_DEBUG("    Precision landing"); }
-
-			if (_vte_task_mask.flags.debug) { PX4_WARN("    DEBUG, always active"); }
+			for (const VteTask *task : _task_registry) {
+				if (isTaskMaskBitEnabled(task->maskBit())) {
+					PX4_DEBUG("    %s", task->name());
+				}
+			}
 		}
 	}
 
@@ -360,124 +360,32 @@ bool VisionTargetEst::startPosEst()
 	PX4_INFO("Starting Position Vision Target Estimator.");
 	_vte_position.resetFilter();
 
-	if (_current_task.flags.for_prec_land) {
-		if (updatePrecLandMissionSetpoint()) {
-			_vte_position.setMissionPosition(_prec_land_mission_setpoint.lat, _prec_land_mission_setpoint.lon,
-							 _prec_land_mission_setpoint.alt);
-
-		} else {
-			PX4_WARN("VTE for precision landing, land position cannot be used.");
-			_vte_position.setMissionPosition(0.0, 0.0, NAN);
-		}
+	if (_current_task_ptr) {
+		_current_task_ptr->onPosEstStart(_vte_position);
 	}
 
 	return true;
 }
 
-const position_setpoint_s *VisionTargetEst::findLandSetpoint()
+bool VisionTargetEst::setNewTaskIfAvailable()
 {
-	(void)_pos_sp_triplet_sub.update(&_pos_sp_triplet_buffer);
+	// Registry is ordered by priority (highest first)
+	for (VteTask *task : _task_registry) {
+		if (!isTaskMaskBitEnabled(task->maskBit())) {
+			continue;
+		}
 
-	if (_pos_sp_triplet_buffer.next.valid && _pos_sp_triplet_buffer.next.type == position_setpoint_s::SETPOINT_TYPE_LAND) {
-		PX4_DEBUG("VTE for precision landing, next sp is land.");
-		return &_pos_sp_triplet_buffer.next;
-	}
+		if (!task->isReady()) {
+			continue;
+		}
 
-	if (_pos_sp_triplet_buffer.current.valid
-	    && _pos_sp_triplet_buffer.current.type == position_setpoint_s::SETPOINT_TYPE_LAND) {
-		PX4_DEBUG("VTE for precision landing, current sp is land.");
-		return &_pos_sp_triplet_buffer.current;
-	}
-
-	return nullptr;
-}
-
-bool VisionTargetEst::updatePrecLandMissionSetpoint()
-{
-	if (_prec_land_mission_setpoint.valid) {
-		return true;
-	}
-
-	navigator_mission_item_s navigator_mission_item{};
-
-	// The live triplet is rewritten by precland once the task starts, while navigator_mission_item
-	// keeps publishing the logical land item selected by mission or RTL. Prefer that stable source
-	// and keep the triplet as a fallback for paths that do not publish navigator mission items.
-	if (_navigator_mission_item_sub.copy(&navigator_mission_item) && cachePrecLandMissionSetpoint(navigator_mission_item)) {
-		return true;
-	}
-
-	if (const position_setpoint_s *land_setpoint = findLandSetpoint()) {
-		_prec_land_mission_setpoint = *land_setpoint;
-		return true;
-	}
-
-	return false;
-}
-
-bool VisionTargetEst::cachePrecLandMissionSetpoint(const navigator_mission_item_s &mission_item)
-{
-	if (mission_item.nav_cmd != NAV_CMD_LAND && mission_item.nav_cmd != NAV_CMD_VTOL_LAND) {
-		return false;
-	}
-
-	if (!PX4_ISFINITE(mission_item.latitude) || !PX4_ISFINITE(mission_item.longitude) || !PX4_ISFINITE(mission_item.altitude)) {
-		return false;
-	}
-
-	float altitude_amsl = mission_item.altitude;
-
-	if (mission_item.altitude_is_relative) {
-		home_position_s home_position{};
-
-		if (!_home_position_sub.copy(&home_position) || !PX4_ISFINITE(home_position.alt)) {
+		if (_current_task_ptr == task) {
 			return false;
 		}
 
-		altitude_amsl += home_position.alt;
-	}
-
-	_prec_land_mission_setpoint = {};
-	_prec_land_mission_setpoint.valid = true;
-	_prec_land_mission_setpoint.type = position_setpoint_s::SETPOINT_TYPE_LAND;
-	_prec_land_mission_setpoint.lat = static_cast<double>(mission_item.latitude);
-	_prec_land_mission_setpoint.lon = static_cast<double>(mission_item.longitude);
-	_prec_land_mission_setpoint.alt = altitude_amsl;
-	return true;
-}
-
-void VisionTargetEst::resetPrecLandMissionSetpoint()
-{
-	_prec_land_mission_setpoint = {};
-}
-
-bool VisionTargetEst::isNewTaskAvailable()
-{
-	if (_vte_task_mask.flags.for_prec_land && _is_in_prec_land) {
-
-		// Precision land task already running
-		if (_current_task.flags.for_prec_land) {
-			return false;
-		}
-
-		PX4_INFO("VTE, precision landing task requested.");
-		VisionTargetEstTaskMaskU new_task{};
-		new_task.flags.for_prec_land = 1;
-		_current_task = new_task;
-		resetPrecLandMissionSetpoint();
-		return true;
-
-	} else if (_vte_task_mask.flags.debug) {
-
-		// DEBUG task already running
-		if (_current_task.flags.debug) {
-			return false;
-		}
-
-		PX4_WARN("VTE, DEBUG task requested.");
-		VisionTargetEstTaskMaskU new_task{};
-		new_task.flags.debug = 1;
-		_current_task = new_task;
+		PX4_INFO("VTE, %s task requested.", task->name());
+		task->onActivate();
+		_current_task_ptr = task;
 		return true;
 	}
 
@@ -486,56 +394,24 @@ bool VisionTargetEst::isNewTaskAvailable()
 
 bool VisionTargetEst::isCurrentTaskComplete()
 {
-	// Prec-land
-	if (_current_task.flags.for_prec_land) {
-
-		if (!_vte_task_mask.flags.for_prec_land) {
-			PX4_DEBUG("VTE_TASK_MASK updated, precision landing task completed.");
-			return true;
-		}
-
-		vehicle_land_detected_s vehicle_land_detected;
-
-		// Stop computations once the drone has landed
-		if (_vehicle_land_detected_sub.update(&vehicle_land_detected) && vehicle_land_detected.landed) {
-			PX4_DEBUG("Land detected, precision landing task completed.");
-			_is_in_prec_land = false;
-			return true;
-		}
-
-		// Stop computations once precision landing is over
-		if (!_is_in_prec_land) {
-			PX4_DEBUG("Precision landing task completed.");
-			return true;
-		}
-
-	} else if (_current_task.flags.debug) {
-
-		if (!_vte_task_mask.flags.debug) {
-			PX4_DEBUG("VTE_TASK_MASK updated, DEBUG task completed.");
-			return true;
-		}
+	if (!_current_task_ptr) {
+		return false;
 	}
 
-	// The structure allows adding additional tasks here, e.g. precision delivery, follow me, precision takeoff.
+	// Mask-bit deselection (user disabled this task in VTE_TASK_MASK).
+	if (!isTaskMaskBitEnabled(_current_task_ptr->maskBit())) {
+		PX4_DEBUG("VTE_TASK_MASK updated, %s task completed.", _current_task_ptr->name());
+		return true;
+	}
 
-	return false;
+	return _current_task_ptr->isComplete();
 }
 
 void VisionTargetEst::updateTaskTopics()
 {
-	// The structure allows adding additional task status here, e.g. precision delivery, follow me, precision takeoff.
-
-	if (_vte_task_mask.flags.for_prec_land) {
-		prec_land_status_s prec_land_status;
-
-		if (_prec_land_status_sub.update(&prec_land_status)) {
-			_is_in_prec_land = prec_land_status.state != prec_land_status_s::PREC_LAND_STATE_STOPPED
-					   && prec_land_status.state != prec_land_status_s::PREC_LAND_STATE_DONE;
-		}
-
-		if (_is_in_prec_land) {
-			updatePrecLandMissionSetpoint();
+	for (VteTask *task : _task_registry) {
+		if (isTaskMaskBitEnabled(task->maskBit())) {
+			task->pollStatus();
 		}
 	}
 }
@@ -612,9 +488,6 @@ void VisionTargetEst::updateEstimators()
 
 	updateGpsAntennaOffset();
 
-	LocalPose local_pose;
-	const bool local_pose_updated = pollLocalPose(local_pose);
-
 	matrix::Vector3f vel_offset_body{};
 	const bool vel_offset_updated = computeGpsVelocityOffset(vel_offset_body);
 
@@ -634,8 +507,7 @@ void VisionTargetEst::updateEstimators()
 
 	if (_vte_position_enabled && _position_estimator_running) {
 		if (acc_valid) {
-			updatePosEst(local_pose, local_pose_updated, vehicle_acc_ned,
-				     gps_pos_offset_ned, vel_offset_ned, vel_offset_updated);
+			updatePosEst(vehicle_acc_ned, gps_pos_offset_ned, vel_offset_ned, vel_offset_updated);
 
 		} else {
 			const hrt_abstime now = nowUs();
@@ -657,8 +529,7 @@ void VisionTargetEst::updateEstimators()
 	perf_end(_cycle_perf);
 }
 
-void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local_pose_updated,
-				   const matrix::Vector3f &vehicle_acc_ned,
+void VisionTargetEst::updatePosEst(const matrix::Vector3f &vehicle_acc_ned,
 				   const matrix::Vector3f &gps_pos_offset_ned,
 				   const matrix::Vector3f &vel_offset_ned,
 				   const bool vel_offset_updated)
@@ -677,6 +548,9 @@ void VisionTargetEst::updatePosEst(const LocalPose &local_pose, const bool local
 	}
 
 	perf_begin(_cycle_perf_pos);
+
+	LocalPose local_pose{};
+	const bool local_pose_updated = pollLocalPose(local_pose);
 
 	if (local_pose_updated) {
 		_vte_position.setLocalVelocity(local_pose.vel_xyz, local_pose.vel_valid, local_pose.timestamp);
