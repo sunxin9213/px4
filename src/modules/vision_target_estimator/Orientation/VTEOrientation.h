@@ -70,33 +70,46 @@ public:
 	VTEOrientation();
 	virtual ~VTEOrientation();
 
-	/*
-	 * Get new measurements and update the state estimate
+	/**
+	 * Run the predict/update cycle once. Pulls in the latest yaw observation, initializes the
+	 * filter on the first viable sample, fuses it, and publishes the state.
 	 */
 	void update();
 
+	/** Prepare per-axis history buffers. Call once at startup. */
 	bool init();
 
+	/** Drop the estimator state so the next valid observation re-initializes it. */
 	void resetFilter();
 
+	/** Timeout after which the whole filter is declared stale (see @c timedOut). */
 	void setVteTimeout(hrt_abstime tout) { _vte_timeout_us = tout; }
+
+	/** Maximum age for the published yaw to be marked valid. */
 	void setTargetValidTimeout(hrt_abstime tout)
 	{
 		_target_valid_timeout_us = tout;
 	}
+
+	/** Maximum age for a raw observation to still be considered for fusion. */
 	void setMeasRecentTimeout(hrt_abstime tout)
 	{
 		_meas_recent_timeout_us = tout;
 	}
+
+	/** Set the active aid-source bitmap (@see SensorFusionMaskU). */
 	void setVteAidMask(uint16_t mask_value)
 	{
 		_vte_aid_mask.value = mask_value;
 	}
 
+	/** True once the filter has been initialised and has not received updates within the timeout. */
 	bool timedOut() const
 	{
 		return _estimator_initialized && hasTimedOut(_last_update, _vte_timeout_us);
 	}
+
+	/** True when at least one yaw aid source is enabled (required to keep the estimator running). */
 	bool fusionEnabled() const
 	{
 		return _vte_aid_mask.flags.use_vision_pos;
@@ -117,13 +130,16 @@ protected:
 
 private:
 	struct VisionObs {
-		hrt_abstime timestamp = 0;
-		float yaw{};
-		float yaw_var{};
+		hrt_abstime timestamp{0};
+		float yaw{0.f};
+		float yaw_var{0.f};
 	};
 
-	bool initEstimator(const VisionObs &vision_obs);
+	/** Seed state and covariance from the first valid yaw sample. */
+	void initEstimator(const VisionObs &vision_obs);
+	/** Pull in new observations, initialise on first valid sample, and run fusion. */
 	bool performUpdateStep();
+	/** Advance the yaw state forward by @p dt using the constant yaw-rate model. */
 	void predictionStep(float dt);
 
 	inline bool isMeasRecent(hrt_abstime ts) const
@@ -131,11 +147,11 @@ private:
 		return !hasTimedOut(ts, _meas_recent_timeout_us);
 	}
 
-	/* Vision data */
-	bool isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw) const;
+	bool isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw);
 	bool processObsVision(VisionObs &vision_obs);
 	bool fuseMeas(const VisionObs &vision_obs);
 	void publishTarget();
+	bool shouldEmitWarning(hrt_abstime &last_warn);
 
 	uORB::Subscription _fiducial_marker_yaw_report_sub{ORB_ID(fiducial_marker_yaw_report)};
 
@@ -146,6 +162,7 @@ private:
 
 	hrt_abstime _last_predict{0}; // timestamp of last filter prediction
 	hrt_abstime _last_update{0}; // timestamp of last filter update (used to check timeout)
+	hrt_abstime _vision_warn_last{0};
 
 	/* parameters from vision_target_estimator_params.yaml */
 	hrt_abstime _vte_timeout_us{3_s};

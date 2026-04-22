@@ -79,7 +79,7 @@ void VTEOrientation::update()
 		updateParams();
 	}
 
-	// Predict the target yaw state using the configured kinematic model.
+	// Predict the target yaw state using the constant yaw-rate model.
 	if (_estimator_initialized) {
 		const hrt_abstime now_us = nowUs();
 
@@ -91,10 +91,10 @@ void VTEOrientation::update()
 
 		const uint64_t dt_us = now_us - _last_predict;
 
-		// Guard against long gaps; this estimator is expected to run near 50 Hz.
-		static constexpr uint64_t kMaxValidDeltaTimeUs = 100_ms;
+		// Guard against long scheduling gaps for which the constant yaw-rate assumption breaks down.
+		static constexpr uint64_t kMaxPredictionDeltaTimeUs = 100_ms; // Filter runs at 50 Hz, expect dt = 20 ms.
 
-		if (dt_us > kMaxValidDeltaTimeUs) {
+		if (dt_us > kMaxPredictionDeltaTimeUs) {
 			resetFilter();
 			PX4_WARN("VTE orientation stale, resetting filter");
 			return;
@@ -104,7 +104,7 @@ void VTEOrientation::update()
 		_last_predict = now_us;
 	}
 
-	// Update with the latest observations and publish any resulting innovations.
+	// Fuse the latest observation and publish innovations.
 	if (performUpdateStep()) {
 		_last_update = _last_predict;
 	}
@@ -116,11 +116,10 @@ void VTEOrientation::update()
 	}
 }
 
-bool VTEOrientation::initEstimator(const VisionObs &vision_obs)
+void VTEOrientation::initEstimator(const VisionObs &vision_obs)
 {
-	// Until a sensor measures the yaw rate, the estimator starts with zero yaw-rate.
+	// Seed from the first valid yaw sample; yaw-rate starts at zero until an observer provides it.
 	OrientationStateVec state_init{};
-
 	state_init(KF_orientation::kYaw) = vision_obs.yaw;
 
 	OrientationStateVec state_var_init;
@@ -130,16 +129,11 @@ bool VTEOrientation::initEstimator(const VisionObs &vision_obs)
 	_target_est_yaw.setStateCovarianceDiag(state_var_init);
 	_target_est_yaw.resetHistory();
 
-	PX4_DEBUG("Orientation filter init yaw: %.2f [rad] yaw_rate: %.2f [rad/s]",
-		  (double)state_init(KF_orientation::kYaw),
-		  (double)state_init(KF_orientation::kYawRate));
+	PX4_DEBUG("VTE Orientation initialized with yaw: %.2f [rad]", (double)vision_obs.yaw);
 
-	PX4_DEBUG("VTE Orientation Estimator properly initialized.");
 	_estimator_initialized = true;
 	_last_update = nowUs();
 	_last_predict = _last_update;
-
-	return true;
 }
 
 void VTEOrientation::predictionStep(float dt)
@@ -156,27 +150,40 @@ bool VTEOrientation::performUpdateStep()
 		return false;
 	}
 
-	if (!_estimator_initialized && !initEstimator(vision_obs)) {
-		return false;
+	if (!_estimator_initialized) {
+		initEstimator(vision_obs);
 	}
 
 	return fuseMeas(vision_obs);
 }
 
-bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw) const
+bool VTEOrientation::shouldEmitWarning(hrt_abstime &last_warn)
+{
+	const hrt_abstime now = nowUs();
+
+	if ((last_warn == 0) || (now < last_warn) || ((now - last_warn) > kWarnThrottleIntervalUs)) {
+		last_warn = now;
+		return true;
+	}
+
+	return false;
+}
+
+bool VTEOrientation::isVisionDataValid(const fiducial_marker_yaw_report_s &fiducial_marker_yaw)
 {
 	if (!isMeasRecent(fiducial_marker_yaw.timestamp_sample)) {
-		PX4_DEBUG("Vision yaw is outdated!"); // TODO: throttle, similar to _vision_pos_warn_last
+		if (shouldEmitWarning(_vision_warn_last)) {
+			PX4_WARN("VTE: Vision yaw too old!");
+		}
+
 		return false;
 	}
 
-	if (!PX4_ISFINITE(fiducial_marker_yaw.yaw_ned)) {
-		PX4_DEBUG("Vision yaw is corrupt!"); // TODO: throttle, similar to _vision_pos_warn_last
-		return false;
-	}
+	if (!PX4_ISFINITE(fiducial_marker_yaw.yaw_ned) || !PX4_ISFINITE(fiducial_marker_yaw.yaw_var_ned)) {
+		if (shouldEmitWarning(_vision_warn_last)) {
+			PX4_WARN("VTE: Vision yaw is corrupt!");
+		}
 
-	if (!PX4_ISFINITE(fiducial_marker_yaw.yaw_var_ned)) {
-		PX4_DEBUG("Vision yaw var is corrupt!"); // TODO: throttle, similar to _vision_pos_warn_last
 		return false;
 	}
 
@@ -237,22 +244,21 @@ bool VTEOrientation::fuseMeas(const VisionObs &vision_obs)
 
 void VTEOrientation::publishTarget()
 {
-	vision_target_est_orientation_s &vision_target_orientation = _orientation_msg;
-	vision_target_orientation = {};
+	_orientation_msg = {};
 
 	const OrientationStateVec &state = _target_est_yaw.getState();
 	const OrientationStateVec state_var = _target_est_yaw.getStateCovarianceDiag();
 
-	vision_target_orientation.timestamp = _last_predict;
-	vision_target_orientation.orientation_valid = !hasTimedOut(_last_update, _target_valid_timeout_us);
+	_orientation_msg.timestamp = _last_predict;
+	_orientation_msg.orientation_valid = !hasTimedOut(_last_update, _target_valid_timeout_us);
 
-	vision_target_orientation.yaw = state(KF_orientation::kYaw);
-	vision_target_orientation.cov_yaw = state_var(KF_orientation::kYaw);
+	_orientation_msg.yaw = state(KF_orientation::kYaw);
+	_orientation_msg.cov_yaw = state_var(KF_orientation::kYaw);
 
-	vision_target_orientation.yaw_rate = state(KF_orientation::kYawRate);
-	vision_target_orientation.cov_yaw_rate = state_var(KF_orientation::kYawRate);
+	_orientation_msg.yaw_rate = state(KF_orientation::kYawRate);
+	_orientation_msg.cov_yaw_rate = state_var(KF_orientation::kYawRate);
 
-	_target_orientation_pub.publish(vision_target_orientation);
+	_target_orientation_pub.publish(_orientation_msg);
 }
 
 void VTEOrientation::updateParams()
