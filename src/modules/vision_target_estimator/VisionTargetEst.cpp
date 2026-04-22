@@ -486,67 +486,52 @@ void VisionTargetEst::updateEstimators()
 {
 	perf_begin(_cycle_perf);
 
-	updateGpsAntennaOffset();
-
-	matrix::Vector3f vel_offset_body{};
-	const bool vel_offset_updated = computeGpsVelocityOffset(vel_offset_body);
-
-	matrix::Vector3f vehicle_acc_ned{};
-	matrix::Quaternionf q_att{};
-	matrix::Vector3f gps_pos_offset_ned{};
-	matrix::Vector3f vel_offset_ned = vel_offset_body;
-	bool acc_valid = false;
-
-	// Minimal requirements: attitude (always) and acceleration for position estimator
-	if (!pollEstimatorInput(vehicle_acc_ned, q_att, gps_pos_offset_ned, vel_offset_ned, vel_offset_updated, acc_valid)) {
-		perf_end(_cycle_perf);
-		return;
-	}
-
-	_last_att = q_att;
-
 	if (_vte_position_enabled && _position_estimator_running) {
-		if (acc_valid) {
-			updatePosEst(vehicle_acc_ned, gps_pos_offset_ned, vel_offset_ned, vel_offset_updated);
+		updateGpsAntennaOffset();
 
-		} else {
-			const hrt_abstime now = nowUs();
+		matrix::Vector3f vel_offset_body{};
+		const bool vel_offset_updated = computeGpsVelocityOffset(vel_offset_body);
 
-			if ((_vehicle_acc_body.timestamp != 0) && hasTimedOutAt(now, _acc_sample_warn_last, kWarnThrottleIntervalUs)) {
-				PX4_WARN("VTE acc sample stale (%.1f ms)",
-					 static_cast<double>((now - _vehicle_acc_body.timestamp) * kMicrosecondsToMilliseconds));
-				_acc_sample_warn_last = now;
+		matrix::Vector3f vehicle_acc_ned{};
+		matrix::Quaternionf q_att{};
+		matrix::Vector3f gps_pos_offset_ned{};
+		matrix::Vector3f vel_offset_ned = vel_offset_body;
+		bool acc_valid = false;
+
+		if (pollEstimatorInput(vehicle_acc_ned, q_att, gps_pos_offset_ned, vel_offset_ned, vel_offset_updated,
+				       acc_valid)) {
+			_last_att = q_att;
+
+			/* If the acceleration has been averaged for too long, reset the accumulator */
+			if (hasTimedOut(_last_acc_reset, kMinAccDownsampleTimeoutUs)) {
+				PX4_DEBUG("Forced acc downsample reset");
+				resetAccDownsample();
 			}
 
-			resetAccDownsample();
+			if (acc_valid) {
+				_vehicle_acc_ned_sum += vehicle_acc_ned;
+				_acc_sample_count++;
+			}
+
+			if ((_acc_sample_count > 0) && updateWhenIntervalElapsed(_last_update_pos, kPosUpdatePeriodUs)) {
+				updatePosEst(gps_pos_offset_ned, vel_offset_ned, vel_offset_updated);
+				resetAccDownsample();
+			}
 		}
 	}
 
-	if (_vte_orientation_enabled && _orientation_estimator_running) {
+	if (_vte_orientation_enabled && _orientation_estimator_running
+	    && updateWhenIntervalElapsed(_last_update_yaw, kYawUpdatePeriodUs)) {
 		updateYawEst();
 	}
 
 	perf_end(_cycle_perf);
 }
 
-void VisionTargetEst::updatePosEst(const matrix::Vector3f &vehicle_acc_ned,
-				   const matrix::Vector3f &gps_pos_offset_ned,
+void VisionTargetEst::updatePosEst(const matrix::Vector3f &gps_pos_offset_ned,
 				   const matrix::Vector3f &vel_offset_ned,
 				   const bool vel_offset_updated)
 {
-	/* If the acceleration has been averaged for too long, reset the accumulator */
-	if (hasTimedOut(_last_acc_reset, kMinAccDownsampleTimeoutUs)) {
-		PX4_DEBUG("Forced acc downsample reset");
-		resetAccDownsample();
-	}
-
-	_vehicle_acc_ned_sum += vehicle_acc_ned;
-	_acc_sample_count++;
-
-	if (!updateWhenIntervalElapsed(_last_update_pos, kPosUpdatePeriodUs)) {
-		return;
-	}
-
 	perf_begin(_cycle_perf_pos);
 
 	LocalPose local_pose{};
@@ -563,29 +548,25 @@ void VisionTargetEst::updatePosEst(const matrix::Vector3f &vehicle_acc_ned,
 		_vte_position.setVelOffset(vel_offset_ned);
 	}
 
-	const matrix::Vector3f vehicle_acc_ned_sampled = _vehicle_acc_ned_sum / _acc_sample_count;
+	const uint32_t sample_count = _acc_sample_count;
+	const matrix::Vector3f vehicle_acc_ned_sampled = _vehicle_acc_ned_sum / sample_count;
 
 	_vte_position.update(vehicle_acc_ned_sampled);
-	publishVteInput(vehicle_acc_ned_sampled, _last_att);
-
-	resetAccDownsample();
+	publishVteInput(vehicle_acc_ned_sampled, _last_att, static_cast<uint16_t>(sample_count));
 
 	perf_end(_cycle_perf_pos);
 }
 
 void VisionTargetEst::updateYawEst()
 {
-	if (!updateWhenIntervalElapsed(_last_update_yaw, kYawUpdatePeriodUs)) {
-		return;
-	}
-
 	perf_begin(_cycle_perf_yaw);
 	_vte_orientation.update();
 	perf_end(_cycle_perf_yaw);
 }
 
 void VisionTargetEst::publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sampled,
-				      const matrix::Quaternionf &q_att_sampled)
+				      const matrix::Quaternionf &q_att_sampled,
+				      uint16_t acc_sample_count)
 {
 	vision_target_est_input_s vte_input_report{};
 	vte_input_report.timestamp = nowUs();
@@ -593,6 +574,7 @@ void VisionTargetEst::publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sa
 
 	vehicle_acc_ned_sampled.copyTo(vte_input_report.acc_xyz);
 	q_att_sampled.copyTo(vte_input_report.q_att);
+	vte_input_report.acc_sample_count = acc_sample_count;
 
 	_vision_target_est_input_pub.publish(vte_input_report);
 }
@@ -701,7 +683,6 @@ bool VisionTargetEst::pollEstimatorInput(matrix::Vector3f &vehicle_acc_ned, matr
 
 		if (vel_offset_updated) {
 			vel_offset_ned = quat_att.rotateVector(vel_offset_ned);
-
 		}
 
 	} else {

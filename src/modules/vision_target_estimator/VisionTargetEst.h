@@ -129,12 +129,12 @@ protected:
 	bool allEstStoppedDueToTimeout();
 	// Collect inputs, downsample acceleration, and tick the enabled estimators once per cycle.
 	void updateEstimators();
-	void updatePosEst(const matrix::Vector3f &vehicle_acc_ned,
-			  const matrix::Vector3f &gps_pos_offset_ned,
+	void updatePosEst(const matrix::Vector3f &gps_pos_offset_ned,
 			  const matrix::Vector3f &vel_offset_ned,
 			  const bool vel_offset_updated);
 	void updateYawEst();
-	void publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sampled, const matrix::Quaternionf &q_att);
+	void publishVteInput(const matrix::Vector3f &vehicle_acc_ned_sampled, const matrix::Quaternionf &q_att,
+			     uint16_t acc_sample_count);
 
 	inline bool noActiveTask() const { return _current_task_ptr == nullptr; }
 	inline bool noEstRunning() const
@@ -169,7 +169,6 @@ protected:
 
 	Vector3fStamped _vehicle_acc_body{};
 	matrix::Quaternionf _last_att{1.f, 0.f, 0.f, 0.f};
-	hrt_abstime _acc_sample_warn_last{0};
 
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 

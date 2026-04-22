@@ -8,3 +8,4 @@ uint64 timestamp_sample # [us] Timestamp of the raw input data
 
 float32[3] acc_xyz # [m/s^2] [@frame NED] Downsampled UAV bias-corrected acceleration (including gravity)
 float32[4] q_att # [-] Downsampled UAV attitude quaternion (FRD body -> NED earth)
+uint16 acc_sample_count # [-] Number of raw samples averaged into acc_xyz this cycle

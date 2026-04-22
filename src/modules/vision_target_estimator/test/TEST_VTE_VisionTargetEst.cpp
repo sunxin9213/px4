@@ -130,7 +130,6 @@ class VisionTargetEstTestable : public vte::VisionTargetEst
 {
 public:
 	using vte::VisionTargetEst::_acc_sample_count;
-	using vte::VisionTargetEst::_acc_sample_warn_last;
 	using vte::VisionTargetEst::_current_task_ptr;
 	using vte::VisionTargetEst::_gps_pos_is_offset;
 	using vte::VisionTargetEst::_gps_pos_offset_xyz;
@@ -172,7 +171,6 @@ public:
 	using vte::VisionTargetEst::updateGpsAntennaOffset;
 	using vte::VisionTargetEst::updateEstimators;
 	using vte::VisionTargetEst::updateParams;
-	using vte::VisionTargetEst::updatePosEst;
 	using vte::VisionTargetEst::updateTaskTopics;
 	using vte::VisionTargetEst::updateWhenIntervalElapsed;
 
@@ -533,9 +531,10 @@ TEST_F(VisionTargetEstTest, PublishVteInputPopulatesMessage)
 
 	const matrix::Vector3f acc_ned(0.5f, -0.25f, 9.0f);
 	const matrix::Quaternionf q_att = vte_test::identityQuat();
+	const uint16_t sample_count = 4;
 
 	// WHEN: The vision target estimator input topic is published.
-	_vte->publishVteInput(acc_ned, q_att);
+	_vte->publishVteInput(acc_ned, q_att, sample_count);
 
 	// THEN: The published message mirrors the sampled timestamp and data payload.
 	ASSERT_TRUE(_vte_input_sub->update());
@@ -544,6 +543,7 @@ TEST_F(VisionTargetEstTest, PublishVteInputPopulatesMessage)
 	EXPECT_EQ(msg.timestamp_sample, sample_time);
 	expectVectorArrayNear(msg.acc_xyz, acc_ned);
 	expectQuaternionArrayNear(msg.q_att, q_att);
+	EXPECT_EQ(msg.acc_sample_count, sample_count);
 }
 
 // WHY: The update gate should only allow execution after the interval elapses.
@@ -775,62 +775,75 @@ TEST_F(VisionTargetEstTest, UpdateTaskTopicsTracksPrecisionLandState)
 #endif
 
 // WHY: The acceleration downsample must reset after timeout to avoid stale averages.
-// WHAT: Force a timeout and verify the accumulator resets on update.
-TEST_F(VisionTargetEstTest, UpdatePosEstResetsDownsampleOnTimeout)
+// WHAT: Force a timeout and verify the accumulator resets before admitting new samples.
+TEST_F(VisionTargetEstTest, UpdateEstimatorsForcesDownsampleResetAfterTimeout)
 {
 	// GIVEN: The downsample accumulator already contains stale acceleration data.
+	_vte->_vte_position_enabled = true;
+	_vte->_position_estimator_running = true;
 	_vte->_acc_sample_count = 3;
 	_vte->_vehicle_acc_ned_sum = matrix::Vector3f(50.f, 60.f, 70.f);
+
 	const hrt_abstime now = vte_test::nowUs();
 	const hrt_abstime acc_downsample_timeout = VisionTargetEstTestable::kMinAccDownsampleTimeoutUs;
 	_vte->_last_acc_reset = now - (acc_downsample_timeout + 1_ms);
-	_vte->_last_update_pos = now;
+	_vte->_last_update_pos = now;  // prevent the position update from firing this cycle
 
-	const matrix::Vector3f acc_sample(1.f, 2.f, 3.f);
-
-	// WHEN: Position estimation consumes a fresh acceleration sample after the timeout.
-	_vte->updatePosEst(acc_sample, matrix::Vector3f{}, matrix::Vector3f{}, false);
+	// WHEN: A cycle runs with a fresh sample but a stale accumulator timer.
+	// Identity attitude: acc_ned = acc_body + (0, 0, g).
+	publishAttitude(vte_test::identityQuat(), now);
+	publishAcceleration(matrix::Vector3f(1.f, 2.f, 3.f - kGravity), now);
+	_vte->updateEstimators();
 
 	// THEN: The accumulator is reset and restarted from the new sample.
 	EXPECT_EQ(_vte->_acc_sample_count, 1u);
-	expectVectorNear(_vte->_vehicle_acc_ned_sum, acc_sample);
+	expectVectorNear(_vte->_vehicle_acc_ned_sum, matrix::Vector3f(1.f, 2.f, 3.f));
 }
 
 // WHY: The averaged acceleration must reflect the mean of collected samples.
 // WHAT: Feed multiple samples, trigger an update, and verify the published mean.
-TEST_F(VisionTargetEstTest, UpdatePosEstAveragesSamplesCorrectly)
+TEST_F(VisionTargetEstTest, UpdateEstimatorsAveragesAccSamples)
 {
-	// GIVEN: A clean position estimator accumulator.
-	const hrt_abstime now = vte_test::nowUs();
+	// GIVEN: A running position estimator with a clean accumulator.
+	_vte->_vte_position_enabled = true;
+	_vte->_position_estimator_running = true;
 	_vte->_vehicle_acc_ned_sum.setAll(0.f);
 	_vte->_acc_sample_count = 0;
-	_vte->_last_acc_reset = now;
-	_vte->_last_update_pos = now;
 
-	const matrix::Vector3f gps_offset{};
-	const matrix::Vector3f vel_offset{};
+	const hrt_abstime t0 = vte_test::nowUs();
+	_vte->_last_acc_reset = t0;
+	_vte->_last_update_pos = t0;
 
-	// WHEN: Two samples arrive before the publish interval.
-	const matrix::Vector3f acc1(1.f, 2.f, 3.f);
-	_vte->updatePosEst(acc1, gps_offset, vel_offset, false);
+	// WHEN: Two samples arrive before the publish interval elapses.
+	// Identity attitude: acc_ned = acc_body + (0, 0, g).
+	publishAttitude(vte_test::identityQuat(), t0);
+	publishAcceleration(matrix::Vector3f(1.f, 2.f, 3.f - kGravity), t0);
+	_vte->updateEstimators();
 
-	const matrix::Vector3f acc2(3.f, 4.f, 5.f);
-	_vte->updatePosEst(acc2, gps_offset, vel_offset, false);
+	vte_test::advanceMicroseconds(1_ms);
+	const hrt_abstime t1 = vte_test::nowUs();
+	publishAttitude(vte_test::identityQuat(), t1);
+	publishAcceleration(matrix::Vector3f(3.f, 4.f, 5.f - kGravity), t1);
+	_vte->updateEstimators();
 
 	// THEN: The accumulator stores the running sum.
 	EXPECT_EQ(_vte->_acc_sample_count, 2u);
-	const matrix::Vector3f acc_sum = acc1 + acc2;
-	expectVectorNear(_vte->_vehicle_acc_ned_sum, acc_sum);
+	const matrix::Vector3f expected_sum(1.f + 3.f, 2.f + 4.f, 3.f + 5.f);
+	expectVectorNear(_vte->_vehicle_acc_ned_sum, expected_sum);
 
 	// WHEN: A third sample arrives after the publish interval has elapsed.
 	vte_test::advanceMicroseconds(VisionTargetEstTestable::kPosUpdatePeriodUs + 1_ms);
-	const matrix::Vector3f acc3(2.f, 6.f, 1.f);
-	_vte->updatePosEst(acc3, gps_offset, vel_offset, false);
+	const hrt_abstime t2 = vte_test::nowUs();
+	publishAttitude(vte_test::identityQuat(), t2);
+	publishAcceleration(matrix::Vector3f(2.f, 6.f, 1.f - kGravity), t2);
+	_vte->updateEstimators();
 
 	// THEN: The published acceleration is the mean of all collected samples.
 	ASSERT_TRUE(_vte_input_sub->update());
 	const auto msg = _vte_input_sub->get();
-	const matrix::Vector3f mean_acc = (acc1 + acc2 + acc3) / 3.f;
+	const matrix::Vector3f mean_acc((1.f + 3.f + 2.f) / 3.f,
+					(2.f + 4.f + 6.f) / 3.f,
+					(3.f + 5.f + 1.f) / 3.f);
 	expectVectorArrayNear(msg.acc_xyz, mean_acc);
 
 	EXPECT_EQ(_vte->_acc_sample_count, 0u);
@@ -1014,17 +1027,17 @@ TEST_F(VisionTargetEstTest, UpdateEstimatorsHandlesMissingLocalPose)
 	ASSERT_TRUE(_vte_input_sub->update());
 }
 
-// WHY: Stale acceleration should reset downsampling and update warning timestamp.
-// WHAT: Publish stale accel data and verify reset and warning tracking.
-TEST_F(VisionTargetEstTest, UpdateEstimatorsWarnsOnStaleAcceleration)
+// WHY: Stale acceleration must not be mixed into the downsample accumulator.
+// WHAT: Publish stale accel data and verify the accumulator does not grow.
+TEST_F(VisionTargetEstTest, UpdateEstimatorsDropsStaleAcceleration)
 {
-	// GIVEN: The estimator has accumulated acceleration samples before the input goes stale.
+	// GIVEN: The estimator is running with a fresh accumulator.
 	_vte->_vte_position_enabled = true;
 	_vte->_position_estimator_running = true;
-	_vte->_acc_sample_count = 2;
-	_vte->_vehicle_acc_ned_sum = matrix::Vector3f(1.f, 2.f, 3.f);
+	_vte->_acc_sample_count = 0;
+	_vte->_vehicle_acc_ned_sum.setAll(0.f);
+	_vte->_last_acc_reset = vte_test::nowUs();
 
-	const hrt_abstime warn_before = _vte->_acc_sample_warn_last;
 	const hrt_abstime timestamp = vte_test::nowUs();
 	publishAttitude(vte_test::identityQuat(), timestamp);
 
@@ -1035,8 +1048,7 @@ TEST_F(VisionTargetEstTest, UpdateEstimatorsWarnsOnStaleAcceleration)
 	// WHEN: Estimator updates run with stale acceleration input.
 	_vte->updateEstimators();
 
-	// THEN: The accumulator is cleared and the warning timestamp advances.
+	// THEN: Stale samples are not accumulated.
 	EXPECT_EQ(_vte->_acc_sample_count, 0u);
 	expectVectorNear(_vte->_vehicle_acc_ned_sum, matrix::Vector3f{});
-	EXPECT_GT(_vte->_acc_sample_warn_last, warn_before);
 }
