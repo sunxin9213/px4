@@ -1,0 +1,8 @@
+menuconfig DRIVERS_MAGNETOMETER_AF9838
+    bool "AF9838 magnetometer (I2C)"
+    default n
+
+if DRIVERS_MAGNETOMETER_AF9838
+config MODULE_DRIVERS_MAGNETOMETER_AF9838
+    def_bool y
+endif
