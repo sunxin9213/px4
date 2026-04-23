@@ -30,7 +30,6 @@
 
 ############################################################################
 
-option(VTC_ALGO_ENABLE "Enable VTC algorithm for AF9838 driver" ON)
 px4_add_module(
   MODULE drivers__magnetometer__af9838
   MAIN af9838
