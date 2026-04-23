@@ -40,15 +40,8 @@ px4_add_module(
     af9838.cpp
     af9838.hpp
     af9838_registers.hpp
-    STACK_MAIN 8192
   DEPENDS
     drivers_magnetometer
     px4_work_queue
 )
 
-message(STATUS "AF9838: VTC_ALGO_ENABLE=${VTC_ALGO_ENABLE}")
-
-if(VTC_ALGO_ENABLE)
-  target_compile_definitions(drivers__magnetometer__af9838 PRIVATE VTC_ALGO_ENABLE)
-  target_link_libraries(drivers__magnetometer__af9838 PRIVATE vtc_algo)
-endif()
