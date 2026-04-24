@@ -57,10 +57,10 @@ If you're testing with a GCS over USB you might add the message to the `MAVLINK_
 For example, to stream `BATTERY_STATUS_DEMO` at 5 Hz:
 
 ```cpp
-	case MAVLINK_MODE_CONFIG: // USB
-		// Note: streams requiring low latency come first
-		...
-		configure_stream_local("BATTERY_STATUS_DEMO", 5.0f);
+ case MAVLINK_MODE_CONFIG: // USB
+  // Note: streams requiring low latency come first
+  ...
+  configure_stream_local("BATTERY_STATUS_DEMO", 5.0f);
         ...
 ```
 
