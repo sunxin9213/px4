@@ -30,20 +30,20 @@
 
  ****************************************************************************/
 
-#include "af9838.hpp"              
+#include "af9838.hpp"
 #include <px4_platform_common/getopt.h>
 #include <px4_platform_common/module.h>
 #include <drivers/drv_sensor.h>
 void AF9838_Driver::print_usage()
 {
-    PRINT_MODULE_USAGE_NAME("af9838", "driver");
-    PRINT_MODULE_USAGE_SUBCATEGORY("magnetometer");
-    PRINT_MODULE_USAGE_COMMAND("start");
-    PRINT_MODULE_USAGE_PARAMS_I2C_SPI_DRIVER(true, false);
-    PRINT_MODULE_USAGE_PARAMS_I2C_ADDRESS(0x0C);    
-    PRINT_MODULE_USAGE_PARAM_INT('R', 0, 0, 35, "Rotation", true);
-    PRINT_MODULE_USAGE_PARAM_FLOAT('r', 100.f, 1.f, 1000.f, "Output rate (Hz)", true);
-    PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
+	PRINT_MODULE_USAGE_NAME("af9838", "driver");
+	PRINT_MODULE_USAGE_SUBCATEGORY("magnetometer");
+	PRINT_MODULE_USAGE_COMMAND("start");
+	PRINT_MODULE_USAGE_PARAMS_I2C_SPI_DRIVER(true, false);
+	PRINT_MODULE_USAGE_PARAMS_I2C_ADDRESS(0x0C);
+	PRINT_MODULE_USAGE_PARAM_INT('R', 0, 0, 35, "Rotation", true);
+	PRINT_MODULE_USAGE_PARAM_FLOAT('r', 100.f, 1.f, 1000.f, "Output rate (Hz)", true);
+	PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 }
 #ifndef I2C_ADDRESS_DEFAULT
 #  define I2C_ADDRESS_DEFAULT AF9838::I2C_ADDR   // 0x0C
@@ -58,47 +58,50 @@ void AF9838_Driver::print_usage()
 
 extern "C" __EXPORT int af9838_main(int argc, char *argv[])
 {
-    int ch;
-    using ThisDriver = AF9838_Driver;
+	int ch;
+	using ThisDriver = AF9838_Driver;
 
-    BusCLIArguments cli{true, false};
-    cli.i2c_address = I2C_ADDRESS_DEFAULT;           
-    cli.default_i2c_frequency = I2C_SPEED;        
+	BusCLIArguments cli{true, false};
+	cli.i2c_address = I2C_ADDRESS_DEFAULT;
+	cli.default_i2c_frequency = I2C_SPEED;
 
-    AF9838::g_cli_rate_hz = 100.0f;
-    while ((ch = cli.getOpt(argc, argv, "R:r:")) != EOF) {
-        switch (ch) {
-        case 'R':
-            cli.rotation = (enum Rotation)atoi(cli.optArg());
-            break;
-        case 'r': {
-            const float rate = atof(cli.optArg());
-            AF9838::g_cli_rate_hz = rate;
-            break;
-        }
-        }
-    }
+	AF9838::g_cli_rate_hz = 100.0f;
 
-    const char *verb = cli.optArg();
-    if (!verb) {
-        ThisDriver::print_usage();
-        return -1;
-    }
+	while ((ch = cli.getOpt(argc, argv, "R:r:")) != EOF) {
+		switch (ch) {
+		case 'R':
+			cli.rotation = (enum Rotation)atoi(cli.optArg());
+			break;
 
-    BusInstanceIterator iterator(MODULE_NAME, cli, DRV_MAG_DEVTYPE_AF9838 );
+		case 'r': {
+				const float rate = atof(cli.optArg());
+				AF9838::g_cli_rate_hz = rate;
+				break;
+			}
+		}
+	}
 
-    if (!strcmp(verb, "start")) {
-        return ThisDriver::module_start(cli, iterator);
-    }
+	const char *verb = cli.optArg();
 
-    if (!strcmp(verb, "stop")) {
-        return ThisDriver::module_stop(iterator);
-    }
+	if (!verb) {
+		ThisDriver::print_usage();
+		return -1;
+	}
 
-    if (!strcmp(verb, "status")) {
-        return ThisDriver::module_status(iterator);
-    }
+	BusInstanceIterator iterator(MODULE_NAME, cli, DRV_MAG_DEVTYPE_AF9838);
 
-    ThisDriver::print_usage();
-    return -1;
+	if (!strcmp(verb, "start")) {
+		return ThisDriver::module_start(cli, iterator);
+	}
+
+	if (!strcmp(verb, "stop")) {
+		return ThisDriver::module_stop(iterator);
+	}
+
+	if (!strcmp(verb, "status")) {
+		return ThisDriver::module_status(iterator);
+	}
+
+	ThisDriver::print_usage();
+	return -1;
 }
