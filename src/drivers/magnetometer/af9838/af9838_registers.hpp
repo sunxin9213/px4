@@ -33,26 +33,27 @@
 #pragma once
 #include <cstdint>
 
-namespace AF9838 {
+namespace AF9838
+{
 
 static constexpr uint8_t I2C_ADDR = 0x0C;
 
 // --- Register Map ---
-static constexpr uint8_t REG_PCODE   = 0x00; 
-static constexpr uint8_t REG_CH0_LSB = 0x01; 
-static constexpr uint8_t REG_CH0_MSB = 0x02; 
+static constexpr uint8_t REG_PCODE   = 0x00;
+static constexpr uint8_t REG_CH0_LSB = 0x01;
+static constexpr uint8_t REG_CH0_MSB = 0x02;
 static constexpr uint8_t REG_CH1_LSB = 0x03;
-static constexpr uint8_t REG_CH1_MSB = 0x04; 
-static constexpr uint8_t REG_CH2_LSB = 0x05; 
-static constexpr uint8_t REG_CH2_MSB = 0x06; 
-static constexpr uint8_t REG_CH3_LSB = 0x07; 
-static constexpr uint8_t REG_CH3_MSB = 0x08; 
-static constexpr uint8_t REG_STATUS  = 0x09; 
-static constexpr uint8_t REG_STATE   = 0x0A; 
-static constexpr uint8_t REG_SAMPR   = 0x0C; 
-static constexpr uint8_t REG_SWR     = 0x11; 
-static constexpr uint8_t REG_ENABLE  = 0x13; 
-static constexpr uint8_t REG_TCODE   = 0x20; 
+static constexpr uint8_t REG_CH1_MSB = 0x04;
+static constexpr uint8_t REG_CH2_LSB = 0x05;
+static constexpr uint8_t REG_CH2_MSB = 0x06;
+static constexpr uint8_t REG_CH3_LSB = 0x07;
+static constexpr uint8_t REG_CH3_MSB = 0x08;
+static constexpr uint8_t REG_STATUS  = 0x09;
+static constexpr uint8_t REG_STATE   = 0x0A;
+static constexpr uint8_t REG_SAMPR   = 0x0C;
+static constexpr uint8_t REG_SWR     = 0x11;
+static constexpr uint8_t REG_ENABLE  = 0x13;
+static constexpr uint8_t REG_TCODE   = 0x20;
 
 // --- STATUS bits ---
 static constexpr uint8_t STATUS_ACQ    = 1u << 0;
