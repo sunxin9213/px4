@@ -78,6 +78,10 @@ PrecLand::on_activation()
 	_search_cnt = 0;
 	_last_slewrate_time = 0;
 
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+	reset_target_yaw_state();
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+
 	vehicle_local_position_s *vehicle_local_position = _navigator->get_local_position();
 
 	if (!_map_ref.isInitialized()) {
@@ -122,8 +126,35 @@ PrecLand::on_active()
 		_target_pose_valid = false;
 	}
 
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+
+	// get orientation measurement
+	if (_param_pld_yaw_en.get()) {
+		vision_target_est_orientation_s target_orientation;
+
+		if (_target_orientation_sub.update(&target_orientation)) {
+			if (target_orientation.orientation_valid) {
+				_target_yaw_valid = true;
+				_last_target_yaw_update = target_orientation.timestamp;
+				_target_yaw = target_orientation.yaw;
+
+			} else {
+				reset_target_yaw_state();
+			}
+		}
+
+		if (_target_yaw_valid && ((hrt_elapsed_time(&_last_target_yaw_update) / 1e6f) > _param_pld_btout.get())) {
+			reset_target_yaw_state();
+		}
+
+	} else {
+		reset_target_yaw_state();
+	}
+
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+
 	// stop if we are landed
-	if (_navigator->get_land_detected()->landed) {
+	if (_navigator->get_land_detected()->landed && _state != PrecLandState::Done) {
 		switch_to_state_done();
 	}
 
@@ -161,11 +192,21 @@ PrecLand::on_active()
 		break;
 	}
 
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+	publish_prec_land_status(map_prec_land_state(_state));
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 }
 
 void
 PrecLand::on_inactivation()
 {
+	clear_current_yaw_setpoint();
+	_navigator->set_position_setpoint_triplet_updated();
+
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+	reset_target_yaw_state();
+	publish_prec_land_status(prec_land_status_s::PREC_LAND_STATE_STOPPED);
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 	_is_activated = false;
 }
 
@@ -268,6 +309,10 @@ PrecLand::run_state_horizontal_approach()
 	pos_sp_triplet->current.alt = _approach_alt;
 	pos_sp_triplet->current.type = position_setpoint_s::SETPOINT_TYPE_POSITION;
 
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+	update_current_yaw_setpoint();
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+
 	_navigator->set_position_setpoint_triplet_updated();
 }
 
@@ -298,6 +343,9 @@ PrecLand::run_state_descend_above_target()
 	_map_ref.reproject(_target_pose.x_abs, _target_pose.y_abs, pos_sp_triplet->current.lat, pos_sp_triplet->current.lon);
 
 	pos_sp_triplet->current.type = position_setpoint_s::SETPOINT_TYPE_LAND;
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+	update_current_yaw_setpoint();
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR
 
 	_navigator->set_position_setpoint_triplet_updated();
 }
@@ -352,6 +400,7 @@ PrecLand::switch_to_state_start()
 	if (check_state_conditions(PrecLandState::Start)) {
 		position_setpoint_triplet_s *pos_sp_triplet = _navigator->get_position_setpoint_triplet();
 		pos_sp_triplet->current.type = position_setpoint_s::SETPOINT_TYPE_POSITION;
+		clear_current_yaw_setpoint();
 		_navigator->set_position_setpoint_triplet_updated();
 		_search_cnt++;
 
@@ -400,6 +449,8 @@ PrecLand::switch_to_state_final_approach()
 {
 	if (check_state_conditions(PrecLandState::FinalApproach)) {
 		print_state_switch_message("final approach");
+		clear_current_yaw_setpoint();
+		_navigator->set_position_setpoint_triplet_updated();
 		_state = PrecLandState::FinalApproach;
 		_state_start_time = hrt_absolute_time();
 		return true;
@@ -415,6 +466,7 @@ PrecLand::switch_to_state_search()
 	position_setpoint_triplet_s *pos_sp_triplet = _navigator->get_position_setpoint_triplet();
 	pos_sp_triplet->current.alt = _navigator->get_home_position()->alt + _param_pld_srch_alt.get();
 	pos_sp_triplet->current.type = position_setpoint_s::SETPOINT_TYPE_POSITION;
+	clear_current_yaw_setpoint();
 	_navigator->set_position_setpoint_triplet_updated();
 
 	_target_acquired_time = 0;
@@ -433,6 +485,7 @@ PrecLand::switch_to_state_fallback()
 	pos_sp_triplet->current.lon = _navigator->get_global_position()->lon;
 	pos_sp_triplet->current.alt = _navigator->get_global_position()->alt;
 	pos_sp_triplet->current.type = position_setpoint_s::SETPOINT_TYPE_LAND;
+	clear_current_yaw_setpoint();
 	_navigator->set_position_setpoint_triplet_updated();
 
 	_state = PrecLandState::Fallback;
@@ -443,6 +496,8 @@ PrecLand::switch_to_state_fallback()
 bool
 PrecLand::switch_to_state_done()
 {
+	clear_current_yaw_setpoint();
+	_navigator->set_position_setpoint_triplet_updated();
 	_state = PrecLandState::Done;
 	_state_start_time = hrt_absolute_time();
 	return true;
@@ -575,3 +630,54 @@ void PrecLand::slewrate(float &sp_x, float &sp_y)
 	sp_x = sp_curr(0);
 	sp_y = sp_curr(1);
 }
+
+void PrecLand::clear_current_yaw_setpoint()
+{
+	position_setpoint_triplet_s *pos_sp_triplet = _navigator->get_position_setpoint_triplet();
+	pos_sp_triplet->current.yaw = NAN;
+}
+
+#if defined(CONFIG_MODULES_VISION_TARGET_ESTIMATOR) && CONFIG_MODULES_VISION_TARGET_ESTIMATOR
+void PrecLand::update_current_yaw_setpoint()
+{
+	position_setpoint_triplet_s *pos_sp_triplet = _navigator->get_position_setpoint_triplet();
+	pos_sp_triplet->current.yaw = (_param_pld_yaw_en.get() && _target_yaw_valid) ? _target_yaw : NAN;
+}
+
+void PrecLand::reset_target_yaw_state()
+{
+	_target_yaw = 0.f;
+	_target_yaw_valid = false;
+	_last_target_yaw_update = 0;
+}
+
+uint8_t PrecLand::map_prec_land_state(PrecLandState state)
+{
+	switch (state) {
+	case PrecLandState::Start: return prec_land_status_s::PREC_LAND_STATE_START;
+
+	case PrecLandState::HorizontalApproach: return prec_land_status_s::PREC_LAND_STATE_HORIZONTAL;
+
+	case PrecLandState::DescendAboveTarget: return prec_land_status_s::PREC_LAND_STATE_DESCEND;
+
+	case PrecLandState::FinalApproach: return prec_land_status_s::PREC_LAND_STATE_FINAL;
+
+	case PrecLandState::Search: return prec_land_status_s::PREC_LAND_STATE_SEARCH;
+
+	case PrecLandState::Fallback: return prec_land_status_s::PREC_LAND_STATE_FALLBACK;
+
+	case PrecLandState::Done: return prec_land_status_s::PREC_LAND_STATE_DONE;
+	}
+
+	return prec_land_status_s::PREC_LAND_STATE_STOPPED;
+}
+
+void PrecLand::publish_prec_land_status(uint8_t state)
+{
+	prec_land_status_s prec_land_status{};
+	prec_land_status.timestamp = hrt_absolute_time();
+	prec_land_status.state = state;
+	_prec_land_status_pub.publish(prec_land_status);
+}
+
+#endif // CONFIG_MODULES_VISION_TARGET_ESTIMATOR

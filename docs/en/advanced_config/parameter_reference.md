@@ -1851,7 +1851,6 @@ PCA9685 Output Channel 6 Output Function.
 Select what should be output on PCA9685 Output Channel 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1925,7 +1924,6 @@ PCA9685 Output Channel 7 Output Function.
 Select what should be output on PCA9685 Output Channel 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -1999,7 +1997,147 @@ PCA9685 Output Channel 8 Output Function.
 Select what should be output on PCA9685 Output Channel 8.
 
 The default failsafe value is set according to the selected function:
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
 
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+| Reboot | minValue | maxValue | increment | default | unit |
+| ------ | -------- | -------- | --------- | ------- | ---- |
+| &nbsp; |          |          |           | 0       |
+
+### PCA9685_FUNC9 (`INT32`) {#PCA9685_FUNC9}
+
+PCA9685 Output Channel 9 Output Function.
+
+Select what should be output on PCA9685 Output Channel 9.
+The default failsafe value is set according to the selected function:
+
+- 'Min' for ConstantMin
+- 'Max' for ConstantMax
+- 'Max' for Parachute
+- ('Max'+'Min')/2 for Servos
+- 'Disarmed' for the rest
+
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+| Reboot | minValue | maxValue | increment | default | unit |
+| ------ | -------- | -------- | --------- | ------- | ---- |
+| &nbsp; |          |          |           | 0       |
+
+### PCA9685_FUNC9 (`INT32`) {#PCA9685_FUNC9}
+
+PCA9685 Output Channel 9 Output Function.
+
+Select what should be output on PCA9685 Output Channel 9.
+The default failsafe value is set according to the selected function:
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3750,7 +3888,6 @@ PWM Aux 8 Output Function.
 Select what should be output on PWM Aux 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -3828,7 +3965,6 @@ PWM Capture 1 Output Function.
 Select what should be output on PWM Capture 1.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -8959,7 +9095,6 @@ When set to -1 (default), the value depends on the function (see SIM_GZ_WH_FUNC4
 SIM_GZ Wheels 1 Output Function.
 
 Select what should be output on SIM_GZ Wheels 1.
-
 The default failsafe value is set according to the selected function:
 
 - 'Min' for ConstantMin
@@ -9033,7 +9168,6 @@ The default failsafe value is set according to the selected function:
 SIM_GZ Wheels 2 Output Function.
 
 Select what should be output on SIM_GZ Wheels 2.
-
 The default failsafe value is set according to the selected function:
 
 - 'Min' for ConstantMin
@@ -9109,7 +9243,6 @@ SIM_GZ Wheels 3 Output Function.
 Select what should be output on SIM_GZ Wheels 3.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -9889,7 +10022,6 @@ The default failsafe value is set according to the selected function:
 TAP ESC Output ESC 8 Output Function.
 
 Select what should be output on TAP ESC Output ESC 8.
-
 The default failsafe value is set according to the selected function:
 
 - 'Min' for ConstantMin
@@ -9897,6 +10029,71 @@ The default failsafe value is set according to the selected function:
 - 'Max' for Parachute
 - ('Max'+'Min')/2 for Servos
 - 'Disarmed' for the rest
+
+**Values:**
+
+- `0`: Disabled
+- `1`: Constant Min
+- `2`: Constant Max
+- `101`: Motor 1
+- `102`: Motor 2
+- `103`: Motor 3
+- `104`: Motor 4
+- `105`: Motor 5
+- `106`: Motor 6
+- `107`: Motor 7
+- `108`: Motor 8
+- `109`: Motor 9
+- `110`: Motor 10
+- `111`: Motor 11
+- `112`: Motor 12
+- `201`: Servo 1
+- `202`: Servo 2
+- `203`: Servo 3
+- `204`: Servo 4
+- `205`: Servo 5
+- `206`: Servo 6
+- `207`: Servo 7
+- `208`: Servo 8
+- `301`: Peripheral via Actuator Set 1
+- `302`: Peripheral via Actuator Set 2
+- `303`: Peripheral via Actuator Set 3
+- `304`: Peripheral via Actuator Set 4
+- `305`: Peripheral via Actuator Set 5
+- `306`: Peripheral via Actuator Set 6
+- `400`: Landing Gear
+- `401`: Parachute
+- `402`: RC Roll
+- `403`: RC Pitch
+- `404`: RC Throttle
+- `405`: RC Yaw
+- `406`: RC Flaps
+- `407`: RC AUX 1
+- `408`: RC AUX 2
+- `409`: RC AUX 3
+- `410`: RC AUX 4
+- `411`: RC AUX 5
+- `412`: RC AUX 6
+- `420`: Gimbal Roll
+- `421`: Gimbal Pitch
+- `422`: Gimbal Yaw
+- `430`: Gripper
+- `440`: Landing Gear Wheel
+- `450`: IC Engine Ignition
+- `451`: IC Engine Throttle
+- `452`: IC Engine Choke
+- `453`: IC Engine Starter
+
+| Reboot | minValue | maxValue | increment | default | unit |
+| ------ | -------- | -------- | --------- | ------- | ---- |
+| &nbsp; |          |          |           | 0       |
+
+### UAVCAN_EC_FUNC2 (`INT32`) {#UAVCAN_EC_FUNC2}
+
+UAVCAN ESC 2 Output Function.
+
+Select what should be output on UAVCAN ESC 2.
+The default failsafe value is set according to the selected function:
 
 **Values:**
 
@@ -10675,7 +10872,6 @@ UAVCAN ESC 5 Output Function.
 Select what should be output on UAVCAN ESC 5.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10749,7 +10945,6 @@ UAVCAN ESC 6 Output Function.
 Select what should be output on UAVCAN ESC 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10823,7 +11018,6 @@ UAVCAN ESC 7 Output Function.
 Select what should be output on UAVCAN ESC 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -10971,7 +11165,6 @@ UAVCAN ESC 9 Output Function.
 Select what should be output on UAVCAN ESC 9.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12103,7 +12296,6 @@ UAVCAN Servo 8 Output Function.
 Select what should be output on UAVCAN Servo 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -12987,7 +13179,6 @@ UAVCANv1 ESC 14 Output Function.
 Select what should be output on UAVCANv1 ESC 14.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13505,7 +13696,6 @@ UAVCANv1 ESC 6 Output Function.
 Select what should be output on UAVCANv1 ESC 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13579,7 +13769,6 @@ UAVCANv1 ESC 7 Output Function.
 Select what should be output on UAVCANv1 ESC 7.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13653,7 +13842,6 @@ UAVCANv1 ESC 8 Output Function.
 Select what should be output on UAVCANv1 ESC 8.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -13727,7 +13915,6 @@ UAVCANv1 ESC 9 Output Function.
 Select what should be output on UAVCANv1 ESC 9.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -14587,7 +14774,6 @@ VOXL2 IO Output PWM Channel 6 Output Function.
 Select what should be output on VOXL2 IO Output PWM Channel 6.
 
 The default failsafe value is set according to the selected function:
-
 - 'Min' for ConstantMin
 - 'Max' for ConstantMax
 - 'Max' for Parachute
@@ -21271,6 +21457,8 @@ Multi-EKF IMUs.
 
 Maximum number of IMUs to use for Multi-EKF. Set 0 to disable. Requires SENS_IMU_MODE 0.
 
+Maximum number of IMUs to use for Multi-EKF. Set 0 to disable. Requires SENS_IMU_MODE 0.
+
 | Reboot  | minValue | maxValue | increment | default | unit |
 | ------- | -------- | -------- | --------- | ------- | ---- |
 | &check; | 0        | 4        |           | 0       |      |
@@ -22236,7 +22424,6 @@ Landing flare time.
 
 Multiplied by the descent rate to calculate a dynamic altitude at which
 to trigger the flare.
-
 NOTE: max(FW_LND_FLALT, FW_LND_FL_TIME \* descent rate) is taken as the flare altitude
 
 | Reboot | minValue | maxValue | increment | default | unit |
@@ -22759,7 +22946,6 @@ Height above ground threshold below which tighter altitude
 tracking gets enabled (see FW_LND_THRTC_SC). Below this height, TECS smoothly
 (1 sec / sec) transitions the altitude tracking time constant from FW_T_ALT_TC
 to FW_LND_THRTC_SC\*FW_T_ALT_TC.
-
 -1 to disable.
 
 | Reboot | minValue | maxValue | increment | default | unit |
@@ -24597,7 +24783,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 0.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -24694,7 +24879,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 10.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -24791,7 +24975,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 11.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -24888,7 +25071,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 1.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -24985,7 +25167,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 2.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -25082,7 +25263,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 3.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -25179,7 +25359,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 4.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -25276,7 +25455,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 5.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -25373,7 +25551,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 6.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -25470,7 +25647,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 7.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -25567,7 +25743,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 8.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -25664,7 +25839,6 @@ is the output signal sent to the motor controller.
 Moment coefficient of rotor 9.
 
 The moment coefficient if defined as Torque = KM \* Thrust.
-
 Use a positive value for a rotor with CCW rotation.
 Use a negative value for a rotor with CW rotation.
 
@@ -27472,7 +27646,6 @@ Higher values result in less aggressive following of the measurement and a smoot
 Landing target mode.
 
 Configure the mode of the landing target. Depending on the mode, the landing target observations are used differently to aid position estimation.
-
 Mode Moving: The landing target may be moving around while in the field of view of the vehicle. Landing target measurements are not used to aid positioning.
 Mode Stationary: The landing target is stationary. Measured velocity w.r.t. the landing target is used to aid velocity estimation.
 
@@ -29764,7 +29937,6 @@ The descend speed is amended:
 stick full up - 0
 stick centered - MPC_LAND_SPEED
 stick full down - 2 \* MPC_LAND_SPEED
-
 Manual override during auto modes has to be disabled to use this feature (see COM_RC_OVERRIDE).
 
 **Values:**
@@ -30133,7 +30305,7 @@ Defined as corrective acceleration in m/s^2 per m/s velocity error
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 1.2      | 5        | 0.1       | 1.8     |      |
 
-### MPC_Z_P (`FLOAT`) {#MPC_Z_P}
+Defined as corrective velocity in m/s per m position error
 
 Proportional gain for vertical position error.
 
@@ -30673,7 +30845,6 @@ Yaw rate proportional gain, i.e. control output for angular speed error 1 rad/s.
 | ------ | -------- | -------- | --------- | ------- | ---- |
 | &nbsp; | 0.0      | 0.6      | 0.01      | 0.2     |      |
 
-### MC_YAW_TQ_CUTOFF (`FLOAT`) {#MC_YAW_TQ_CUTOFF}
 
 Low pass filter cutoff frequency for yaw torque setpoint.
 
@@ -39700,7 +39871,6 @@ Note: certain drivers such as the GPS can determine the Baudrate automatically.
 Baudrate for the TELEM 2 Serial Port.
 
 Configure the Baudrate for the TELEM 2 Serial Port.
-
 Note: certain drivers such as the GPS can determine the Baudrate automatically.
 
 **Values:**

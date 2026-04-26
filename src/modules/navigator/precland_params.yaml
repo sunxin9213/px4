@@ -70,3 +70,11 @@ parameters:
       default: 3
       min: 0
       max: 100
+    PLD_YAW_EN:
+      description:
+        short: Set to true to control yaw while landing.
+        long: Control the orientation when landing. The orientation comes from the topic vision_target_est_orientation.
+      type: boolean
+      default: 0
+      min: 0
+      max: 1
