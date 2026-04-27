@@ -89,6 +89,11 @@ inclusion of the message type hash (RIHS01, as defined in REP-2016) in the Zenoh
 Note that this will break compatibility with ROS 2 Jazzy and later.
 :::
 
+::: tip
+Per-publisher option overrides can be enabled or disabled at compile time using `CONFIG_ZENOH_PUB_OPTION_OVERRIDE`.
+When this is disabled, PX4 uses only global publisher option parameters, and per-publisher CLI/config overrides are not available.
+:::
+
 ### Enable Zenoh on PX4 Startup
 
 Set the [ZENOH_ENABLE](../advanced_config/parameter_reference.md#ZENOH_ENABLE) parameter to `1` to enable Zenoh on PX4 startup.
@@ -132,6 +137,21 @@ This folder contains three key files:
 - **`pub.csv`** – Maps **uORB topics to ROS2 topics** (used for publishing).
 - **`sub.csv`** – Maps **ROS2 topics to uORB topics** (used for subscribing).
 
+#### Publisher Options
+
+Zenoh publisher behaviour can be controlled through global PX4 parameters:
+
+- `ZENOH_PUB_CC`: congestion control (`Drop` or `Block`) - controls what happens when the transport path is congested. `Drop` prefers freshness/latency and may drop messages, while `Block` preserves delivery by applying backpressure to the publisher.
+- `ZENOH_PUB_REL`: reliability (`Reliable` or `BestEffort`) - selects the Zenoh reliability mode used by the router path and seen by the underlying ROS 2 `rmw_zenoh` transport.
+- `ZENOH_PUB_EXPR`: express mode (`Disabled` or `Enabled`) - when enabled, Zenoh does not wait to batch this operation with others. This usually reduces latency at the cost of higher bandwidth/overhead.
+- `ZENOH_PUB_PRIO`: priority (`RealTime`, `InteractiveHigh`, `InteractiveLow`, `DataHigh`, `Data`, `DataLow`, `Background`) - sets relative message priority for routing/scheduling under load.
+
+These are applied to all Zenoh publishers.
+For parameter details, see the [PX4 parameter reference](../advanced_config/parameter_reference.md).
+
+If `CONFIG_ZENOH_PUB_OPTION_OVERRIDE=y`, individual publishers can override these defaults through mapping configuration and CLI.
+If this is disabled, only the global parameters above are used.
+
 ### 4. Modifying Topic Mappings
 
 Zenoh topic mappings define how data flows between PX4's internal uORB topics and external ROS2 topics via Zenoh.
@@ -152,6 +172,25 @@ The main operations and their commands are:
 
   ```sh
   zenoh config add publisher <zenoh_topic> <uorb_topic> [uorb_instance]
+  ```
+
+  When `CONFIG_ZENOH_PUB_OPTION_OVERRIDE=y`, publisher options can also be passed:
+
+  ```sh
+  zenoh config add publisher <zenoh_topic> <uorb_topic> [uorb_instance] [options]
+  ```
+
+  Options are comma-separated `key=value` pairs:
+
+  - `cc=drop|block` (congestion control)
+  - `express=true|false` (batching behaviour)
+  - `prio=real_time|interactive_high|interactive_low|data_high|data|data_low|background` (priority)
+  - `rel=reliable|best_effort` (reliability)
+
+  Example:
+
+  ```sh
+  zenoh config add publisher /fmu/out/vehicle_status vehicle_status 0 "cc=block,express=true,rel=best_effort"
   ```
 
 - Subscribe to a Zenoh topic and forward it to a uORB topic:
