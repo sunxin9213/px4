@@ -63,6 +63,8 @@ set(msg_files
 	DebugKeyValue.msg
 	DebugValue.msg
 	DebugVect.msg
+	detect_and_avoid.msg
+	detect_and_avoid_most_urgent.msg
 	DeviceInformation.msg
 	DifferentialPressure.msg
 	DistanceSensor.msg

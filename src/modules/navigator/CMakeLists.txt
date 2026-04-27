@@ -33,6 +33,7 @@
 
 add_subdirectory(GeofenceBreachAvoidance)
 add_subdirectory(MissionFeasibility)
+add_subdirectory(DetectAndAvoid)
 
 if(BUILD_TESTING)
 	add_subdirectory(test)
@@ -77,6 +78,7 @@ px4_add_module(
 		dataman_client
 		geo
 		adsb
+		detect_and_avoid
 		geofence_breach_avoidance
 		motion_planning
 		mission_feasibility_checker

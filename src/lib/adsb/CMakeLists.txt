@@ -1,6 +1,6 @@
 ############################################################################
 #
-#   Copyright (c) 2022 PX4 Development Team. All rights reserved.
+#   Copyright (c) 2026 PX4 Development Team. All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions
@@ -31,9 +31,14 @@
 #
 ############################################################################
 
-px4_add_library(adsb AdsbConflict.cpp)
+px4_add_library(adsb AdsbConflict.cpp
+		f3442_standard/DaaF3442.cpp
+		crosstrack_based_daa/DaaCrosstrack.cpp)
 set_property(GLOBAL APPEND PROPERTY PX4_MODULE_CONFIG_FILES ${CMAKE_CURRENT_SOURCE_DIR}/parameters.yaml)
 
 target_link_libraries(adsb PUBLIC geo)
 
+
 px4_add_functional_gtest(SRC AdsbConflictTest.cpp LINKLIBS adsb)
+px4_add_functional_gtest(SRC f3442_standard/DaaF3442Test.cpp LINKLIBS adsb)
+px4_add_functional_gtest(SRC crosstrack_based_daa/DaaCrosstrackTest.cpp LINKLIBS adsb)
