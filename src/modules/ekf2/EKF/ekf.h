@@ -183,6 +183,13 @@ public:
 	// get the diagonal elements of the covariance matrix
 	matrix::Vector<float, State::size> covariances_diagonal() const { return P.diag(); }
 
+	void shiftAltOrigin(float offset)
+	{
+		if (PX4_ISFINITE(_local_origin_alt)) {
+			_local_origin_alt += offset;
+		}
+	}
+
 	matrix::Vector3f getRotVarBody() const;
 	matrix::Vector3f getRotVarNed() const;
 	float getYawVar() const;
